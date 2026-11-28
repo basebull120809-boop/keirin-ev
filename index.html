@@ -248,6 +248,10 @@ details.more[open] summary::before{content:"－"}
 .cm.rt .cmh{color:var(--gold)} .cm.rt .cmh em{font-style:normal;font-weight:400;letter-spacing:0;color:var(--muted);margin-left:8px}
 .rtr{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:6px;align-items:start;padding:4px 0;border-top:1px solid rgba(255,255,255,.06);font-size:12px}
 .rtr:first-of-type{border-top:0} .rtr b{white-space:nowrap} .rtr span{color:#c3ccd8;min-width:0;overflow-wrap:anywhere}
+.cm.s3{border-left-color:var(--hot);background:rgba(255,75,43,.06)}
+.cm.s3 .cmh{color:var(--hot)} .cm.s3 .cmh em{font-style:normal;font-weight:400;letter-spacing:0;color:var(--muted);margin-left:8px}
+.s3h{font-size:11px;font-weight:700;color:var(--fg);margin:6px 0 2px} .s3h.buy{color:var(--lime)}
+.cm .nb{font-style:normal;font-size:11px;color:var(--hot)}
 .cm.why{border-left-color:var(--lime);background:rgba(198,255,58,.06)}
 .cmh{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--blue);margin-bottom:2px}
 .cm.why .cmh{color:var(--lime)}
@@ -733,7 +737,7 @@ function riderTable(r) {
     </tbody></table></div>
     <div class="fc"><div class="note">S＝スタートを取った回数、B＝バック先頭の回数、上がり＝直近の最後の200mの平均（秒・小さいほど速い）、平均着＝直近6走の平均着順。緑の文字はその列でいちばん良い値、確率の下の「市場」はオッズから出した確率。</div></div></details>`;
 }
-/* ---- 予想コメント（展望・競輪のセオリー・この予想にした理由）：ライン・展開予想・選手データ・メモから文章にする ---- */
+/* ---- 予想コメント（展望・3着の狙い・選手の記録・この予想にした理由）：ライン・展開予想・選手データ・メモから文章にする ---- */
 const CM = {
   who: (r, c) => `${c}${r.names?.[c] ? " " + r.names[c] : ""}`,
   pc: v => Math.round(v * 100) + "%",
@@ -775,37 +779,6 @@ function cmtTenbo(r) {
   if (gap && gap.d >= .05) out.push(`オッズより評価しているのは${w(gap.car)}（3着内 モデル${pc(gap.p3)}／市場${pc(gap.m3)}）。`);
   return out.join("");
 }
-function cmtSeori(r) {
-  const L = (r.lines || []).filter(l => l.cars?.length); if (!L.length) return "";
-  const w = c => CM.who(r, c), pc = CM.pc, out = [], R = r.fc?.roles;
-  const multi = L.filter(l => l.cars.length > 1), solo = L.filter(l => l.cars.length === 1), [t1, t2, t3] = L;
-  if (L.length === 2 && !solo.length) out.push("二分戦は先行するラインがそのまま主導権を取りやすく、ライン同士の決着が多い。");
-  else if (L.length <= 3) out.push("三分戦は、先行ラインの後ろを取った中団ラインのまくりが届きやすい。");
-  else out.push(`${L.length}分戦の細切れ戦は主導権争いが激しくなりやすく、まくり・追い込みで荒れることがある。`);
-  const heads = L.map(l => ({ l, c: l.cars[0], s: CM.style(r, l.cars[0]) }));
-  const ng = heads.filter(h => CM.nige(h.s));
-  if (heads.some(h => h.s)) {
-    if (ng.length === 1) {
-      const h = ng[0];
-      out.push(`先行型は${w(h.c)}だけ。すんなり主導権を取れそうで、${h.l.cars.length > 1 ? `番手の${w(h.l.cars[1])}は風を受けずに回れる絶好の位置` : "単騎でも逃げ残りがある"}。`);
-    } else if (ng.length >= 2) {
-      out.push(`先行型が${ng.map(h => w(h.c)).join("と")}の${ng.length}人。主導権争い（もがき合い）になると脚を使い合い、後ろからのまくり・差しが届きやすい。`);
-      const mid = heads.find(h => !CM.nige(h.s) && CM.jiriki(h.s) && h.l.cars.length > 1);
-      if (mid) out.push(`その場合は中団から${w(mid.c)}（${mid.s}）のまくりが怖い。`);
-    } else out.push(`はっきりした先行型がいない。ペースが落ち着きやすく、位置取りと直線の脚の勝負。`);
-  } else {
-    const B = CM.note(r, /B（バック）最多 (\d) /), ll = B && L.find(l => l.cars.includes(+B[1]));
-    if (ll && ll.cars.length > 1 && ll.cars[0] === +B[1]) out.push(`先行しそうな${w(+B[1])}の番手${w(ll.cars[1])}は、風を受けずに回れるいちばん有利な位置。`);
-  }
-  if (t1.cars.length >= 3 && t1.p >= .5) out.push(`${t1.cars.length}車の${t1.cars.join("-")}ラインは数で有利で、先頭が駆ければ番手・3番手まで残ってライン上位独占もある。`);
-  if (t2 && t3 && t1.p - t2.p < .1) out.push(`力の近い2ラインがやり合えば、後ろの${CM.lineName(t3)}が漁夫の利を得る展開も。`);
-  const A = CM.note(r, /上がり最速：(\d) /);
-  if (A && solo.some(l => l.cars[0] === +A[1])) out.push(`単騎の${w(+A[1])}は位置取りが不利でも、上がり最速の脚で直線に突っ込む一発がある。`);
-  else if (solo.length && multi.length) out.push(`単騎の${solo.map(l => l.cars[0]).join("・")}はラインの援護がなく、セオリーでは割り引き。`);
-  const col = (r.fc?.collapse || []).find(c => c.p >= .3);
-  if (col) out.push(`${col.cars.join("-")}ラインは誰も3着に入らない確率が${pc(col.p)}あり、ラインごと沈む危うさもある。`);
-  return out.join("");
-}
 function cmtRiyu(r) {
   const pk = CM.pick(r); if (!pk?.bets?.length) return "";
   const w = c => CM.who(r, c), pc = CM.pc, L = r.lines || [], bets = pk.bets, p3 = CM.p3(r);
@@ -836,39 +809,12 @@ function cmtRiyu(r) {
   out.push(`${TYPE[pk.k] || pk.k}${bets.length}点にしたのは、券種と点数の候補を比べて、当たる見込みがいちばん高い買い方だったため（当たる見込み${pc(hit)}・合成${so.toFixed(1)}倍）。`);
   if (st > 0) out.push(`金額は、どの目が当たっても投資額の${(pmin / st).toFixed(1)}倍以上が戻るように配分した（判定時のオッズ）。`);
   if (pk.skip) out.push(`ただし${r.skip_reason || "おすすめの基準に届かない"}ので、見送り推奨にした。`);
-  /* セオリーとの照らし合わせ */
-  const th = [];
-  for (const c of axis) {
-    const l = L.find(l => l.cars.includes(c)); if (!l) continue;
-    const i = l.cars.indexOf(c), top = l === L[0], st = CM.style(r, c);
-    if (l.cars.length === 1) th.push(`単騎の${w(c)}を軸にするのはセオリーとは逆の狙い。`);
-    else if (i === 1) { const hs = CM.style(r, l.cars[0]); th.push(`${w(c)}は${top ? "本線ラインの" : ""}番手${hs ? `（前は${hs}の${l.cars[0]}）` : ""}。${!hs || CM.jiriki(hs) ? "軸にするのはセオリーどおり。" : "前が自力型ではないので、番手でも展開待ちになる。"}`); }
-    else if (i === 0) th.push(`${w(c)}は${top ? "本線ラインの" : ""}先頭${st ? `（${st}）` : ""}。${top ? "逃げ残りを本線にした形。" : "本線ではないラインの先頭で、主導権を取り切る前提の狙い。"}`);
-    else th.push(`${w(c)}は${l.cars.join("-")}ラインの${i + 1}番手。展開待ちの位置だが、確率ではここが軸になった。`);
-  }
-  const t1 = L[0], sz = sets[0]?.size || 9;
-  if (t1 && t1.cars.length >= sz) { const ln = sets.filter(x => [...x].every(c => t1.cars.includes(c))).length;
-    th.push(ln ? `本線${t1.cars.join("-")}ラインだけの決着も押さえている。` : t1.p >= .5 ? `本線${t1.cars.join("-")}ラインだけでの決着は買い目に入っていない。` : ""); }
-  return { main: out.join(""), th: th.join("") };
+  return { main: out.join("") };
 }
 /* 過去データで確かめた傾向（2024/10〜2026/11・約5万4千レース・確定オッズとの比較）
    地元の選手は3着内がオッズの見込みより多い（先頭+1.0pt・番手+1.2pt・3番手+2.6pt）。3番手は地元でなくても+1.0pt。
    選手ごとのクセ（番手のブロック・競り・まくり止め・3番手の伸び・逃げ残り）は前半と後半で続かず、ここには出さない。 */
 const DATA_LOCAL = { 1: [1.0, "先頭"], 2: [1.2, "番手"], 3: [2.6, "3番手"] };
-function cmtData(r) {
-  const L = (r.lines || []).filter(l => l.cars?.length); if (!L.length) return "";
-  const w = c => CM.who(r, c), out = [];
-  const pos = c => { const l = L.find(l => l.cars.includes(c)); return !l ? null : l.cars.length === 1 ? 0 : l.cars.indexOf(c) + 1; };
-  const J = CM.note(r, /^地元：(.+)$/);
-  const loc = J ? [...J[1].matchAll(/(\d) /g)].map(m => +m[1]) : [];
-  if (loc.length) {
-    const xs = loc.map(c => { const p = pos(c), d = DATA_LOCAL[p]; return `${w(c)}（${d ? `${d[1]}・+${d[0].toFixed(1)}pt` : `${p === 0 ? "単騎" : "ライン後方"}・+1.3pt`}）`; });
-    out.push(`地元の選手は、3着内がオッズの見込みより多く来ている。今回の地元は${xs.join("、")}。`);
-  }
-  const t3 = L.filter(l => l.cars.length >= 3).map(l => l.cars[2]).filter(c => !loc.includes(c));
-  if (t3.length) out.push(`3番手（${t3.map(w).join("、")}）は、地元でなくても3着内がオッズの見込みより+1.0pt多い。`);
-  return out.length ? out.join("") + "（過去2年・約5万4千レースの集計）" : "";
-}
 /* 選手の記録（site/rider_traits.json・直近1年）：いまの位置に合う記録だけ、目立つものを出す。
    期間をまたいで続く力は弱いと確かめたので、参考の記録として出す（予想の確率には入れていない）。 */
 function cmtTraits(r) {
@@ -896,15 +842,53 @@ function cmtTraits(r) {
   });
   return rows.length ? rows : null;
 }
+/* 3着の狙い：予想着順の1・2着以外で、3着に来る確率が高い車・オッズより高く見ている車・データで3着内が多い条件（地元・3番手）の車。
+   買い目に入っていない車は「買っておいたほうがよい3着」として、押さえの組を示す。 */
+function cmt3rd(r) {
+  const f = r.fc; if (!f?.rank?.length) return null;
+  const L = (r.lines || []).filter(l => l.cars?.length), nm = r.names || {}, pc = CM.pc;
+  const o = fcOrder(f), top2 = o.slice(0, 2);
+  const pos = c => { const l = L.find(l => l.cars.includes(c)); return !l ? null : l.cars.length === 1 ? 0 : l.cars.indexOf(c) + 1; };
+  const J = CM.note(r, /^地元：(.+)$/), loc = J ? [...J[1].matchAll(/(\d) /g)].map(m => +m[1]) : [];
+  const rd = new Map((f.riders || []).map(x => [x.car, x]));
+  const pk = CM.pick(r), sets = (pk?.bets || []).map(b => new Set(String(b.combo).split(/[-=・]/).map(Number)));
+  const isTrio = pk && (pk.k === "trio" || pk.k === "yoso");
+  const cands = [];
+  for (const x of f.rank) {
+    const c = x.car; if (top2.includes(c)) continue;
+    const p3rd = x.p[2], p3 = x.p[0] + x.p[1] + x.p[2], why = [];
+    let w = p3rd;
+    why.push(`3着${pc(p3rd)}・3着内${pc(p3)}`);
+    const z = rd.get(c);
+    if (z?.m3 != null && z.p3 - z.m3 >= .03) { why.push(`オッズより3着内を${Math.round((z.p3 - z.m3) * 100)}pt高く見ている`); w += .04; }
+    const ps = pos(c);
+    if (loc.includes(c)) { const d = DATA_LOCAL[ps]; why.push(`地元${d ? "の" + d[1] : ""}（データで+${(d ? d[0] : 1.3).toFixed(1)}pt）`); w += .02; }
+    else if (ps === 3) { why.push("3番手（データで+1.0pt）"); w += .01; }
+    const t = RT?.riders?.[nm[c]];
+    if (ps === 3 && t?.t3 && t.t3[0] >= 10 && t.t3[1] >= 4) { why.push(`3番手で市場比+${t.t3[1].toFixed(1)}pt（記録）`); w += .01; }
+    if (ps === 2 && t?.b && t.b[0] >= 15 && t.b[2] >= 4) { why.push(`番手で市場比+${t.b[2].toFixed(1)}pt（記録）`); w += .01; }
+    if (p3rd >= .15 || (p3rd >= .10 && w - p3rd >= .02)) cands.push({ c, w, why, inBet: sets.some(s => s.has(c)), inTop2: sets.some(s => s.has(c) && top2.every(a => s.has(a))) });
+  }
+  if (!cands.length) return null;
+  cands.sort((a, b) => b.w - a.w);
+  const keep = cands.slice(0, 3);
+  const buy = keep.filter(x => isTrio ? !x.inTop2 : !x.inBet);
+  return { keep, buy, top2, isTrio };
+}
 function commentHTML(r) {
-  const t = cmtTenbo(r), s = cmtSeori(r), y = cmtRiyu(r);
-  const tr = cmtTraits(r);
-  if (!t && !y && !tr) return "";
-  return `<div class="cmt">${t ? `<div class="cm"><div class="cmh">展望</div><p>${esc(t)}</p>${s ? `<p class="th"><b>セオリー</b>${esc(s)}</p>` : ""}${(dt => dt ? `<p class="th"><b class="dt">データ</b>${esc(dt)}</p>` : "")(cmtData(r))}</div>` : ""}
+  const t = cmtTenbo(r), y = cmtRiyu(r), tr = cmtTraits(r), t3 = cmt3rd(r);
+  if (!t && !y && !tr && !t3) return "";
+  const w = c => `${car(c, "sm")}<b>${esc(r.names?.[c] || "")}</b>`;
+  return `<div class="cmt">${t ? `<div class="cm"><div class="cmh">展望</div><p>${esc(t)}</p></div>` : ""}
+    ${t3 ? `<div class="cm s3"><div class="cmh">3着の狙い<em>予想の1・2着 ${t3.top2.join("→")} 以外</em></div>
+      <div class="s3h">軽視できない3着</div>
+      ${t3.keep.map(x => `<div class="rtr">${w(x.c)}<span>${x.why.map(esc).join("／")}${x.inBet ? "" : "　<i class=\"nb\">買い目になし</i>"}</span></div>`).join("")}
+      ${t3.buy.length ? `<div class="s3h buy">買っておいたほうがよい3着</div>
+      ${t3.buy.map(x => `<div class="rtr">${w(x.c)}<span>${t3.isTrio ? `押さえるなら 3連複 ${esc([...t3.top2, x.c].sort((a, b) => a - b).join("="))}` : `3連複で押さえるなら ${esc([...t3.top2, x.c].sort((a, b) => a - b).join("="))}`}</span></div>`).join("")}` : `<p class="th">軽視できない3着は、いまの買い目でカバーできています。</p>`}</div>` : ""}
     ${tr ? `<div class="cm rt"><div class="cmh">選手の記録<em>直近1年・${esc(RT.period || "")}</em></div>
       ${tr.map(([c, xs]) => `<div class="rtr">${car(c, "sm")}<b>${esc(r.names?.[c] || "")}</b><span>${xs.map(esc).join("／")}</span></div>`).join("")}
       <p class="th">市場比＝オッズから見た3着内の確率との差。回数が少ない選手ほど0に寄せています。過去2年を前半・後半に分けて確かめたところ、こうしたクセが次の期間も続く力は弱かったため、予想の確率には入れていない参考の記録です。</p></div>` : ""}
-    ${y ? `<div class="cm why"><div class="cmh">この予想にした理由</div><p>${esc(y.main)}</p>${y.th ? `<p class="th"><b>セオリー</b>${esc(y.th)}</p>` : ""}</div>` : ""}</div>`;
+    ${y ? `<div class="cm why"><div class="cmh">この予想にした理由</div><p>${esc(y.main)}</p></div>` : ""}</div>`;
 }
 const notesHTML = r => r.notes?.length ? `<ul class="notes">${r.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : "";
 
