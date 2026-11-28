@@ -8,8 +8,13 @@
   t3 3番手のとき  [回数, 3着内 実際 − 市場]
   ng 脚質「逃」で先頭のとき [回数, 3着内 実際 − 市場]
   lc 地元のとき   [回数, 3着内 実際 − 市場]
+  sk 2車以上のラインの先頭のとき、勝敗因から見た仕掛けの早さ
+                  [勝敗因のある回数, 遅れの回数, 早めの回数, 遅れの率, 早めの率]（率は全体の率へ10回分寄せた%）
+                  遅れ＝仕掛けられず・仕掛け逸し・立ち遅れ・後方置かれ・動けず・中団のまま など
+                  早め＝赤板・打鐘・鐘・ＨＳ／ホーム・ロング・早め・カマシ
+                  前半・後半で確かめると、早めは続くクセ（順位相関 +0.39）、遅れは弱く続く（+0.15）。
 
-注意：2024/10〜2026/11 のデータを前半・後半に分けて確かめたところ、どのクセも後半まで続く力は弱かった
+注意：2024/10〜2026/11 のデータを前半・後半に分けて確かめたところ、b・t3・ng・lc のクセは後半まで続く力が弱かった
 （順位相関 +0.01〜+0.06）。予想には使わず、参考の記録として出す。
 """
 import glob
@@ -25,6 +30,9 @@ ROOT = os.path.join(os.path.dirname(__file__), "..")
 DAILY = os.path.join(ROOT, "data", "daily")
 OUT = os.path.join(ROOT, "site", "rider_traits.json")
 K = 30          # 0に寄せる強さ（回数）
+KS = 10         # 仕掛けの率を全体の率へ寄せる強さ（回数）
+LATE = "仕掛られず|仕掛けられず|仕掛け逸|仕掛けれず|仕掛機なく|仕掛け遅|遅仕掛|立ち遅れ|立遅れ|捲りは遅|後方置かれ|殿尻置かれ|動けず|中団のまま|後方のまま|脚使えず|脚を余"
+EARLY = "赤板|打鐘|鐘|ＨＳ|ホーム|ロング|早め|早逃|カマシ"
 DAYS = 365
 
 
@@ -87,8 +95,18 @@ def build(days=DAYS):
     for tag, sub in (("t3", e[e.line_pos == 3]), ("ng", e[(e.line_pos == 1) & (e["style"] == "逃")]), ("lc", e[e.local])):
         for name, g in sub.groupby("name"):
             slot(name)[tag] = [len(g), _shr(g.d3.sum(), len(g))]
+    h = e[(e.line_pos == 1) & (e.line_size >= 2)].copy()
+    hr = h.reason.fillna("")
+    h = h[(hr != "") & (hr != "-")].copy()
+    h["late"] = h.reason.str.contains(LATE)
+    h["early"] = h.reason.str.contains(EARLY) & ~h.late
+    bl, be = h.late.mean(), h.early.mean()
+    for name, g in h.groupby("name"):
+        n, lt, er = len(g), int(g.late.sum()), int(g.early.sum())
+        slot(name)["sk"] = [n, lt, er, round((lt + KS * bl) / (n + KS) * 100, 1), round((er + KS * be) / (n + KS) * 100, 1)]
     last = e.date.max()
-    doc = dict(updated=str(last), period=f"{e.date.min()}〜{last}", races=int(e.race_id.nunique()), k=K, riders=out)
+    doc = dict(updated=str(last), period=f"{e.date.min()}〜{last}", races=int(e.race_id.nunique()), k=K,
+               sk_base=[round(bl * 100, 1), round(be * 100, 1)], riders=out)
     with open(OUT, "w", encoding="utf-8") as fp:
         json.dump(doc, fp, ensure_ascii=False, separators=(",", ":"))
     print(f"選手の記録：{len(out)}人・{doc['races']}レース（{doc['period']}）→ {OUT}")
