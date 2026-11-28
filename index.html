@@ -242,8 +242,12 @@ details.more[open] summary::before{content:"－"}
 .rl .op b{font-family:var(--num);margin-left:2px}
 .rl .op.top b{color:var(--lime)}
 /* 予想コメント */
-.cmt{display:grid;gap:8px;margin:0 12px 12px}
-.cm{padding:10px 12px;border-radius:12px;border-left:3px solid var(--blue);background:rgba(77,155,255,.08);font-size:13px;line-height:1.75;color:#d6dde7}
+.cmt{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:0 12px 12px}
+.cm{padding:10px 12px;white-space:normal;border-radius:12px;border-left:3px solid var(--blue);background:rgba(77,155,255,.08);font-size:13px;line-height:1.75;color:#d6dde7}
+.cm.rt{border-left-color:var(--gold);background:rgba(255,200,61,.06)}
+.cm.rt .cmh{color:var(--gold)} .cm.rt .cmh em{font-style:normal;font-weight:400;letter-spacing:0;color:var(--muted);margin-left:8px}
+.rtr{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:6px;align-items:start;padding:4px 0;border-top:1px solid rgba(255,255,255,.06);font-size:12px}
+.rtr:first-of-type{border-top:0} .rtr b{white-space:nowrap} .rtr span{color:#c3ccd8;min-width:0;overflow-wrap:anywhere}
 .cm.why{border-left-color:var(--lime);background:rgba(198,255,58,.06)}
 .cmh{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--blue);margin-bottom:2px}
 .cm.why .cmh{color:var(--lime)}
@@ -421,7 +425,7 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 const car = (n, cls = "") => `<span class="car ${cls}" style="background:var(--c${n});color:var(--t${n})">${n}</span>`;
 const combo = (s, cls = "sm") => `<span class="combo" aria-label="${esc(s)}">${String(s).split("-").map(n => car(n, cls)).join('<span class="ar">▶</span>')}</span>`;
 const WD = ["日", "月", "火", "水", "木", "金", "土"];
-let D = {}, H = null, histDate = null, histFilter = "all";
+let D = {}, H = null, RT = null, histDate = null, histFilter = "all";
 
 /* ---- 時刻 ---- */
 function nowJST() {
@@ -865,10 +869,41 @@ function cmtData(r) {
   if (t3.length) out.push(`3番手（${t3.map(w).join("、")}）は、地元でなくても3着内がオッズの見込みより+1.0pt多い。`);
   return out.length ? out.join("") + "（過去2年・約5万4千レースの集計）" : "";
 }
+/* 選手の記録（site/rider_traits.json・直近1年）：いまの位置に合う記録だけ、目立つものを出す。
+   期間をまたいで続く力は弱いと確かめたので、参考の記録として出す（予想の確率には入れていない）。 */
+function cmtTraits(r) {
+  const T = RT?.riders; if (!T) return null;
+  const L = (r.lines || []).filter(l => l.cars?.length); if (!L.length) return null;
+  const nm = r.names || {}, sg = v => (v > 0 ? "+" : "−") + Math.abs(v).toFixed(1) + "pt";
+  const J = CM.note(r, /^地元：(.+)$/), loc = J ? [...J[1].matchAll(/(\d) /g)].map(m => +m[1]) : [];
+  const rows = [];
+  for (const l of L) l.cars.forEach((c, i) => {
+    const t = T[nm[c]]; if (!t) return;
+    const xs = [], solo = l.cars.length === 1;
+    if (!solo && i === 1 && t.b && t.b[0] >= 15) {
+      const [n, hd, me, om, lose, work] = t.b;
+      if (Math.abs(hd) >= 4) xs.push(`番手で前（先頭）を${hd > 0 ? "残す" : "残せない"}：先頭の3着内が市場比${sg(hd)}`);
+      if (Math.abs(om) >= 4) xs.push(`別ラインのまくりを${om < 0 ? "止める" : "許す"}：まくり1着が平均比${sg(om)}`);
+      if (Math.abs(me) >= 4) xs.push(`番手で自分が3着内：市場比${sg(me)}`);
+      if (work) xs.push(`勝敗因に牽制・援護など${work}回`);
+      if (lose) xs.push(`競り負け・捌かれ${lose}回`);
+      if (xs.length) xs.push(`番手${n}回`);
+    }
+    if (!solo && i === 2 && t.t3 && t.t3[0] >= 10 && Math.abs(t.t3[1]) >= 4) xs.push(`3番手で3着内：市場比${sg(t.t3[1])}（3番手${t.t3[0]}回）`);
+    if (i === 0 && t.ng && t.ng[0] >= 10 && Math.abs(t.ng[1]) >= 4) xs.push(`逃げ型の先頭で${t.ng[1] > 0 ? "残る" : "残れない"}：3着内が市場比${sg(t.ng[1])}（${t.ng[0]}回）`);
+    if (loc.includes(c) && t.lc && t.lc[0] >= 5 && Math.abs(t.lc[1]) >= 4) xs.push(`地元で3着内：市場比${sg(t.lc[1])}（${t.lc[0]}回）`);
+    if (xs.length) rows.push([c, xs]);
+  });
+  return rows.length ? rows : null;
+}
 function commentHTML(r) {
   const t = cmtTenbo(r), s = cmtSeori(r), y = cmtRiyu(r);
-  if (!t && !y) return "";
+  const tr = cmtTraits(r);
+  if (!t && !y && !tr) return "";
   return `<div class="cmt">${t ? `<div class="cm"><div class="cmh">展望</div><p>${esc(t)}</p>${s ? `<p class="th"><b>セオリー</b>${esc(s)}</p>` : ""}${(dt => dt ? `<p class="th"><b class="dt">データ</b>${esc(dt)}</p>` : "")(cmtData(r))}</div>` : ""}
+    ${tr ? `<div class="cm rt"><div class="cmh">選手の記録<em>直近1年・${esc(RT.period || "")}</em></div>
+      ${tr.map(([c, xs]) => `<div class="rtr">${car(c, "sm")}<b>${esc(r.names?.[c] || "")}</b><span>${xs.map(esc).join("／")}</span></div>`).join("")}
+      <p class="th">市場比＝オッズから見た3着内の確率との差。回数が少ない選手ほど0に寄せています。過去2年を前半・後半に分けて確かめたところ、こうしたクセが次の期間も続く力は弱かったため、予想の確率には入れていない参考の記録です。</p></div>` : ""}
     ${y ? `<div class="cm why"><div class="cmh">この予想にした理由</div><p>${esc(y.main)}</p>${y.th ? `<p class="th"><b>セオリー</b>${esc(y.th)}</p>` : ""}</div>` : ""}</div>`;
 }
 const notesHTML = r => r.notes?.length ? `<ul class="notes">${r.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : "";
@@ -1222,6 +1257,7 @@ async function loadHistory(force) {
   try {
     H = await getJSON("site/history.json");
   } catch (e) {}
+  if (!RT) { try { RT = await getJSON("site/rider_traits.json"); if (RT) safe(renderToday); } catch (e) {} }
   safe(renderHistory); safe(renderRecord);
 }
 route();

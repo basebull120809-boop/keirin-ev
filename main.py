@@ -305,6 +305,9 @@ def main():
     elif a.cmd == "latedrift":                   # 判定時オッズ → 締切直前オッズ → 確定配当の下落を集計（日付指定は任意）
         from keirin_ev.late import drift
         drift(a.args or None)
+    elif a.cmd == "ridertraits":                 # 選手ごとのクセの記録（参考）→ site/rider_traits.json
+        from keirin_ev.ridertraits import build
+        build(int(a.args[0]) if a.args else 365)
     elif a.cmd == "sitedocs":                    # ページ用の文書ファイルを書き出す
         from keirin_ev.site import split_docs
         print(" ".join(split_docs()))

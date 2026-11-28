@@ -1,0 +1,95 @@
+"""選手ごとのクセの記録 → site/rider_traits.json（予想ページの「選手の記録」に出す）
+
+直近1年の確定データから、選手ごとに次を数える（市場＝確定3連単オッズから出した各車の3着内確率）。
+  b  番手のとき   [回数, 先頭残し, 自分の3着内, 別ラインのまくり1着, 競り負け・捌かれ, 牽制・援護などの仕事]
+                  先頭残し・自分は「実際 − 市場」、まくりは同じ条件（先頭の脚質・ライン人数・頭数）の平均との差。
+                  どれも回数が少ない選手ほど0に寄せる（K回分の0を足す）。単位はポイント（%の差）。
+                  競り負け・仕事は勝敗因の文に出た回数。
+  t3 3番手のとき  [回数, 3着内 実際 − 市場]
+  ng 脚質「逃」で先頭のとき [回数, 3着内 実際 − 市場]
+  lc 地元のとき   [回数, 3着内 実際 − 市場]
+
+注意：2024/10〜2026/11 のデータを前半・後半に分けて確かめたところ、どのクセも後半まで続く力は弱かった
+（順位相関 +0.01〜+0.06）。予想には使わず、参考の記録として出す。
+"""
+import glob
+import json
+import os
+from datetime import date, timedelta
+
+import pandas as pd
+
+from .perspectives import VENUE_PREF
+
+ROOT = os.path.join(os.path.dirname(__file__), "..")
+DAILY = os.path.join(ROOT, "data", "daily")
+OUT = os.path.join(ROOT, "site", "rider_traits.json")
+K = 30          # 0に寄せる強さ（回数）
+DAYS = 365
+
+
+def _read(pattern, cols, since):
+    out = []
+    for f in sorted(glob.glob(os.path.join(DAILY, "*", "*", "*", pattern))):
+        day = os.path.basename(os.path.dirname(f))
+        if day < since or os.path.getsize(f) < 40:
+            continue
+        try:
+            out.append(pd.read_csv(f, usecols=cols, dtype={"race_id": str}))
+        except Exception:
+            continue
+    return pd.concat(out, ignore_index=True) if out else pd.DataFrame(columns=cols)
+
+
+def _market_top3(since):
+    o = _read("odds_trifecta.csv.gz", ["race_id", "combo", "odds"], since)
+    o = o[o.odds > 0].copy()
+    o["q"] = 1 / o.odds
+    o["q"] /= o.groupby("race_id").q.transform("sum")
+    c = o.combo.str.split("-", expand=True).astype(int)
+    pair = pd.concat([pd.DataFrame({"race_id": o.race_id, "car": c[i], "q": o.q}) for i in range(3)])
+    return pair.groupby(["race_id", "car"]).q.sum().rename("m3").reset_index()
+
+
+def _shr(s, n):
+    return round(float(s) / (n + K) * 100, 1)
+
+
+def build(days=DAYS):
+    since = (date.today() - timedelta(days=days)).isoformat()
+    e = _read("entries.csv.gz", ["race_id", "car", "name", "pref", "style", "line_id", "line_pos", "line_size"], since)
+    f = _read("finish.csv.gz", ["race_id", "car", "rank", "kimarite", "reason"], since)
+    r = _read("races.csv.gz", ["race_id", "date", "venue", "n_riders"], since).drop_duplicates("race_id")
+    e = e.merge(f, on=["race_id", "car"]).merge(_market_top3(since), on=["race_id", "car"]).merge(r, on="race_id")
+    e["top3"] = (e["rank"] <= 3).astype(float)
+    e["d3"] = e.top3 - e.m3
+    e["local"] = e.pref.astype(str) == e.venue.map(VENUE_PREF)
+
+    key = ["race_id", "line_id"]
+    hd = e[e.line_pos == 1][key + ["top3", "m3", "style"]].rename(columns={"top3": "h_top3", "m3": "h_m3", "style": "h_style"})
+    win = e[e["rank"] == 1][["race_id", "line_id", "kimarite"]].rename(columns={"line_id": "w_line", "kimarite": "w_kim"})
+    b = e[(e.line_pos == 2) & (e.line_size >= 2)].merge(hd, on=key).merge(win, on="race_id")
+    b["dh"] = b.h_top3 - b.h_m3
+    b["om"] = ((b.w_kim == "捲") & (b.w_line != b.line_id)).astype(float)
+    b["om"] -= b.groupby(["h_style", "line_size", "n_riders"]).om.transform("mean")
+    rs = b.reason.fillna("")
+    b["lose"] = rs.str.contains("競負|捌かれ")
+    b["work"] = rs.str.contains("牽制し|牽制堪|仕事|援護|捲止|止め|ブロック|張って")
+
+    out = {}
+
+    def slot(name):
+        return out.setdefault(name, {})
+
+    for name, g in b.groupby("name"):
+        n = len(g)
+        slot(name)["b"] = [n, _shr(g.dh.sum(), n), _shr(g.d3.sum(), n), _shr(g.om.sum(), n), int(g.lose.sum()), int(g.work.sum())]
+    for tag, sub in (("t3", e[e.line_pos == 3]), ("ng", e[(e.line_pos == 1) & (e["style"] == "逃")]), ("lc", e[e.local])):
+        for name, g in sub.groupby("name"):
+            slot(name)[tag] = [len(g), _shr(g.d3.sum(), len(g))]
+    last = e.date.max()
+    doc = dict(updated=str(last), period=f"{e.date.min()}〜{last}", races=int(e.race_id.nunique()), k=K, riders=out)
+    with open(OUT, "w", encoding="utf-8") as fp:
+        json.dump(doc, fp, ensure_ascii=False, separators=(",", ":"))
+    print(f"選手の記録：{len(out)}人・{doc['races']}レース（{doc['period']}）→ {OUT}")
+    return doc
