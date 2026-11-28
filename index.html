@@ -133,6 +133,12 @@ header{position:sticky;top:0;z-index:20;background:rgba(7,9,13,.82);backdrop-fil
 .rec.mi .rec-h .mk{background:var(--gold)}
 .rec.mi .skip{font-size:12px;font-weight:700;color:var(--gold);margin:0 0 6px;line-height:1.5}
 .rec-h b{font-size:20px;font-weight:900;letter-spacing:.02em}
+.osae{margin-top:10px;padding:8px 10px;border-radius:10px;border:1px dashed rgba(198,255,58,.45);background:rgba(198,255,58,.04)}
+.osh{font-size:12px;font-weight:700;color:var(--lime);display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+.osh span{font-size:11px;font-weight:400;color:var(--muted)}
+.osr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:6px;font-size:12px}
+.osr .tk{font-weight:700;color:var(--fg);margin-right:2px} .osr .sep{color:var(--muted)}
+.osr .who{flex-basis:100%;color:var(--muted);display:flex;flex-wrap:wrap;align-items:center;gap:4px} .osr .who b{color:var(--fg)}
 .rec .why{font-size:13px;color:var(--fg);opacity:.85;margin:0 0 10px;line-height:1.55}
 .tix{display:grid;gap:6px;margin-bottom:4px}
 .tk{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}
@@ -565,18 +571,26 @@ function planBody(r, k, bs0) {
   if (!bs.length) return "";
   return planKV(bs) + (k === "ex" || isBox(k) ? fmBoxHTML(bs, k) : formationHTML(bs, r.names, k));
 }
+/* 予想に添える3着の押さえ（「3着の狙い」で買い目にない車。表示だけで、金額・収支には入れない） */
+function osaeHTML(r) {
+  let t; try { t = cmt3rd(r); } catch (e) { return ""; }
+  if (!t?.buy?.length) return "";
+  return `<div class="osae"><div class="osh">＋3着の押さえ<span>買っておいたほうがよい3着・収支外</span></div>
+    ${t.buy.map(x => { const cs = [...t.top2, x.c].sort((a, b) => a - b);
+      return `<div class="osr"><span class="tk">3連複</span>${cs.map(c => car(c, "sm")).join('<span class="sep">=</span>')}<span class="who">3着候補 ${car(x.c, "sm")}<b>${esc(r.names?.[x.c] || "")}</b>　${esc(x.why[0])}</span></div>`; }).join("")}</div>`;
+}
 function recBlock(r) {
   const k = r.rec;
   if (!k || !listOf(r, k).length) return "";
   return `<div class="rec"><div class="rec-h"><span class="mk">予想</span><b>${TYPE[k]}</b>${k === "yoso" ? '<span class="tag lime">フォーメーション</span>' : ""}</div>
-    ${r.rec_reason ? `<p class="why">${esc(r.rec_reason)}</p>` : ""}${planBody(r, k)}</div>`;
+    ${r.rec_reason ? `<p class="why">${esc(r.rec_reason)}</p>` : ""}${planBody(r, k)}${osaeHTML(r)}</div>`;
 }
 function miBlock(r) {
   const k = miK(r);
   if (!k) return "";
   return `<div class="rec mi"><div class="rec-h"><span class="mk">見送り推奨</span><b>${TYPE[k] || k}</b><span class="tag warn">収支外</span></div>
     <p class="skip">見送り推奨：${esc(r.skip_reason || "おすすめの基準に届きません")}。参考の予想で、収支には入れません。</p>
-    ${r.mi_reason ? `<p class="why">${esc(r.mi_reason)}</p>` : ""}${planBody(r, k, r.mi_bets)}</div>`;
+    ${r.mi_reason ? `<p class="why">${esc(r.mi_reason)}</p>` : ""}${planBody(r, k, r.mi_bets)}${osaeHTML(r)}</div>`;
 }
 const angleOpen = new Map();
 function anglesHTML(r, id) {
@@ -883,8 +897,7 @@ function commentHTML(r) {
     ${t3 ? `<div class="cm s3"><div class="cmh">3着の狙い<em>予想の1・2着 ${t3.top2.join("→")} 以外</em></div>
       <div class="s3h">軽視できない3着</div>
       ${t3.keep.map(x => `<div class="rtr">${w(x.c)}<span>${x.why.map(esc).join("／")}${x.inBet ? "" : "　<i class=\"nb\">買い目になし</i>"}</span></div>`).join("")}
-      ${t3.buy.length ? `<div class="s3h buy">買っておいたほうがよい3着</div>
-      ${t3.buy.map(x => `<div class="rtr">${w(x.c)}<span>${t3.isTrio ? `押さえるなら 3連複 ${esc([...t3.top2, x.c].sort((a, b) => a - b).join("="))}` : `3連複で押さえるなら ${esc([...t3.top2, x.c].sort((a, b) => a - b).join("="))}`}</span></div>`).join("")}` : `<p class="th">軽視できない3着は、いまの買い目でカバーできています。</p>`}</div>` : ""}
+      <p class="th">${t3.buy.length ? "買い目にない3着は、上の予想に「＋3着の押さえ」として出しています。" : "軽視できない3着は、いまの買い目でカバーできています。"}</p></div>` : ""}
     ${tr ? `<div class="cm rt"><div class="cmh">選手の記録<em>直近1年・${esc(RT.period || "")}</em></div>
       ${tr.map(([c, xs]) => `<div class="rtr">${car(c, "sm")}<b>${esc(r.names?.[c] || "")}</b><span>${xs.map(esc).join("／")}</span></div>`).join("")}
       <p class="th">市場比＝オッズから見た3着内の確率との差。回数が少ない選手ほど0に寄せています。過去2年を前半・後半に分けて確かめたところ、こうしたクセが次の期間も続く力は弱かったため、予想の確率には入れていない参考の記録です。</p></div>` : ""}
