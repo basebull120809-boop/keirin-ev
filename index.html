@@ -250,6 +250,7 @@ details.more[open] summary::before{content:"－"}
 .cm p{margin:0}
 .cm .th{margin-top:6px;padding-top:6px;border-top:1px dashed rgba(255,255,255,.14);color:#c3ccd8}
 .cm .th b{font-size:11px;letter-spacing:.12em;color:var(--gold);margin-right:6px}
+.cm .th b.dt{color:var(--good)}
 .notes{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:4px;font-size:13px;color:#c9d2de}
 .notes li{padding-left:14px;position:relative}
 .notes li::before{content:"";position:absolute;left:0;top:.6em;width:6px;height:6px;border-radius:2px;background:var(--lime);transform:rotate(45deg)}
@@ -799,8 +800,6 @@ function cmtSeori(r) {
   else if (solo.length && multi.length) out.push(`単騎の${solo.map(l => l.cars[0]).join("・")}はラインの援護がなく、セオリーでは割り引き。`);
   const col = (r.fc?.collapse || []).find(c => c.p >= .3);
   if (col) out.push(`${col.cars.join("-")}ラインは誰も3着に入らない確率が${pc(col.p)}あり、ラインごと沈む危うさもある。`);
-  const J = CM.note(r, /^地元：(.+)$/);
-  if (J) out.push(`地元の${J[1]}は気合いが入る。`);
   return out.join("");
 }
 function cmtRiyu(r) {
@@ -848,10 +847,28 @@ function cmtRiyu(r) {
     th.push(ln ? `本線${t1.cars.join("-")}ラインだけの決着も押さえている。` : t1.p >= .5 ? `本線${t1.cars.join("-")}ラインだけでの決着は買い目に入っていない。` : ""); }
   return { main: out.join(""), th: th.join("") };
 }
+/* 過去データで確かめた傾向（2024/10〜2026/11・約5万4千レース・確定オッズとの比較）
+   地元の選手は3着内がオッズの見込みより多い（先頭+1.0pt・番手+1.2pt・3番手+2.6pt）。3番手は地元でなくても+1.0pt。
+   選手ごとのクセ（番手のブロック・競り・まくり止め・3番手の伸び・逃げ残り）は前半と後半で続かず、ここには出さない。 */
+const DATA_LOCAL = { 1: [1.0, "先頭"], 2: [1.2, "番手"], 3: [2.6, "3番手"] };
+function cmtData(r) {
+  const L = (r.lines || []).filter(l => l.cars?.length); if (!L.length) return "";
+  const w = c => CM.who(r, c), out = [];
+  const pos = c => { const l = L.find(l => l.cars.includes(c)); return !l ? null : l.cars.length === 1 ? 0 : l.cars.indexOf(c) + 1; };
+  const J = CM.note(r, /^地元：(.+)$/);
+  const loc = J ? [...J[1].matchAll(/(\d) /g)].map(m => +m[1]) : [];
+  if (loc.length) {
+    const xs = loc.map(c => { const p = pos(c), d = DATA_LOCAL[p]; return `${w(c)}（${d ? `${d[1]}・+${d[0].toFixed(1)}pt` : `${p === 0 ? "単騎" : "ライン後方"}・+1.3pt`}）`; });
+    out.push(`地元の選手は、3着内がオッズの見込みより多く来ている。今回の地元は${xs.join("、")}。`);
+  }
+  const t3 = L.filter(l => l.cars.length >= 3).map(l => l.cars[2]).filter(c => !loc.includes(c));
+  if (t3.length) out.push(`3番手（${t3.map(w).join("、")}）は、地元でなくても3着内がオッズの見込みより+1.0pt多い。`);
+  return out.length ? out.join("") + "（過去2年・約5万4千レースの集計）" : "";
+}
 function commentHTML(r) {
   const t = cmtTenbo(r), s = cmtSeori(r), y = cmtRiyu(r);
   if (!t && !y) return "";
-  return `<div class="cmt">${t ? `<div class="cm"><div class="cmh">展望</div><p>${esc(t)}</p>${s ? `<p class="th"><b>セオリー</b>${esc(s)}</p>` : ""}</div>` : ""}
+  return `<div class="cmt">${t ? `<div class="cm"><div class="cmh">展望</div><p>${esc(t)}</p>${s ? `<p class="th"><b>セオリー</b>${esc(s)}</p>` : ""}${(dt => dt ? `<p class="th"><b class="dt">データ</b>${esc(dt)}</p>` : "")(cmtData(r))}</div>` : ""}
     ${y ? `<div class="cm why"><div class="cmh">この予想にした理由</div><p>${esc(y.main)}</p>${y.th ? `<p class="th"><b>セオリー</b>${esc(y.th)}</p>` : ""}</div>` : ""}</div>`;
 }
 const notesHTML = r => r.notes?.length ? `<ul class="notes">${r.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : "";
