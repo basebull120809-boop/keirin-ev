@@ -794,6 +794,9 @@ function cmtTenbo(r) {
     out.push(t + "。");
   }
   if (A && !t1.cars.includes(+A[1])) out.push(`上がり最速の${w(+A[1])}の伸びには注意。`);
+  /* 4車以上のライン：過去2年（5,687本）で、ラインから1着が出る率がオッズの見込みより+2.1pt高い。4つの期間すべてで+1.5〜+2.7pt */
+  const L4 = L.filter(l => l.cars.length >= 4);
+  if (L4.length) out.push(`${L4.map(l => l.cars.join("-")).join("、")}は4車以上の長いライン。過去2年のデータでは、4車以上のラインから1着が出る率はオッズの見込みより約2pt高く（期間を4つに分けてもすべてプラス）、先頭は3着内も+2.0pt多い。`);
   const gap = (f?.riders || []).filter(x => x.m3 != null).map(x => ({ ...x, d: x.p3 - x.m3 })).sort((a, b) => b.d - a.d)[0];
   if (gap && gap.d >= .05) out.push(`オッズより評価しているのは${w(gap.car)}（3着内 モデル${pc(gap.p3)}／市場${pc(gap.m3)}）。`);
   return out.join("");
@@ -948,6 +951,7 @@ function cmt3rd(r) {
     const ps = pos(c);
     if (loc.includes(c)) { const d = DATA_LOCAL[ps]; why.push(`地元${d ? "の" + d[1] : ""}（データで+${(d ? d[0] : 1.3).toFixed(1)}pt）`); w += .02; }
     else if (ps === 3) { why.push("3番手（データで+1.0pt）"); w += .01; }
+    { const l4 = L.find(l => l.cars.length >= 4 && l.cars.includes(c)); if (l4 && ps === 1) { why.push("4車以上のラインの先頭（データで+2.0pt）"); w += .02; } else if (l4 && ps === 2) { why.push("4車以上のラインの番手（データで+0.8pt）"); w += .01; } }
     const t = RT?.riders?.[nm[c]];
     if (ps === 3 && t?.t3 && t.t3[0] >= 10 && t.t3[1] >= 4) { why.push(`記録：3番手から3着内が見込みより100走で${t.t3[1].toFixed(1)}回多い`); w += .01; }
     if (ps === 2 && t?.b && t.b[0] >= 15 && t.b[2] >= 4) { why.push(`記録：番手から3着内が見込みより100走で${t.b[2].toFixed(1)}回多い`); w += .01; }
