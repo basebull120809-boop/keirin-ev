@@ -13,6 +13,9 @@
                   遅れ＝仕掛けられず・仕掛け逸し・立ち遅れ・後方置かれ・動けず・中団のまま など
                   早め＝赤板・打鐘・鐘・ＨＳ／ホーム・ロング・早め・カマシ
                   前半・後半で確かめると、早めは続くクセ（順位相関 +0.39）、遅れは弱く続く（+0.15）。
+  bk 番手のとき（勝敗因のあるレース）[回数, 離れた回数, 自分で仕掛けた回数, 離れの率, 自分で仕掛けの率]
+                  離れ＝離れ・千切れ・付け切れず、自分で仕掛け＝番手捲り・番手発進・自ら など。どちらも弱く続く（+0.11・+0.10）。
+  tk 3番手のとき（勝敗因のあるレース）[回数, 離れた回数, 離れの率]（弱く続く +0.11）
 
 注意：2024/10〜2026/11 のデータを前半・後半に分けて確かめたところ、b・t3・ng・lc のクセは後半まで続く力が弱かった
 （順位相関 +0.01〜+0.06）。予想には使わず、参考の記録として出す。
@@ -33,6 +36,8 @@ K = 30          # 0に寄せる強さ（回数）
 KS = 10         # 仕掛けの率を全体の率へ寄せる強さ（回数）
 LATE = "仕掛られず|仕掛けられず|仕掛け逸|仕掛けれず|仕掛機なく|仕掛け遅|遅仕掛|立ち遅れ|立遅れ|捲りは遅|後方置かれ|殿尻置かれ|動けず|中団のまま|後方のまま|脚使えず|脚を余"
 EARLY = "赤板|打鐘|鐘|ＨＳ|ホーム|ロング|早め|早逃|カマシ"
+HANARE = "離れ|千切|ちぎ|付け切れ|付切れ"
+JIRIKI = "番手捲|番手発進|番手から捲|自ら|番手カマシ|番手出|自力"
 DAYS = 365
 
 
@@ -104,9 +109,23 @@ def build(days=DAYS):
     for name, g in h.groupby("name"):
         n, lt, er = len(g), int(g.late.sum()), int(g.early.sum())
         slot(name)["sk"] = [n, lt, er, round((lt + KS * bl) / (n + KS) * 100, 1), round((er + KS * be) / (n + KS) * 100, 1)]
+    rr = e.reason.fillna("")
+    w = e[(rr != "") & (rr != "-")].copy()
+    w["hanare"] = w.reason.str.contains(HANARE)
+    w["jiriki"] = w.reason.str.contains(JIRIKI)
+    b2 = w[(w.line_pos == 2) & (w.line_size >= 2)]
+    b3 = w[(w.line_pos == 3) & (w.line_size >= 3)]
+    bh, bj, th = b2.hanare.mean(), b2.jiriki.mean(), b3.hanare.mean()
+    for name, g in b2.groupby("name"):
+        n, hn, jr = len(g), int(g.hanare.sum()), int(g.jiriki.sum())
+        slot(name)["bk"] = [n, hn, jr, round((hn + KS * bh) / (n + KS) * 100, 1), round((jr + KS * bj) / (n + KS) * 100, 1)]
+    for name, g in b3.groupby("name"):
+        n, hn = len(g), int(g.hanare.sum())
+        slot(name)["tk"] = [n, hn, round((hn + KS * th) / (n + KS) * 100, 1)]
     last = e.date.max()
     doc = dict(updated=str(last), period=f"{e.date.min()}〜{last}", races=int(e.race_id.nunique()), k=K,
-               sk_base=[round(bl * 100, 1), round(be * 100, 1)], riders=out)
+               sk_base=[round(bl * 100, 1), round(be * 100, 1)],
+               bk_base=[round(bh * 100, 1), round(bj * 100, 1)], tk_base=[round(th * 100, 1)], riders=out)
     with open(OUT, "w", encoding="utf-8") as fp:
         json.dump(doc, fp, ensure_ascii=False, separators=(",", ":"))
     print(f"選手の記録：{len(out)}人・{doc['races']}レース（{doc['period']}）→ {OUT}")

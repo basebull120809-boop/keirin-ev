@@ -258,7 +258,10 @@ details.more[open] summary::before{content:"－"}
 .cm.s3 .cmh{color:var(--hot)} .cm.s3 .cmh em{font-style:normal;font-weight:400;letter-spacing:0;color:var(--muted);margin-left:8px}
 .s3h{font-size:11px;font-weight:700;color:var(--fg);margin:6px 0 2px} .s3h.buy{color:var(--lime)}
 .cm .nb{font-style:normal;font-size:11px;color:var(--hot)}
-.cm .nt{font-size:11px;color:var(--muted)}
+.cm.sk{border-left-color:var(--blue)} .cm.sk .cmh em{font-style:normal;font-weight:400;letter-spacing:0;color:var(--muted);margin-left:8px}
+.cm .pos{font-style:normal;font-size:11px;color:var(--muted);margin-right:6px}
+.cm .tg{font-style:normal;font-size:11px;font-weight:700;padding:0 6px;border-radius:6px}
+.cm .tg.e{color:#07090d;background:var(--lime)} .cm .tg.l{color:#fff;background:var(--hot)}
 .cm.why{border-left-color:var(--lime);background:rgba(198,255,58,.06)}
 .cmh{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--blue);margin-bottom:2px}
 .cm.why .cmh{color:var(--lime)}
@@ -857,28 +860,34 @@ function cmtTraits(r) {
   });
   return rows.length ? rows : null;
 }
-/* 仕掛けのクセ（先頭）：勝敗因から見た「早めに動く／動くのが遅い」と、それでラインの後ろや別ラインの展開がどう変わるか。
-   早めに動く率は次の期間にも続くクセ（前半・後半の順位相関 +0.39）、遅れは弱く続く（+0.15）。 */
+/* 仕掛けの記録：勝敗因（直近1年）から数えた、位置ごとの仕掛けに関わる事実だけを並べる（展開の決めつけはしない）。
+   先頭＝早めに動いた回数・仕掛けが遅れた回数、番手＝前から離れた回数・自分で仕掛けた回数、3番手＝前から離れた回数。
+   前半・後半で続くかの確認：早めに動く +0.39（続く）、遅れ +0.15・離れ +0.11・自分で仕掛け +0.10（弱く続く）。 */
 function cmtShikake(r) {
-  const T = RT?.riders, base = RT?.sk_base; if (!T || !base) return "";
-  const L = (r.lines || []).filter(l => l.cars?.length), nm = r.names || {}, w = c => CM.who(r, c);
-  const multi = L.filter(l => l.cars.length > 1); if (!multi.length) return "";
-  const lead = r.fc?.roles?.lead || [];
-  const out = [];
-  for (const l of multi) {
-    const h = l.cars[0], sk = T[nm[h]]?.sk; if (!sk || sk[0] < 8) continue;
-    const [n, lt, er, lr, ers] = sk;
-    const back = l.cars.slice(1), bk = back.map(w).join("・");
-    const other = multi.filter(x => x !== l).sort((a, b) => (lead.find(x => x.head === b.cars[0])?.p || b.p) - (lead.find(x => x.head === a.cars[0])?.p || a.p))[0];
-    const on = other ? `${other.cars.join("-")}ライン` : "別のライン";
-    if (ers >= 20) out.push(`${w(h)}は早めに仕掛けるタイプ（勝敗因の残る${n}走で早めに動いたのが${er}回。平均は${base[1]}%）。主導権は取りやすいが、早駆けで脚を使うと、番手${w(back[0])}の差しや${on}のまくりが届きやすくなる。`);
-    else if (ers <= base[1] * .75 || (lr >= 5 && lt >= 2)) {
-      const slow = ers <= base[1] * .75;
-      const why = [slow ? `勝敗因の残る${n}走で早めに動いたのは${er}回だけ（全体では${base[1]}%）` : `勝敗因の残る${n}走で`, (lr >= 5 && lt >= 2) ? `仕掛けが遅れたのが${lt}回（全体では${base[0]}%）` : ""].filter(Boolean).join(slow ? "、" : "");
-      out.push(`${w(h)}は仕掛けが遅め。${why}。${h}が仕掛けを待つと${on}に主導権を取られやすく、後ろの${bk}は前が開かず、まくり・差しが届きにくい。${h}が早めに動けるかが、このラインの分かれ目。`);
+  const T = RT?.riders, B1 = RT?.sk_base, B2 = RT?.bk_base, B3 = RT?.tk_base; if (!T || !B1) return null;
+  const L = (r.lines || []).filter(l => l.cars?.length > 1), nm = r.names || {}, pc = v => `${Math.round(v)}%`;
+  const rows = [];
+  for (const l of L) l.cars.forEach((c, i) => {
+    const t = T[nm[c]]; if (!t) return;
+    const xs = []; let tag = "";
+    if (i === 0 && t.sk && t.sk[0] >= 8) {
+      const [n, lt, er, lr, ers] = t.sk;
+      if (ers >= 20) { tag = "早め"; xs.push(`早めに動いた：${n}走中${er}回（平均${pc(B1[1])}）`); }
+      else if (ers <= B1[1] * .75) { tag = "遅め"; xs.push(`早めに動いた：${n}走中${er ? er + "回だけ" : "一度もなし"}（平均${pc(B1[1])}）`); }
+      if (lr >= 5 && lt >= 2) { tag = tag || "遅め"; xs.push(`仕掛けが遅れた：${n}走中${lt}回（平均${pc(B1[0])}）`); }
     }
-  }
-  return out.join("");
+    if (i === 1 && B2 && t.bk && t.bk[0] >= 5) {
+      const [n, hn, jr, hr, jrr] = t.bk;
+      if (hr >= 9 && hn >= 2) xs.push(`前から離れた：${n}走中${hn}回（平均${pc(B2[0])}）`);
+      if (jr >= 2) xs.push(`番手から自分で仕掛けた：${n}走中${jr}回（平均${pc(B2[1])}）`);
+    }
+    if (i === 2 && B3 && t.tk && t.tk[0] >= 5) {
+      const [n, hn, hr] = t.tk;
+      if (hr >= 16 && hn >= 2) xs.push(`前から離れた：${n}走中${hn}回（平均${pc(B3[0])}）`);
+    }
+    if (xs.length) rows.push({ c, pos: ["先頭", "番手", "3番手", "4番手"][i] || "後ろ", line: l.cars.join("-"), tag, xs });
+  });
+  return rows.length ? rows : null;
 }
 /* 3着の狙い：予想着順の1・2着以外で、3着に来る確率が高い車・オッズより高く見ている車・データで3着内が多い条件（地元・3番手）の車。
    買い目に入っていない車は「買っておいたほうがよい3着」として、押さえの組を示す。 */
@@ -918,7 +927,10 @@ function commentHTML(r) {
   if (!t && !y && !tr && !t3) return "";
   const w = c => `${car(c, "sm")}<b>${esc(r.names?.[c] || "")}</b>`;
   const sk = cmtShikake(r);
-  return `<div class="cmt">${t ? `<div class="cm"><div class="cmh">展望</div><p>${esc(t)}</p>${sk ? `<p class="th"><b>仕掛け</b>${esc(sk)}<br><small class="nt">先頭で走ったときの勝敗因から数えた直近1年の記録。「早めに動くか」は次の期間にも続くクセであることを確かめています。</small></p>` : ""}</div>` : ""}
+  return `<div class="cmt">${t ? `<div class="cm"><div class="cmh">展望</div><p>${esc(t)}</p></div>` : ""}
+    ${sk ? `<div class="cm sk"><div class="cmh">仕掛けの記録<em>直近1年の勝敗因から</em></div>
+      ${sk.map(x => `<div class="rtr">${car(x.c, "sm")}<b>${esc(r.names?.[x.c] || "")}</b><span><i class="pos">${x.line} の${x.pos}</i>${x.tag ? `<i class="tg ${x.tag === "早め" ? "e" : "l"}">${x.tag}</i>` : ""}<br>${x.xs.map(esc).join("<br>")}</span></div>`).join("")}
+      <p class="th">「平均」は同じ位置の全選手の率。早めに動くかは次の期間にも続くクセです。遅れ・離れ・自分で仕掛けは、続く力が弱めです。</p></div>` : ""}
     ${t3 ? `<div class="cm s3"><div class="cmh">3着の狙い<em>予想の1・2着 ${t3.top2.join("→")} 以外</em></div>
       <div class="s3h">軽視できない3着</div>
       ${t3.keep.map(x => `<div class="rtr">${w(x.c)}<span>${x.why.map(esc).join("／")}${x.inBet ? "" : "　<i class=\"nb\">買い目になし</i>"}</span></div>`).join("")}
