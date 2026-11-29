@@ -16,6 +16,10 @@
   bk 番手のとき（勝敗因のあるレース）[回数, 離れた回数, 自分で仕掛けた回数, 離れの率, 自分で仕掛けの率]
                   離れ＝離れ・千切れ・付け切れず、自分で仕掛け＝番手捲り・番手発進・自ら など。どちらも弱く続く（+0.11・+0.10）。
   tk 3番手のとき（勝敗因のあるレース）[回数, 離れた回数, 離れの率]（弱く続く +0.11）
+  bn バンクの長さごとの得意不得意 {"333": [回数, 差], "400": [...], "500": [...]}
+                  差＝そのバンクでの3着内（実際 − 市場）− ほかのバンクでの3着内（実際 − 市場）。どちらも回数が少ないほど0に寄せる。
+                  前半・後半で確かめると続かない（333 +0.05・500 +0.01）。参考の記録。
+  venue_bank（文書の直下）会場名 → バンクの区分（333・400・500。335は333に入れる）
 
 注意：2024/10〜2026/11 のデータを前半・後半に分けて確かめたところ、b・t3・ng・lc のクセは後半まで続く力が弱かった
 （順位相関 +0.01〜+0.06）。予想には使わず、参考の記録として出す。
@@ -27,6 +31,7 @@ from datetime import date, timedelta
 
 import pandas as pd
 
+from .kdreams import VENUE_JA
 from .perspectives import VENUE_PREF
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
@@ -72,7 +77,7 @@ def build(days=DAYS):
     since = (date.today() - timedelta(days=days)).isoformat()
     e = _read("entries.csv.gz", ["race_id", "car", "name", "pref", "style", "line_id", "line_pos", "line_size"], since)
     f = _read("finish.csv.gz", ["race_id", "car", "rank", "kimarite", "reason"], since)
-    r = _read("races.csv.gz", ["race_id", "date", "venue", "n_riders"], since).drop_duplicates("race_id")
+    r = _read("races.csv.gz", ["race_id", "date", "venue", "n_riders", "bank_len"], since).drop_duplicates("race_id")
     e = e.merge(f, on=["race_id", "car"]).merge(_market_top3(since), on=["race_id", "car"]).merge(r, on="race_id")
     e["top3"] = (e["rank"] <= 3).astype(float)
     e["d3"] = e.top3 - e.m3
@@ -109,6 +114,17 @@ def build(days=DAYS):
     for name, g in h.groupby("name"):
         n, lt, er = len(g), int(g.late.sum()), int(g.early.sum())
         slot(name)["sk"] = [n, lt, er, round((lt + KS * bl) / (n + KS) * 100, 1), round((er + KS * be) / (n + KS) * 100, 1)]
+    e["bank"] = e.bank_len.map(lambda x: "333" if x < 380 else "400" if x < 450 else "500")
+    for name, g in e.groupby("name"):
+        tot_n, tot_s = len(g), g.d3.sum()
+        bn = {}
+        for bk, x in g.groupby("bank"):
+            n, sm = len(x), x.d3.sum()
+            rest_n, rest_s = tot_n - n, tot_s - sm
+            bn[bk] = [n, round((sm / (n + 15) - (rest_s / (rest_n + 15) if rest_n else 0)) * 100, 1)]
+        slot(name)["bn"] = bn
+    vb = e.drop_duplicates("venue").set_index("venue").bank
+    venue_bank = {VENUE_JA.get(v, v): b for v, b in vb.items()}
     rr = e.reason.fillna("")
     w = e[(rr != "") & (rr != "-")].copy()
     w["hanare"] = w.reason.str.contains(HANARE)
@@ -125,7 +141,7 @@ def build(days=DAYS):
     last = e.date.max()
     doc = dict(updated=str(last), period=f"{e.date.min()}〜{last}", races=int(e.race_id.nunique()), k=K,
                sk_base=[round(bl * 100, 1), round(be * 100, 1)],
-               bk_base=[round(bh * 100, 1), round(bj * 100, 1)], tk_base=[round(th * 100, 1)], riders=out)
+               bk_base=[round(bh * 100, 1), round(bj * 100, 1)], tk_base=[round(th * 100, 1)], venue_bank=venue_bank, riders=out)
     with open(OUT, "w", encoding="utf-8") as fp:
         json.dump(doc, fp, ensure_ascii=False, separators=(",", ":"))
     print(f"選手の記録：{len(out)}人・{doc['races']}レース（{doc['period']}）→ {OUT}")
