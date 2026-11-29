@@ -860,6 +860,8 @@ function cmtTraits(r) {
     if (!solo && i === 2 && t.t3 && t.t3[0] >= 10 && Math.abs(t.t3[1]) >= 4) xs.push(`3番手から3着内：${sg(t.t3[1])}（3番手${t.t3[0]}回）`);
     if (i === 0 && t.ng && t.ng[0] >= 10 && Math.abs(t.ng[1]) >= 4) xs.push(`先頭で逃げて${t.ng[1] > 0 ? "残る" : "残れない"}：3着内が${sg(t.ng[1])}（${t.ng[0]}回）`);
     if (loc.includes(c) && t.lc && t.lc[0] >= 5 && Math.abs(t.lc[1]) >= 4) xs.push(`地元で3着内：${sg(t.lc[1])}（${t.lc[0]}回）`);
+    { const bk = RT.venue_bank?.[r.venue], b = bk && t.bn?.[bk];
+      if (b && b[0] >= 10 && Math.abs(b[1]) >= 5) xs.push(`${bk}バンクが${b[1] > 0 ? "得意" : "苦手"}：ほかのバンクより3着内が100走で${Math.abs(b[1]).toFixed(1)}回${b[1] > 0 ? "多い" : "少ない"}（${bk}バンク${b[0]}走）`); }
     if (xs.length) rows.push([c, xs]);
   });
   return rows.length ? rows : null;
