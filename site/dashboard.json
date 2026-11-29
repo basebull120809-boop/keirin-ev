@@ -211,7 +211,7 @@
    }
   ]
  },
- "updated_at": "2026-11-30 08:40",
+ "updated_at": "2026-11-30 08:56",
  "picks": {
   "date": "2026-11-30",
   "races": [
@@ -220,7 +220,10 @@
     "race_no": 1,
     "deadline": "08:45",
     "judged_at": "08:39:08",
-    "result": null,
+    "result": {
+     "combo": "1-4-7",
+     "payout": 980
+    },
     "bets": [],
     "invest": [],
     "ex": [],
@@ -231,7 +234,7 @@
       "odds": 4.0,
       "p": 0.2225,
       "ev": 0.765,
-      "hit": null
+      "hit": true
      },
      {
       "combo": "1=2=7",
@@ -239,12 +242,16 @@
       "odds": 3.5,
       "p": 0.2136,
       "ev": 0.643,
-      "hit": null
+      "hit": false
      }
     ],
     "qn": [],
     "wide": [],
-    "wide_result": null,
+    "wide_result": {
+     "combo": "1=4",
+     "payout": 160,
+     "all": "1=4・1=7・4=7"
+    },
     "tenkai": [],
     "pool": [],
     "hit4": [],
@@ -257,9 +264,18 @@
     "evk2": [],
     "hit_side": [],
     "hit_side_kind": null,
-    "qn_result": null,
-    "ex_result": null,
-    "trio_result": null,
+    "qn_result": {
+     "combo": "1=4",
+     "payout": 510
+    },
+    "ex_result": {
+     "combo": "1-4",
+     "payout": 680
+    },
+    "trio_result": {
+     "combo": "1=4=7",
+     "payout": 240
+    },
     "notes": [
      "1着が出るライン：7-1-4 が 59%",
      "上がり最速：5 今村俊雄（直近平均 10.9秒、2位と0.2秒差）",
@@ -3279,14 +3295,14 @@
   },
   "trio": {
    "total": {
-    "stake": 681100,
-    "payout": 475720.0,
-    "roi": 0.6985,
-    "points": 1245,
-    "hits": 144,
-    "races": 337,
-    "race_hits": 144,
-    "days": 17
+    "stake": 682100,
+    "payout": 476920.0,
+    "roi": 0.6992,
+    "points": 1247,
+    "hits": 145,
+    "races": 338,
+    "race_hits": 145,
+    "days": 18
    },
    "daily": [
     {
@@ -3475,6 +3491,17 @@
      "race_hits": 13,
      "roi": 0.6975,
      "cum": -205380.0
+    },
+    {
+     "date": "2026-11-30",
+     "stake": 1000,
+     "payout": 1200.0,
+     "points": 2,
+     "hits": 1,
+     "races": 1,
+     "race_hits": 1,
+     "roi": 1.2,
+     "cum": -205180.0
     }
    ]
   },
@@ -3530,14 +3557,14 @@
   },
   "rec": {
    "total": {
-    "stake": 287200,
-    "payout": 206440.0,
-    "roi": 0.7188,
-    "points": 851,
-    "hits": 128,
-    "races": 207,
-    "race_hits": 111,
-    "days": 6
+    "stake": 288200,
+    "payout": 207640.0,
+    "roi": 0.7205,
+    "points": 853,
+    "hits": 129,
+    "races": 208,
+    "race_hits": 112,
+    "days": 7
    },
    "daily": [
     {
@@ -3605,6 +3632,17 @@
      "race_hits": 25,
      "roi": 0.7569,
      "cum": -80760.0
+    },
+    {
+     "date": "2026-11-30",
+     "stake": 1000,
+     "payout": 1200.0,
+     "points": 2,
+     "hits": 1,
+     "races": 1,
+     "race_hits": 1,
+     "roi": 1.2,
+     "cum": -80560.0
     }
    ]
   },
