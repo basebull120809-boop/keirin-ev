@@ -19,6 +19,10 @@
   bn バンクの長さごとの得意不得意 {"333": [回数, 差], "400": [...], "500": [...]}
                   差＝そのバンクでの3着内（実際 − 市場）− ほかのバンクでの3着内（実際 − 市場）。どちらも回数が少ないほど0に寄せる。
                   前半・後半で確かめると続かない（333 +0.05・500 +0.01）。参考の記録。
+  hd 2車以上のラインの先頭のとき（直近1年の実際の成績）[回数, 1着, 3着内, 逃げ1着, バック（B）を取った回数, 後ろの番手が3着内]
+  bt 番手のとき（直近1年の実際の成績）[回数, 1着, 3着内, 差し・マークで1着, 前の先頭と2人で1・2着, 前の先頭が3着内]
+  km 直近の出走表の数字 [逃, 捲, 差, マ, S, B]（いちばん新しい出走のもの）
+  hd_base・bt_base（文書の直下）位置ごとの全選手の率（%）
   venue_bank（文書の直下）会場名 → バンクの区分（333・400・500。335は333に入れる）
 
 注意：2024/10〜2026/11 のデータを前半・後半に分けて確かめたところ、b・t3・ng・lc のクセは後半まで続く力が弱かった
@@ -75,8 +79,9 @@ def _shr(s, n):
 
 def build(days=DAYS):
     since = (date.today() - timedelta(days=days)).isoformat()
-    e = _read("entries.csv.gz", ["race_id", "car", "name", "pref", "style", "line_id", "line_pos", "line_size"], since)
-    f = _read("finish.csv.gz", ["race_id", "car", "rank", "kimarite", "reason"], since)
+    e = _read("entries.csv.gz", ["race_id", "car", "name", "pref", "style", "line_id", "line_pos", "line_size",
+                                 "nige", "makuri", "sashi", "mark", "s_cnt", "back_cnt"], since)
+    f = _read("finish.csv.gz", ["race_id", "car", "rank", "kimarite", "sb", "reason"], since)
     r = _read("races.csv.gz", ["race_id", "date", "venue", "n_riders", "bank_len"], since).drop_duplicates("race_id")
     e = e.merge(f, on=["race_id", "car"]).merge(_market_top3(since), on=["race_id", "car"]).merge(r, on="race_id")
     e["top3"] = (e["rank"] <= 3).astype(float)
@@ -114,6 +119,28 @@ def build(days=DAYS):
     for name, g in h.groupby("name"):
         n, lt, er = len(g), int(g.late.sum()), int(g.early.sum())
         slot(name)["sk"] = [n, lt, er, round((lt + KS * bl) / (n + KS) * 100, 1), round((er + KS * be) / (n + KS) * 100, 1)]
+    # 先頭・番手の実際の成績（市場との比較ではなく、そのままの回数）
+    key = ["race_id", "line_id"]
+    e["win"] = (e["rank"] == 1); e["t2"] = (e["rank"] <= 2)
+    hd = e[(e.line_pos == 1) & (e.line_size >= 2)].copy()
+    bt = e[(e.line_pos == 2) & (e.line_size >= 2)].copy()
+    hd = hd.merge(bt[key + ["top3"]].rename(columns={"top3": "f_top3"}), on=key, how="left")
+    bt = bt.merge(hd[key + ["top3", "t2"]].rename(columns={"top3": "h_top3", "t2": "h_t2"}), on=key, how="left")
+    hd["nige_w"] = hd.win & (hd.kimarite == "逃")
+    hd["B"] = hd.sb.fillna("").str.contains("B")
+    bt["sashi_w"] = bt.win & bt.kimarite.isin(["差", "マ"])
+    bt["onetwo"] = bt.t2 & bt.h_t2.fillna(False).astype(bool)
+    for name, g in hd.groupby("name"):
+        slot(name)["hd"] = [len(g), int(g.win.sum()), int(g.top3.sum()), int(g.nige_w.sum()), int(g.B.sum()), int(g.f_top3.fillna(0).sum())]
+    for name, g in bt.groupby("name"):
+        slot(name)["bt"] = [len(g), int(g.win.sum()), int(g.top3.sum()), int(g.sashi_w.sum()), int(g.onetwo.sum()), int(g.h_top3.fillna(0).sum())]
+    hd_base = [round(x * 100, 1) for x in (hd.win.mean(), hd.top3.mean(), hd.nige_w.mean(), hd.B.mean(), hd.f_top3.fillna(0).mean())]
+    bt_base = [round(x * 100, 1) for x in (bt.win.mean(), bt.top3.mean(), bt.sashi_w.mean(), bt.onetwo.mean(), bt.h_top3.fillna(0).mean())]
+    lastrow = e.sort_values("race_id").groupby("name").tail(1)
+    for x in lastrow.itertuples():
+        vals = [getattr(x, c) for c in ("nige", "makuri", "sashi", "mark", "s_cnt", "back_cnt")]
+        if all(pd.notna(v) for v in vals):
+            slot(x.name)["km"] = [int(v) for v in vals]
     e["bank"] = e.bank_len.map(lambda x: "333" if x < 380 else "400" if x < 450 else "500")
     for name, g in e.groupby("name"):
         tot_n, tot_s = len(g), g.d3.sum()
@@ -141,7 +168,8 @@ def build(days=DAYS):
     last = e.date.max()
     doc = dict(updated=str(last), period=f"{e.date.min()}〜{last}", races=int(e.race_id.nunique()), k=K,
                sk_base=[round(bl * 100, 1), round(be * 100, 1)],
-               bk_base=[round(bh * 100, 1), round(bj * 100, 1)], tk_base=[round(th * 100, 1)], venue_bank=venue_bank, riders=out)
+               bk_base=[round(bh * 100, 1), round(bj * 100, 1)], tk_base=[round(th * 100, 1)], venue_bank=venue_bank,
+               hd_base=hd_base, bt_base=bt_base, riders=out)
     with open(OUT, "w", encoding="utf-8") as fp:
         json.dump(doc, fp, ensure_ascii=False, separators=(",", ":"))
     print(f"選手の記録：{len(out)}人・{doc['races']}レース（{doc['period']}）→ {OUT}")
