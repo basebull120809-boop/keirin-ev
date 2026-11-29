@@ -157,8 +157,13 @@ HIT_KINDS = ("qn", "trio")  # 的中重視で使う券種（2車複・3連複か
 HIT_SIDE_GO = 0.95   # 的中重視の別枠（kind="hit2"・"hit3"）にする見込み回収の下限（reports/qn_ev.md：1日約2.6R・的中47%・回収104%（95%区間97〜113%））
 
 
-def _hit_plan(probs, odds, kind, smin=None):
-    """確率の高い目から足して、合成オッズ HIT_SYNTH_BY 倍以上（smin を渡せばその倍率）を保てるところまで（最大12候補を見る）"""
+HIT_AXIS_TOL = 0.05   # 2026-11-29 本人の希望：買い目に共通の車（軸）がないとき、1車を軸にした組の当たる見込みがこの差以内なら軸の組を使う
+#                       （判定時の記録471レースで、差5pt以内：変わった112レースで的中50→54・回収68→75%。全体 的中46.7→47.6%・回収72.3→73.9%）
+
+
+def _hit_plan(probs, odds, kind, smin=None, only=None):
+    """確率の高い目から足して、合成オッズ HIT_SYNTH_BY 倍以上（smin を渡せばその倍率）を保てるところまで（最大12候補を見る）。
+    only を渡すと、その条件に合う目だけで組む（軸の組を作るとき）"""
     cand = []
     for c, o in (odds or {}).items():
         try:
@@ -167,7 +172,7 @@ def _hit_plan(probs, odds, kind, smin=None):
             continue
         from .pools import _key
         c = _key(c); p = probs.get(c, 0.0)
-        if o > 0 and p > 0:
+        if o > 0 and p > 0 and (only is None or only(c)):
             cand.append((p, o, c))
     cand.sort(reverse=True)
     dr = HIT_DRIFT_BY.get(kind, HIT_DRIFT)
@@ -182,6 +187,28 @@ def _hit_plan(probs, odds, kind, smin=None):
     H = sum(p for p, _, _ in sel); S = 1 / inv
     return dict(kind=kind, H=H, S=S, ev=H * S, smin=smin,
                 bets=[dict(combo=c, stake=0, odds=o, p=round(p, 5), ev=round(p * o * dr, 3)) for p, o, c in sel])
+
+
+def _hit_plan_axis(probs, odds, kind, cars):
+    """いまの組（確率の高い順）に共通の車がないとき、1車を軸にした組も作り、当たる見込みが HIT_AXIS_TOL 以内なら軸の組を使う"""
+    a = _hit_plan(probs, odds, kind)
+    if a is None:
+        return None
+    sets = [set(str(b["combo"]).replace("-", "=").split("=")) for b in a["bets"]]
+    if set.intersection(*sets):
+        return a
+    best = None
+    for x in cars:
+        if x != x or x in (None, "", 0):
+            continue
+        x = str(int(x))
+        b = _hit_plan(probs, odds, kind, only=lambda c, x=x: x in str(c).split("="))
+        if b and (best is None or b["H"] > best["H"]):
+            best = b
+    if best and best["H"] >= a["H"] - HIT_AXIS_TOL:
+        best["axis_from"] = round(a["H"], 4)
+        return best
+    return a
 
 
 def _hit_stakes(pl):
@@ -236,7 +263,7 @@ def _judge_hit(date, venue, rid, dl, t, day, html, ent, od, his, X, P_res):
             a, b, c = int(cars[i]), int(cars[j]), int(cars[l])
             kq, kt = _key(f"{a}={b}"), _key(f"{a}={b}={c}")
             qp[kq] = qp.get(kq, 0.0) + p; tp[kt] = tp.get(kt, 0.0) + p
-        plans = [x for k, x in (("qn", _hit_plan(qp, qno, "qn")), ("trio", _hit_plan(tp, tro, "trio"))) if x and k in HIT_KINDS]
+        plans = [x for k, x in (("qn", _hit_plan_axis(qp, qno, "qn", cars)), ("trio", _hit_plan_axis(tp, tro, "trio", cars))) if x and k in HIT_KINDS]
         try:                                      # 的中重視の別枠（2026-11-24 追加）：見込み回収の高い方を1つ、0.95以上なら紙上で記録（勝負の収支とは別）
             side = max(plans, key=lambda x: x["ev"]) if plans else None
             if side and side["ev"] >= HIT_SIDE_GO:

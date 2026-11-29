@@ -262,6 +262,7 @@ details.more[open] summary::before{content:"－"}
 .cm .pos{font-style:normal;font-size:11px;color:var(--muted);margin-right:6px}
 .cm .tg{font-style:normal;font-size:11px;font-weight:700;padding:0 6px;border-radius:6px}
 .cm .tg.e{color:#07090d;background:var(--lime)} .cm .tg.l{color:#fff;background:var(--hot)}
+.cm.sp{border-left-color:var(--gold)} .cm.sp .cmh{color:var(--gold)} .cm b.sm{font-size:12px;color:var(--fg)}
 .cm.why{border-left-color:var(--lime);background:rgba(198,255,58,.06)}
 .cmh{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--blue);margin-bottom:2px}
 .cm.why .cmh{color:var(--lime)}
@@ -889,6 +890,42 @@ function cmtShikake(r) {
   });
   return rows.length ? rows : null;
 }
+/* 戦法の予想：展開予想（誘導を切る・バックを取る・まくり／差しで1着の確率）、記者の予想、仕掛けの記録から、
+   選手ごとにやってきそうな戦法を1行で出す。 */
+function cmtSenpo(r) {
+  const R = r.fc?.roles; if (!R) return null;
+  const L = (r.lines || []).filter(l => l.cars?.length); if (!L.length) return null;
+  const nm = r.names || {}, pc = v => Math.round(v * 100) + "%", tac = R.tactic || {};
+  const lead = c => (R.lead || []).find(x => x.head === c)?.p || 0, back = c => (R.back || []).find(x => x.head === c)?.p || 0;
+  const mk = c => (R.makuri || []).find(x => x.car === c)?.p || 0, sa = c => (R.sashi || []).find(x => x.car === c)?.p || 0;
+  const T = RT?.riders, B1 = RT?.sk_base;
+  const rows = [];
+  for (const l of L) l.cars.forEach((c, i) => {
+    const solo = l.cars.length === 1, t = tac[c] || "", sk = T?.[nm[c]]?.sk, bk = T?.[nm[c]]?.bk;
+    let main, det = [];
+    if (i === 0) {
+      const ld = lead(c), m = mk(c);
+      if (ld >= .5) main = "先行（主導権を取りにいく）";
+      else if (ld >= .3) main = /押え先/.test(t) ? "押さえて先行を狙う" : "先行争いに加わる";
+      else if (m >= .06 || /まくり|捲/.test(t)) main = "中団からまくり";
+      else if (/押え先/.test(t)) main = "押さえてから中団で待つ";
+      else if (solo) main = /追/.test(t) ? "単騎で追い上げ・中団から" : "単騎で位置を取って脚をためる";
+      else main = "中団から仕掛けどころを待つ";
+      det.push(`誘導を切る${pc(ld)}`, `バックを取る${pc(back(c))}`);
+      if (m >= .02) det.push(`まくりで1着${pc(m)}`);
+      if (sk && sk[0] >= 8 && B1) { if (sk[4] >= 20) det.push("早めに動くタイプ"); else if (sk[4] <= B1[1] * .75) det.push("仕掛けは遅め"); }
+    } else {
+      const s2 = sa(c), m = mk(c);
+      main = i === 1 ? (m >= .03 && m > s2 ? "番手から自分でまくる" : "番手を守って差し") : i === 2 ? "3番手を固めて、展開しだいで切り替え" : "ラインの後ろを固める";
+      if (s2 >= .02) det.push(`差しで1着${pc(s2)}`);
+      if (m >= .02) det.push(`まくりで1着${pc(m)}`);
+      if (i === 1 && bk && bk[0] >= 5 && bk[2] >= 2) det.push(`番手から自分で仕掛けた記録${bk[2]}回`);
+    }
+    if (t) det.push(`記者の予想：${t}`);
+    rows.push({ c, pos: solo ? "単騎" : `${l.cars.join("-")} の${["先頭", "番手", "3番手", "4番手"][i] || "後ろ"}`, main, det });
+  });
+  return rows;
+}
 /* 3着の狙い：予想着順の1・2着以外で、3着に来る確率が高い車・オッズより高く見ている車・データで3着内が多い条件（地元・3番手）の車。
    買い目に入っていない車は「買っておいたほうがよい3着」として、押さえの組を示す。 */
 function cmt3rd(r) {
@@ -928,6 +965,9 @@ function commentHTML(r) {
   const w = c => `${car(c, "sm")}<b>${esc(r.names?.[c] || "")}</b>`;
   const sk = cmtShikake(r);
   return `<div class="cmt">${t ? `<div class="cm"><div class="cmh">展望</div><p>${esc(t)}</p></div>` : ""}
+    ${(sp => sp ? `<div class="cm sp"><div class="cmh">戦法の予想</div>
+      ${sp.map(x => `<div class="rtr">${car(x.c, "sm")}<b>${esc(r.names?.[x.c] || "")}</b><span><i class="pos">${esc(x.pos)}</i><b class="sm">${esc(x.main)}</b><br>${x.det.map(esc).join("・")}</span></div>`).join("")}
+      <p class="th">誘導を切る・バックを取る・まくり／差しで1着は、モデルの展開予想の確率です。</p></div>` : "")(cmtSenpo(r))}
     ${sk ? `<div class="cm sk"><div class="cmh">仕掛けの記録<em>直近1年の勝敗因から</em></div>
       ${sk.map(x => `<div class="rtr">${car(x.c, "sm")}<b>${esc(r.names?.[x.c] || "")}</b><span><i class="pos">${x.line} の${x.pos}</i>${x.tag ? `<i class="tg ${x.tag === "早め" ? "e" : "l"}">${x.tag}</i>` : ""}<br>${x.xs.map(esc).join("<br>")}</span></div>`).join("")}
       <p class="th">「平均」は同じ位置の全選手の率。早めに動くかは次の期間にも続くクセです。遅れ・離れ・自分で仕掛けは、続く力が弱めです。</p></div>` : ""}
