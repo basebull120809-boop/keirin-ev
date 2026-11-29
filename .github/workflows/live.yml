@@ -8,7 +8,7 @@ on:
     inputs:
       minutes: { description: "動かす分数（テストは15など）", required: false, default: "340" }
 concurrency: { group: live, cancel-in-progress: false }
-permissions: { contents: write, issues: write }
+permissions: { contents: write, issues: write, actions: write }
 jobs:
   live:
     # 非公開リポジトリでは無料枠を使い切るため、自動起動は公開リポジトリのときだけ
@@ -17,6 +17,8 @@ jobs:
     timeout-minutes: 355
     env: { TZ: Asia/Tokyo, PYTHONUNBUFFERED: "1", GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
     steps:
+      - name: 開始時刻を記録
+        run: echo "LIVE_START=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with: { ref: main }
       - uses: actions/setup-python@v5
@@ -31,3 +33,28 @@ jobs:
           git add data/live site
           git commit -m "live $(date +%F_%H%M)" || exit 0
           for i in 1 2 3; do git pull --rebase -X theirs && git push && break; sleep 5; done
+      - name: 続きの判定を起動（判定待ちのレースが残っていれば）
+        # 定時起動は遅れたり抜けたりして、上限340分で終わったあと判定が30分以上止まることがあるため、自分で次を起動する。
+        # すぐ落ちる不具合のときに起動を繰り返さないよう、30分以上動いたときだけ引き継ぐ。
+        if: always()
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          RAN=$(( $(date +%s) - ${LIVE_START:-0} ))
+          if [ "$RAN" -lt 1800 ]; then echo "動いた時間が短いので引き継がない（${RAN}秒）"; exit 0; fi
+          M=$(python - <<'PY'
+          import json, datetime as dt
+          try:
+              b = json.load(open("site/dashboard.json"))["board"]
+          except Exception:
+              print(0); raise SystemExit
+          now = dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))
+          if b.get("date") != now.strftime("%Y-%m-%d"):
+              print(0); raise SystemExit
+          nm = now.hour * 60 + now.minute
+          mins = lambda t: int(t[:2]) * 60 + int(t[3:5])
+          left = [mins(r["deadline"]) for r in b["races"] if r.get("status") == "wait" and r.get("deadline") and mins(r["deadline"]) - 6 > nm]
+          print(min(340, max(left) - nm + 15) if left else 0)
+          PY
+          )
+          echo "残りの判定に必要な分数: ${M}"
+          if [ "${M:-0}" -gt 0 ]; then gh workflow run live.yml --ref main -f minutes="$M"; fi
