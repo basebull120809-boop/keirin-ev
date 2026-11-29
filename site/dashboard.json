@@ -211,7 +211,7 @@
    }
   ]
  },
- "updated_at": "2026-11-29 12:46",
+ "updated_at": "2026-11-29 12:50",
  "picks": {
   "date": "2026-11-29",
   "races": [
@@ -5397,7 +5397,10 @@
     "race_no": 5,
     "deadline": "12:39",
     "judged_at": "12:33:07",
-    "result": null,
+    "result": {
+     "combo": "5-1-2",
+     "payout": 2750
+    },
     "bets": [],
     "invest": [],
     "ex": [],
@@ -5408,7 +5411,7 @@
       "odds": 6.0,
       "p": 0.1502,
       "ev": 0.775,
-      "hit": null
+      "hit": false
      },
      {
       "combo": "2=4=5",
@@ -5416,7 +5419,7 @@
       "odds": 7.4,
       "p": 0.1241,
       "ev": 0.79,
-      "hit": null
+      "hit": false
      },
      {
       "combo": "1=2=5",
@@ -5424,7 +5427,7 @@
       "odds": 9.2,
       "p": 0.0843,
       "ev": 0.667,
-      "hit": null
+      "hit": true
      },
      {
       "combo": "1=5=6",
@@ -5432,12 +5435,16 @@
       "odds": 14.4,
       "p": 0.0703,
       "ev": 0.871,
-      "hit": null
+      "hit": false
      }
     ],
     "qn": [],
     "wide": [],
-    "wide_result": null,
+    "wide_result": {
+     "combo": "1=2",
+     "payout": 830,
+     "all": "1=2・1=5・2=5"
+    },
     "tenkai": [],
     "pool": [],
     "hit4": [],
@@ -5450,9 +5457,18 @@
     "evk2": [],
     "hit_side": [],
     "hit_side_kind": null,
-    "qn_result": null,
-    "ex_result": null,
-    "trio_result": null,
+    "qn_result": {
+     "combo": "1=5",
+     "payout": 330
+    },
+    "ex_result": {
+     "combo": "5-1",
+     "payout": 590
+    },
+    "trio_result": {
+     "combo": "1=2=5",
+     "payout": 920
+    },
     "notes": [
      "1着が出るライン：2-5 が 53%",
      "上がり最速：4 松澤敬輔（直近平均 10.4秒、2位と0.5秒差）",
@@ -13280,13 +13296,13 @@
   },
   "trio": {
    "total": {
-    "stake": 655300,
-    "payout": 454730.0,
-    "roi": 0.6939,
-    "points": 1173,
-    "hits": 132,
-    "races": 314,
-    "race_hits": 132,
+    "stake": 656500,
+    "payout": 457490.0,
+    "roi": 0.6969,
+    "points": 1177,
+    "hits": 133,
+    "races": 315,
+    "race_hits": 133,
     "days": 17
    },
    "daily": [
@@ -13468,14 +13484,14 @@
     },
     {
      "date": "2026-11-29",
-     "stake": 5800,
-     "payout": 1050.0,
-     "points": 17,
-     "hits": 1,
-     "races": 6,
-     "race_hits": 1,
-     "roi": 0.181,
-     "cum": -200570.0
+     "stake": 7000,
+     "payout": 3810.0,
+     "points": 21,
+     "hits": 2,
+     "races": 7,
+     "race_hits": 2,
+     "roi": 0.5443,
+     "cum": -199010.0
     }
    ]
   },
@@ -13531,13 +13547,13 @@
   },
   "rec": {
    "total": {
-    "stake": 247500,
-    "payout": 172240.0,
-    "roi": 0.6959,
-    "points": 747,
-    "hits": 107,
-    "races": 170,
-    "race_hits": 90,
+    "stake": 248700,
+    "payout": 175000.0,
+    "roi": 0.7037,
+    "points": 751,
+    "hits": 108,
+    "races": 171,
+    "race_hits": 91,
     "days": 6
    },
    "daily": [
@@ -13598,14 +13614,14 @@
     },
     {
      "date": "2026-11-29",
-     "stake": 11800,
-     "payout": 4780.0,
-     "points": 32,
-     "hits": 4,
-     "races": 12,
-     "race_hits": 4,
-     "roi": 0.4051,
-     "cum": -75260.0
+     "stake": 13000,
+     "payout": 7540.0,
+     "points": 36,
+     "hits": 5,
+     "races": 13,
+     "race_hits": 5,
+     "roi": 0.58,
+     "cum": -73700.0
     }
    ]
   },
