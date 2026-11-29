@@ -931,6 +931,33 @@ function cmtSenpo(r) {
   });
   return rows;
 }
+/* 先頭・番手の成績：直近1年の実際の回数（ラインの先頭・番手で走ったとき）と、直近の出走表の決まり手・S・B */
+function cmtHB(r) {
+  const T = RT?.riders, HB = RT?.hd_base, BB = RT?.bt_base; if (!T || !HB) return null;
+  const L = (r.lines || []).filter(l => l.cars?.length > 1), nm = r.names || {};
+  const pr = (k, n, b) => `${k}（${Math.round(k / n * 100)}%・平均${Math.round(b)}%）`;
+  const rows = [];
+  for (const l of L) [0, 1].forEach(i => {
+    const c = l.cars[i]; if (c == null) return;
+    const t = T[nm[c]]; if (!t) return;
+    const xs = [];
+    if (i === 0 && t.hd && t.hd[0] >= 5) {
+      const [n, w, t3, nw, b, f3] = t.hd;
+      xs.push(`先頭で${n}走：1着${pr(w, n, HB[0])}・3着内${pr(t3, n, HB[1])}`);
+      xs.push(`逃げて1着${nw}回・バックを取った${pr(b, n, HB[3])}`);
+      xs.push(`後ろの番手を3着内に残した${pr(f3, n, HB[4])}`);
+    }
+    if (i === 1 && t.bt && t.bt[0] >= 5) {
+      const [n, w, t3, sw, ot, h3] = t.bt;
+      xs.push(`番手で${n}走：1着${pr(w, n, BB[0])}・3着内${pr(t3, n, BB[1])}`);
+      xs.push(`差し・マークで1着${sw}回・前とワンツー${pr(ot, n, BB[3])}`);
+      xs.push(`前の先頭を3着内に残した${pr(h3, n, BB[4])}`);
+    }
+    if (t.km) { const [ni, ma, sa, mk, S, B] = t.km; xs.push(`直近の決まり手 逃${ni}・捲${ma}・差${sa}・マ${mk}／S${S}・B${B}`); }
+    if (xs.length) rows.push({ c, pos: `${l.cars.join("-")} の${i ? "番手" : "先頭"}`, xs });
+  });
+  return rows.length ? rows : null;
+}
 /* 3着の狙い：予想着順の1・2着以外で、3着に来る確率が高い車・オッズより高く見ている車・データで3着内が多い条件（地元・3番手）の車。
    買い目に入っていない車は「買っておいたほうがよい3着」として、押さえの組を示す。 */
 function cmt3rd(r) {
@@ -974,6 +1001,9 @@ function commentHTML(r) {
     ${(sp => sp ? `<div class="cm sp"><div class="cmh">戦法の予想</div>
       ${sp.map(x => `<div class="rtr">${car(x.c, "sm")}<b>${esc(r.names?.[x.c] || "")}</b><span><i class="pos">${esc(x.pos)}</i><b class="sm">${esc(x.main)}</b><br>${x.det.map(esc).join("・")}</span></div>`).join("")}
       <p class="th">誘導を切る・バックを取る・まくり／差しで1着は、モデルの展開予想の確率です。</p></div>` : "")(cmtSenpo(r))}
+    ${(hb => hb ? `<div class="cm sk"><div class="cmh">先頭・番手の成績<em>直近1年の実際の回数</em></div>
+      ${hb.map(x => `<div class="rtr">${car(x.c, "sm")}<b>${esc(r.names?.[x.c] || "")}</b><span><i class="pos">${esc(x.pos)}</i><br>${x.xs.map(esc).join("<br>")}</span></div>`).join("")}
+      <p class="th">「平均」は、同じ位置（2車以上のラインの先頭・番手）で走った全選手の率です。決まり手・S・Bは出走表の直近の数字です。</p></div>` : "")(cmtHB(r))}
     ${sk ? `<div class="cm sk"><div class="cmh">仕掛けの記録<em>直近1年の勝敗因から</em></div>
       ${sk.map(x => `<div class="rtr">${car(x.c, "sm")}<b>${esc(r.names?.[x.c] || "")}</b><span><i class="pos">${x.line} の${x.pos}</i>${x.tag ? `<i class="tg ${x.tag === "早め" ? "e" : "l"}">${x.tag}</i>` : ""}<br>${x.xs.map(esc).join("<br>")}</span></div>`).join("")}
       <p class="th">「平均」は同じ位置の全選手の率。早めに動くかは次の期間にも続くクセです。遅れ・離れ・自分で仕掛けは、続く力が弱めです。</p></div>` : ""}
