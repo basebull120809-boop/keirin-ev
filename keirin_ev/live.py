@@ -213,13 +213,18 @@ def _hit_plan_axis(probs, odds, kind, cars):
 
 AXIS_PJ = 0.40        # 2026-12-01：軸2車がそろって3着内に入る見込み（残差モデルの上位30組で計算）がこれ未満なら見送り
 AXIS_STAKE = 500      # 2車複・ワイドそれぞれの金額（1レース1,000円）
+AXIS_ARE_PTS = 10     # 荒れそうなレース（軸の見込み AXIS_PJ 未満）は3連複を確率の高い順に10点
+AXIS_ARE_STAKE = 100  # 3連複の1点の金額（1レース1,000円）
+#   過去検証：軸の見込み40%未満のレース（全体の約3割）で 3連複上位10点は 的中69%・回収81%・最大7連敗。
+#   （正確には 的中71%・回収81%）。同じレースで 2車複＋ワイドは 的中36%・回収71%、3連複2車軸紐4車は 的中33%・回収75%
 #   過去検証（2025-09〜2026-11・毎月その前10か月で学習し直し・確定オッズ、2車複とワイドの配当は3連単オッズから推定）：
 #   買うのは全体の約7割のレース。的中63%・回収76%（95%区間75〜77%）・最大8連敗。3連複2車軸紐4車（今まで）は的中52%・回収77%・最大14連敗。
 #   回収率は変わらないが、外れの連続と資金の落ち込み（約3分の1）が小さい。100%は超えない
 
 
-def _axis_pick(P_res, cars, qno, wdo):
-    """軸の強いレースだけ 2車複1点＋ワイド1点（同じ2車）。戻り値 (rec, rec2, why, reason, bets)"""
+def _axis_pick(P_res, cars, qno, wdo, tp=None, tro=None):
+    """軸の強いレースは 2車複1点＋ワイド1点（同じ2車）、荒れそうなレース（軸が弱い）は3連複の確率上位10点。
+    戻り値 (rec, rec2, why, reason, bets)"""
     from .pools import _key
     top = np.argsort(-np.asarray(P_res))[:30]
     mg, pq_full, pw_full = {}, {}, {}
@@ -248,8 +253,22 @@ def _axis_pick(P_res, cars, qno, wdo):
     if qo and min(qo.values()) <= 1.0:
         return None, None, "", "2車複に1.0倍（元返し）があるため見送り", []
     ax = _key(f"{a}={b}")
-    if pj < AXIS_PJ:
-        return None, None, "", f"軸（{ax.replace('=', '・')}）がそろって3着内に入る見込み{pj:.0%}が{AXIS_PJ:.0%}未満のため見送り", []
+    if pj < AXIS_PJ:                             # 2026-12-01 本人の希望：荒れそうなら3連複
+        to = {}
+        for c, o in (tro or {}).items():
+            try:
+                to[_key(c)] = float(o)
+            except (TypeError, ValueError):
+                pass
+        sel = sorted((tp or {}).items(), key=lambda kv: -kv[1])[:AXIS_ARE_PTS]
+        if len(sel) < AXIS_ARE_PTS:
+            return None, None, "", f"軸の見込み{pj:.0%}で荒れそうだが、3連複の買い目を組めないため見送り", []
+        H = sum(p for _, p in sel)
+        bets = [dict(combo=c, stake=AXIS_ARE_STAKE, odds=to.get(c, 0.0), p=round(p, 5),
+                     ev=round(p * to.get(c, 0.0) * HIT_DRIFT_BY["trio"], 3), kind="trio") for c, p in sel]
+        why = (f"予想：3連複{AXIS_ARE_PTS}点（荒れそう：軸 {ax.replace('=', '・')} がそろって3着内の見込み{pj:.0%}"
+               f"・当たる見込み{H:.0%}）")
+        return "trio", None, why, "", bets
     wo = {}
     for c, o in (wdo or {}).items():
         try:
@@ -325,8 +344,8 @@ def _judge_hit(date, venue, rid, dl, t, day, html, ent, od, his, X, P_res):
             a, b, c = int(cars[i]), int(cars[j]), int(cars[l])
             kq, kt = _key(f"{a}={b}"), _key(f"{a}={b}={c}")
             qp[kq] = qp.get(kq, 0.0) + p; tp[kt] = tp.get(kt, 0.0) + p
-        if strategy() == "axis":                 # 2026-12-01 本人の希望：軸の強いレースだけ 2車複1点＋ワイド1点（同じ2車）、弱いレース・1.0倍ありは見送り
-            rec, rec2, why, reason, ab = _axis_pick(P_res, cars, qno, wdo)
+        if strategy() == "axis":                 # 2026-12-01 本人の希望：軸の強いレースは 2車複1点＋ワイド1点、荒れそうなら3連複10点、1.0倍ありは見送り
+            rec, rec2, why, reason, ab = _axis_pick(P_res, cars, qno, wdo, tp, tro)
             bets += [dict(base, **b, rec=True) for b in ab]
         else:
             plans = [x for k, x in (("qn", _hit_plan_axis(qp, qno, "qn", cars)), ("trio", _hit_plan_axis(tp, tro, "trio", cars))) if x and k in HIT_KINDS]
