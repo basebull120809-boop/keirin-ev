@@ -211,6 +211,61 @@ def _hit_plan_axis(probs, odds, kind, cars):
     return a
 
 
+AXIS_PJ = 0.40        # 2026-12-01：軸2車がそろって3着内に入る見込み（残差モデルの上位30組で計算）がこれ未満なら見送り
+AXIS_STAKE = 500      # 2車複・ワイドそれぞれの金額（1レース1,000円）
+#   過去検証（2025-09〜2026-11・毎月その前10か月で学習し直し・確定オッズ、2車複とワイドの配当は3連単オッズから推定）：
+#   買うのは全体の約7割のレース。的中63%・回収76%（95%区間75〜77%）・最大8連敗。3連複2車軸紐4車（今まで）は的中52%・回収77%・最大14連敗。
+#   回収率は変わらないが、外れの連続と資金の落ち込み（約3分の1）が小さい。100%は超えない
+
+
+def _axis_pick(P_res, cars, qno, wdo):
+    """軸の強いレースだけ 2車複1点＋ワイド1点（同じ2車）。戻り値 (rec, rec2, why, reason, bets)"""
+    from .pools import _key
+    top = np.argsort(-np.asarray(P_res))[:30]
+    mg, pq_full, pw_full = {}, {}, {}
+    for k in top:                                # 軸は上位30組での3着内の見込みが高い2車（当日記録の検証と同じ作り）
+        for s in COMBOS[k]:
+            if cars[s]:
+                mg[int(cars[s])] = mg.get(int(cars[s]), 0.0) + float(P_res[k])
+    for k, (i, j, l) in enumerate(COMBOS):      # 買い目の確率は全組で
+        p = float(P_res[k])
+        if p <= 0 or not (cars[i] and cars[j] and cars[l]):
+            continue
+        a, b, c = int(cars[i]), int(cars[j]), int(cars[l])
+        kq = _key(f"{a}={b}"); pq_full[kq] = pq_full.get(kq, 0.0) + p
+        for x, y in ((a, b), (a, c), (b, c)):
+            kw = _key(f"{x}={y}"); pw_full[kw] = pw_full.get(kw, 0.0) + p
+    if len(mg) < 2:
+        return None, None, "", "軸を決められないため見送り", []
+    a, b = sorted(mg, key=lambda x: -mg[x])[:2]
+    pj = sum(float(P_res[k]) for k in top if {a, b} <= {int(cars[s]) for s in COMBOS[k] if cars[s]})
+    qo = {}
+    for c, o in (qno or {}).items():
+        try:
+            qo[_key(c)] = float(o)
+        except (TypeError, ValueError):
+            pass
+    if qo and min(qo.values()) <= 1.0:
+        return None, None, "", "2車複に1.0倍（元返し）があるため見送り", []
+    ax = _key(f"{a}={b}")
+    if pj < AXIS_PJ:
+        return None, None, "", f"軸（{ax.replace('=', '・')}）がそろって3着内に入る見込み{pj:.0%}が{AXIS_PJ:.0%}未満のため見送り", []
+    wo = {}
+    for c, o in (wdo or {}).items():
+        try:
+            wo[_key(c)] = float(o)
+        except (TypeError, ValueError):
+            pass
+    oq, ow = qo.get(ax, 0.0), wo.get(ax, 0.0)
+    bets = [dict(combo=ax, stake=AXIS_STAKE, odds=oq, p=round(pq_full.get(ax, 0.0), 5),
+                 ev=round(pq_full.get(ax, 0.0) * oq * HIT_DRIFT_BY["qn"], 3), kind="qn"),
+            dict(combo=ax, stake=AXIS_STAKE, odds=ow, p=round(pw_full.get(ax, 0.0), 5),
+                 ev=round(pw_full.get(ax, 0.0) * ow, 3) if ow else np.nan, kind="wide")]
+    why = (f"予想：2車複1点＋ワイド1点（軸 {ax.replace('=', '・')}、そろって3着内の見込み{pj:.0%}"
+           f"・2車複{oq:.1f}倍" + (f"・ワイド{ow:.1f}倍〜" if ow else "") + "）")
+    return "qn", "wide", why, "", bets
+
+
 def _hit_stakes(pl):
     """100円単位で払戻がそろう配分。無理なら確率の低い目から外す（2点未満になれば None）"""
     from .scenario import guard_stakes
@@ -250,6 +305,13 @@ def _judge_hit(date, venue, rid, dl, t, day, html, ent, od, his, X, P_res):
         qno, tro = dict(_oq[["combo", "odds"]].values), dict(_ot[["combo", "odds"]].values)
     except Exception as e:
         print("2車複・3連複のオッズを読めず", rid, e, flush=True)
+    wdo = {}
+    try:                                         # ワイドの判定時オッズ（下限）。読めなくても判定は続ける（精算は確定の払戻で行う）
+        _ow = kdreams.parse_odds_wide(kdreams.soup(html), rid)
+        if len(_ow):
+            wdo = dict(_ow[["combo", "odds"]].values)
+    except Exception as e:
+        print("ワイドのオッズを読めず", rid, e, flush=True)
     cars = X["T"].cars[0]
     bets, reason, rec, why, mi, mi_why, rec2 = [], "", None, "", None, "", None
     if P_res is None:
@@ -263,49 +325,53 @@ def _judge_hit(date, venue, rid, dl, t, day, html, ent, od, his, X, P_res):
             a, b, c = int(cars[i]), int(cars[j]), int(cars[l])
             kq, kt = _key(f"{a}={b}"), _key(f"{a}={b}={c}")
             qp[kq] = qp.get(kq, 0.0) + p; tp[kt] = tp.get(kt, 0.0) + p
-        plans = [x for k, x in (("qn", _hit_plan_axis(qp, qno, "qn", cars)), ("trio", _hit_plan_axis(tp, tro, "trio", cars))) if x and k in HIT_KINDS]
-        try:                                      # 的中重視の別枠（2026-11-24 追加）：見込み回収の高い方を1つ、0.95以上なら紙上で記録（勝負の収支とは別）
-            side = max(plans, key=lambda x: x["ev"]) if plans else None
-            if side and side["ev"] >= HIT_SIDE_GO:
-                sst = _hit_stakes(side)
-                if sst:
-                    sk = {"qn": "hit2", "trio": "hit3"}[side["kind"]]
-                    bets += [dict(base, **b, kind=sk, rec=False) for b in sst]
-        except Exception as e:
-            print("的中重視の別枠の記録失敗", rid, e, flush=True)
-        # 2026-11-28 本人の希望で全レースに予想を出す：上の条件で組めない・配分できないときは確率の高い2点で組む（後ろに足す）
-        fallback = sorted([x for k, x in (("qn", _hit_plan(qp, qno, "qn", smin=HIT_FALLBACK_SYNTH)),
-                                          ("trio", _hit_plan(tp, tro, "trio", smin=HIT_FALLBACK_SYNTH))) if x and k in HIT_KINDS],
-                          key=lambda x: (x["H"], x["ev"]), reverse=True)
-        if not plans and not fallback:
-            reason = "2点以上で組める目がないため予想なし"
+        if strategy() == "axis":                 # 2026-12-01 本人の希望：軸の強いレースだけ 2車複1点＋ワイド1点（同じ2車）、弱いレース・1.0倍ありは見送り
+            rec, rec2, why, reason, ab = _axis_pick(P_res, cars, qno, wdo)
+            bets += [dict(base, **b, rec=True) for b in ab]
         else:
-            # 2026-11-24 本人の希望で「あらゆる方向から」：条件を満たす券種（2車複・3連複）は両方買う
-            plans.sort(key=lambda x: (x["H"], x["ev"]), reverse=True)   # まず当てる：当たる見込みの高い券種から
-            go, ng = [], []
-            for pl in plans + (fallback if strategy() != "ev" else []):
-                st = _hit_stakes(pl)               # 100円単位で払戻がそろう配分。無理なら確率の低い目から外す
-                if not st:
-                    continue
-                lab = {"qn": "2車複", "trio": "3連複"}[pl["kind"]]
-                txt = (f"{lab}{len(st)}点：当たる見込み{pl['H']:.0%}・合成{pl['S']:.1f}倍（確定見込み）"
-                       f"・見込み回収{pl['ev']:.0%}")
-                if strategy() != "ev" and not go:   # 2026-11-28 本人の希望で「勝負」をやめ、全レースに予想を1つ（当たる見込みの高い券種）
-                    go.append((pl, st, txt))
-                else:
-                    ng.append((pl, st, txt))
-            if go:
-                for pl, st, _ in go:
-                    bets += [dict(base, **b, kind=pl["kind"], rec=True) for b in st]
-                rec = go[0][0]["kind"]; rec2 = go[1][0]["kind"] if len(go) > 1 else None
-                why = "予想：" + "／".join(t for _, _, t in go)
-            elif ng:
-                pl, st, txt = ng[0]
-                bets += [dict(base, **b, kind=pl["kind"] + "_m", rec=False) for b in st]
-                mi, mi_why = pl["kind"], txt
-                reason = f"当たる見込みが{HIT_HMIN:.0%}に届かない（{pl['H']:.0%}）"
+            plans = [x for k, x in (("qn", _hit_plan_axis(qp, qno, "qn", cars)), ("trio", _hit_plan_axis(tp, tro, "trio", cars))) if x and k in HIT_KINDS]
+            try:                                      # 的中重視の別枠（2026-11-24 追加）：見込み回収の高い方を1つ、0.95以上なら紙上で記録（勝負の収支とは別）
+                side = max(plans, key=lambda x: x["ev"]) if plans else None
+                if side and side["ev"] >= HIT_SIDE_GO:
+                    sst = _hit_stakes(side)
+                    if sst:
+                        sk = {"qn": "hit2", "trio": "hit3"}[side["kind"]]
+                        bets += [dict(base, **b, kind=sk, rec=False) for b in sst]
+            except Exception as e:
+                print("的中重視の別枠の記録失敗", rid, e, flush=True)
+            # 2026-11-28 本人の希望で全レースに予想を出す：上の条件で組めない・配分できないときは確率の高い2点で組む（後ろに足す）
+            fallback = sorted([x for k, x in (("qn", _hit_plan(qp, qno, "qn", smin=HIT_FALLBACK_SYNTH)),
+                                              ("trio", _hit_plan(tp, tro, "trio", smin=HIT_FALLBACK_SYNTH))) if x and k in HIT_KINDS],
+                              key=lambda x: (x["H"], x["ev"]), reverse=True)
+            if not plans and not fallback:
+                reason = "2点以上で組める目がないため予想なし"
             else:
-                reason = "100円単位・2点以上で払戻がそろう配分にできないため予想なし"
+                # 2026-11-24 本人の希望で「あらゆる方向から」：条件を満たす券種（2車複・3連複）は両方買う
+                plans.sort(key=lambda x: (x["H"], x["ev"]), reverse=True)   # まず当てる：当たる見込みの高い券種から
+                go, ng = [], []
+                for pl in plans + (fallback if strategy() != "ev" else []):
+                    st = _hit_stakes(pl)               # 100円単位で払戻がそろう配分。無理なら確率の低い目から外す
+                    if not st:
+                        continue
+                    lab = {"qn": "2車複", "trio": "3連複"}[pl["kind"]]
+                    txt = (f"{lab}{len(st)}点：当たる見込み{pl['H']:.0%}・合成{pl['S']:.1f}倍（確定見込み）"
+                           f"・見込み回収{pl['ev']:.0%}")
+                    if strategy() != "ev" and not go:   # 2026-11-28 本人の希望で「勝負」をやめ、全レースに予想を1つ（当たる見込みの高い券種）
+                        go.append((pl, st, txt))
+                    else:
+                        ng.append((pl, st, txt))
+                if go:
+                    for pl, st, _ in go:
+                        bets += [dict(base, **b, kind=pl["kind"], rec=True) for b in st]
+                    rec = go[0][0]["kind"]; rec2 = go[1][0]["kind"] if len(go) > 1 else None
+                    why = "予想：" + "／".join(t for _, _, t in go)
+                elif ng:
+                    pl, st, txt = ng[0]
+                    bets += [dict(base, **b, kind=pl["kind"] + "_m", rec=False) for b in st]
+                    mi, mi_why = pl["kind"], txt
+                    reason = f"当たる見込みが{HIT_HMIN:.0%}に届かない（{pl['H']:.0%}）"
+                else:
+                    reason = "100円単位・2点以上で払戻がそろう配分にできないため予想なし"
         try:                                      # 回収重視の2車複・3連複（期待値1.0以上・50倍以下）を紙上で記録（evr2・evr3）
             from . import evbuy
             b3, b2 = evbuy.plan(P_res, cars, COMBOS, tro, qno)
@@ -430,7 +496,7 @@ def judge(date, venue, rid, model, rules, bank, dl=None, inv_rules=None):
         pass
     except Exception as e:
         print("残差モデルを使えず旧モデルで判定", rid, e, flush=True)
-    if strategy() in ("hit", "ev"):              # 2026-11-24 方式を1つに絞った：全レースで的中重視の予想（勝負は見込み回収0.95以上だけ）
+    if strategy() in ("hit", "ev", "axis"):      # 2026-11-24 方式を1つに絞った：全レースで的中重視の予想（勝負は見込み回収0.95以上だけ）
         return _judge_hit(date, venue, rid, dl, t, day, html, ent, od, his, X, P_res)
     scen = None
     try:                                         # 展開シナリオ予想（全展開を想定＋オッズ）があれば最優先で使う
@@ -841,7 +907,7 @@ def run(max_minutes=340):
         model = TrifectaModel.from_json("models/latest.json")
     except Exception as e:
         print("モデルなし（オッズの記録のみ行います）:", e); model = None
-    if strategy() not in ("hit", "ev"):
+    if strategy() not in ("hit", "ev", "axis"):
         _compress_predictor()                  # 圧縮モデルの過去データを先に読んでおく（最初の判定が締切に遅れないように）
     kdreams.SLEEP_SEC = 1.0
     full = schedule(date)
