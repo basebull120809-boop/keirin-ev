@@ -104,6 +104,14 @@ header{position:sticky;top:0;z-index:20;background:rgba(7,9,13,.82);backdrop-fil
 .queue::-webkit-scrollbar{display:none}
 .q{flex:none;font-size:12px;padding:5px 10px;border-radius:8px;background:rgba(255,255,255,.05);border:1px solid var(--line);white-space:nowrap}
 .q .num{color:var(--muted);margin-left:4px}
+.vbox{padding:14px 16px;margin-bottom:12px;border-radius:16px;border:1.5px solid var(--line2);background:var(--card)}
+.vbox.yes{border-color:var(--lime);box-shadow:0 0 18px rgba(198,255,58,.18)}
+.vbox .vl{font-family:var(--num);font-size:11px;letter-spacing:.3em;color:var(--muted)}
+.vbox .vh{font-family:var(--display);font-size:24px;line-height:1.25;margin:2px 0 6px}
+.vbox.yes .vh{color:var(--lime)}
+.vbox p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+.vbox p b{color:var(--fg)}
+.vbox .vb{margin-top:6px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.05);font-size:14px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
 .st{padding:10px 8px;text-align:center;border-radius:12px;background:var(--card);border:1px solid var(--line)}
 .st b{display:block;font-family:var(--num);font-size:22px;font-weight:700;line-height:1.2}
@@ -1040,6 +1048,29 @@ function stalled() {
   return late && mins(n.hm) - upd >= 10;
 }
 
+/* ---- 今日の結論（結局なにを買えばいいか）：★投資が出たときだけ「買う」 ---- */
+function verdictHTML(n, b) {
+  if (!b || b.date !== n.date || !b.races?.length) return "";
+  const inv = b.races.filter(r => r.invest), invUp = inv.filter(r => r.deadline > n.hm);
+  const wait = b.races.filter(r => r.status === "wait" && r.deadline > n.hm);
+  const pk = (D.picks && D.picks.date === n.date) ? D.picks.races : [];
+  const mk = pk.map(r => +(((r.rec_reason || "").match(/見込み回収(\d+)%/) || [])[1])).filter(v => v > 0);
+  const P = D.paper || {}, rec = P.rec?.total, evr = P.evr?.total;
+  const rt = [rec && `予想どおり買うと回収 <b>${Math.round(rec.roi * 100)}%</b>（${rec.races}R）`, evr && `期待値買いは <b>${Math.round(evr.roi * 100)}%</b>（${evr.races}R）`].filter(Boolean).join("／");
+  const loss = [rec, evr].filter(Boolean).every(t => t.roi < 1);
+  let h;
+  if (invUp.length) {
+    h = `<div class="vbox yes"><div class="vl">今日の結論</div><div class="vh">買う：${invUp.length}レース</div>
+      ${invUp.map(r => `<div class="vb"><b>${esc(r.venue)} ${r.race_no}R</b>　締切 ${esc(r.deadline)}　★投資の買い目は下のカード</div>`).join("")}`;
+  } else {
+    h = `<div class="vbox"><div class="vl">今日の結論</div><div class="vh">${wait.length ? "いま買う車券：なし" : "今日は買う車券なし"}</div>
+      <p>買う価値ありの判定（<b>★投資</b>）は${inv.length ? `締切済みの${inv.length}件だけです` : "まだ0件です"}。「予想」は当たりやすさ重視の参考で、<b>買い推奨ではありません</b>${mk.length ? `（見込み回収は最高でも${Math.max(...mk)}%＝買い続けると損の見込み）` : ""}。</p>
+      ${wait.length ? `<p>残り <b>${wait.length}レース</b>（${esc(wait[wait.length - 1].deadline)}締切まで）は締切6分前に判定します。★投資が出たら、ここが「買う」に変わります。</p>` : ""}`;
+  }
+  if (rt) h += `<p>これまでの実績：${rt}。${loss ? "どちらも100%未満で、まだ儲かる段階ではありません。" : ""}</p>`;
+  return h + `</div>`;
+}
+
 /* ---- 今日 ---- */
 function renderToday() {
   const n = nowJST(), b = D.board;
@@ -1059,7 +1090,7 @@ function renderToday() {
     } else nextHTML = `<div class="card next"><div class="lb">FINISHED</div><div class="row"><div class="race">本日の判定終了<span>おつかれさまでした。結果は「過去の予想」へ</span></div></div></div>`;
     nextHTML += `<div class="stats"><div class="st lime"><b>${nb}</b><span>予想${nm ? `<br><small style="color:var(--gold)">見送り推奨 ${nm}</small>` : ""}</span></div><div class="st hot"><b>${ni}</b><span>★投資</span></div><div class="st"><b>${up.length}</b><span>判定待ち</span></div></div>`;
   }
-  $("#next").innerHTML = nextHTML;
+  $("#next").innerHTML = verdictHTML(n, b) + nextHTML;
 
   // 締切前のレース
   let races = (D.picks && D.picks.date === n.date) ? D.picks.races : [];
@@ -1350,7 +1381,7 @@ async function load() {
   }
 }
 /* ページ自体の更新：ホーム画面から開いたままだと古いページが残るので、新しいページが出ていたら読み直す */
-const BUILD = "2026-11-28-roles";
+const BUILD = "2026-12-01-verdict";
 let buildAt = 0;
 async function checkBuild(force) {
   if (!force && Date.now() - buildAt < 300000) return;
