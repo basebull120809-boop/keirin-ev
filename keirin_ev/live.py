@@ -215,6 +215,9 @@ AXIS_PJ = 0.40        # 2026-12-01：軸2車がそろって3着内に入る見�
 AXIS_STAKE = 500      # 2車複・ワイドそれぞれの金額（1レース1,000円）
 AXIS_ARE_PTS = 10     # 荒れそうなレース（軸の見込み AXIS_PJ 未満）は3連複を確率の高い順に10点
 AXIS_ARE_STAKE = 100  # 3連複の1点の金額（1レース1,000円）
+AXIS_JIRIKI = 5       # 自力型（逃・両）がこの人数以上なら捲り合いで荒れそう
+#   荒れそう＝軸の見込み40%未満・自力型5人以上・本線の番手が自力型/競り/追上/自在（または番手なし）のどれか。
+#   過去検証（2025-09〜2026-11）：全体 的中73%・回収78.7%・最大7連敗（軸の見込みだけで分けると 65%・77.6%・9連敗）
 #   過去検証：軸の見込み40%未満のレース（全体の約3割）で 3連複上位10点は 的中69%・回収81%・最大7連敗。
 #   （正確には 的中71%・回収81%）。同じレースで 2車複＋ワイドは 的中36%・回収71%、3連複2車軸紐4車は 的中33%・回収75%
 #   過去検証（2025-09〜2026-11・毎月その前10か月で学習し直し・確定オッズ、2車複とワイドの配当は3連単オッズから推定）：
@@ -222,7 +225,7 @@ AXIS_ARE_STAKE = 100  # 3連複の1点の金額（1レース1,000円）
 #   回収率は変わらないが、外れの連続と資金の落ち込み（約3分の1）が小さい。100%は超えない
 
 
-def _axis_pick(P_res, cars, qno, wdo, tp=None, tro=None):
+def _axis_pick(P_res, cars, qno, wdo, tp=None, tro=None, ent=None):
     """軸の強いレースは 2車複1点＋ワイド1点（同じ2車）、荒れそうなレース（軸が弱い）は3連複の確率上位10点。
     戻り値 (rec, rec2, why, reason, bets)"""
     from .pools import _key
@@ -253,7 +256,23 @@ def _axis_pick(P_res, cars, qno, wdo, tp=None, tro=None):
     if qo and min(qo.values()) <= 1.0:
         return None, None, "", "2車複に1.0倍（元返し）があるため見送り", []
     ax = _key(f"{a}={b}")
-    if pj < AXIS_PJ:                             # 2026-12-01 本人の希望：荒れそうなら3連複
+    are = []                                     # 2026-12-01 本人の希望：荒れそうな理由をいろんな角度から（捲り合い・番手不安）
+    if pj < AXIS_PJ:
+        are.append(f"軸 {ax.replace('=', '・')} がそろって3着内の見込み{pj:.0%}")
+    try:
+        if ent is not None and len(ent):
+            jr = int(ent["style"].isin(["逃", "両"]).sum())
+            if jr >= AXIS_JIRIKI:
+                are.append(f"自力型{jr}人（捲り合い）")
+            hd = ent[ent["line_pos"] == 1]
+            if len(hd):
+                hl = ent[ent["line_id"] == hd.sort_values("score").iloc[-1]["line_id"]]
+                s2 = hl[hl["line_pos"] == 2]
+                if not len(s2) or s2["style"].iloc[0] in ("逃", "両") or str(s2.get("tactic", pd.Series([""])).iloc[0]) in ("競り", "追上", "自在"):
+                    are.append("本線の番手に不安")
+    except Exception as e:
+        print("荒れ要因の判定失敗", e, flush=True)
+    if are:                                      # 荒れそうなら3連複
         to = {}
         for c, o in (tro or {}).items():
             try:
@@ -266,8 +285,7 @@ def _axis_pick(P_res, cars, qno, wdo, tp=None, tro=None):
         H = sum(p for _, p in sel)
         bets = [dict(combo=c, stake=AXIS_ARE_STAKE, odds=to.get(c, 0.0), p=round(p, 5),
                      ev=round(p * to.get(c, 0.0) * HIT_DRIFT_BY["trio"], 3), kind="trio") for c, p in sel]
-        why = (f"予想：3連複{AXIS_ARE_PTS}点（荒れそう：軸 {ax.replace('=', '・')} がそろって3着内の見込み{pj:.0%}"
-               f"・当たる見込み{H:.0%}）")
+        why = f"予想：3連複{AXIS_ARE_PTS}点（荒れそう：{'・'.join(are)}・当たる見込み{H:.0%}）"
         return "trio", None, why, "", bets
     wo = {}
     for c, o in (wdo or {}).items():
@@ -345,7 +363,7 @@ def _judge_hit(date, venue, rid, dl, t, day, html, ent, od, his, X, P_res):
             kq, kt = _key(f"{a}={b}"), _key(f"{a}={b}={c}")
             qp[kq] = qp.get(kq, 0.0) + p; tp[kt] = tp.get(kt, 0.0) + p
         if strategy() == "axis":                 # 2026-12-01 本人の希望：軸の強いレースは 2車複1点＋ワイド1点、荒れそうなら3連複10点、1.0倍ありは見送り
-            rec, rec2, why, reason, ab = _axis_pick(P_res, cars, qno, wdo, tp, tro)
+            rec, rec2, why, reason, ab = _axis_pick(P_res, cars, qno, wdo, tp, tro, ent)
             bets += [dict(base, **b, rec=True) for b in ab]
         else:
             plans = [x for k, x in (("qn", _hit_plan_axis(qp, qno, "qn", cars)), ("trio", _hit_plan_axis(tp, tro, "trio", cars))) if x and k in HIT_KINDS]
