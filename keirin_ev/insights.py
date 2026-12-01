@@ -175,7 +175,15 @@ def view_notes(ent, his, date, venue, p1, p3, cars, k):
     idx_of = {int(cars[i]): i for i in range(k)}
     out = []
     s = e["s_cnt"].dropna().sort_values(ascending=False)
-    if len(s) >= 2 and s.iloc[0] >= 3 and s.iloc[0] - s.iloc[1] >= 2:
+    s_note = None
+    try:                                         # スタート予想（models/start.json）。無ければ S回数だけの一言
+        from .start import race_note
+        s_note = race_note(ent)
+    except Exception as ex:
+        print("スタート予想失敗:", ex, flush=True)
+    if s_note:
+        out.append(s_note)
+    elif len(s) >= 2 and s.iloc[0] >= 3 and s.iloc[0] - s.iloc[1] >= 2:
         out.append(f"S（スタート）は {nm(s.index[0])} が取りやすい（S {int(s.iloc[0])}回、次点 {int(s.iloc[1])}回）")
     b = e["back_cnt"].dropna().sort_values(ascending=False)
     if len(b) >= 2 and b.iloc[0] >= 3:

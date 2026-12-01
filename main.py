@@ -10,7 +10,8 @@
   python main.py live [分]                     当日運用：締切前オッズで判定してIssueに通知
   python main.py reasonfill [日数]             取得済みの日に勝敗因を足す（誰が先行したかを拾う）
   python main.py tenkai [B|H]                  展開予想（どのラインが主導権を取るか）を学習 → models/tenkai.json
-  python main.py hrider                       先行（H）を取った選手と番手の成績 vs 市場 → reports/hrider.md
+  python main.py start                        スタート予想（誰が S を取るか＝前受けライン）を学習 → models/start.json
+  python main.py hrider                      先行（H）を取った選手と番手の成績 vs 市場 → reports/hrider.md
   python main.py upset                        波乱度（荒れ／堅い）の学習と検証 → reports/upset.md
   python main.py linecollapse                 ライン崩壊確率の検証 → reports/linecollapse.md
   python main.py market                       市場の歪みレポート（人気別・オッズ帯別回収率）
@@ -255,7 +256,10 @@ def main():
     elif a.cmd == "tenkai":                      # 展開予想（主導権ライン）だけ学習 → models/tenkai.json
         from keirin_ev import tenkai
         tenkai.train(a.args[0] if a.args else "B")
-    elif a.cmd == "reasonfill":                  # 取得済みの日に勝敗因を足す（新しい日から）
+    elif a.cmd == "start":                       # スタート予想（誰が S を取るか）だけ学習 → models/start.json
+        from keirin_ev import start
+        start.train()
+    elif a.cmd == "reasonfill":                 # 取得済みの日に勝敗因を足す（新しい日から）
         from keirin_ev.kdreams import reason_fill
         print(reason_fill(int(a.args[0]) if a.args else 3), "日分に勝敗因を追加")
     elif a.cmd == "hrider":                      # 先行（H）を取った選手・その番手は市場より勝っているか → reports/hrider.md
@@ -294,6 +298,11 @@ def main():
             tenkai.train(target="H", path=tenkai.PATH_H)   # 誘導を切って先行する選手（H）の予想（ページの展開予想用）
         except Exception as e:
             print("展開予想の学習失敗:", e)
+        try:                                     # スタート予想（誰が S を取るか＝前受けライン）
+            from keirin_ev import start
+            start.train()
+        except Exception as e:
+            print("スタート予想の学習失敗:", e)
         try:                                     # 展開シナリオ予想（判定ではこれを最優先で使う）
             from keirin_ev.scenario import train_from
             train_from(D)
