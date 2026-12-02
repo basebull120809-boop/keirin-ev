@@ -211,7 +211,7 @@
    }
   ]
  },
- "updated_at": "2026-12-02 12:42",
+ "updated_at": "2026-12-02 12:58",
  "picks": {
   "date": "2026-12-02",
   "races": [
@@ -220,7 +220,10 @@
     "race_no": 5,
     "deadline": "12:47",
     "judged_at": "12:41:01",
-    "result": null,
+    "result": {
+     "combo": "5-7-3",
+     "payout": 23120
+    },
     "bets": [],
     "invest": [],
     "ex": [],
@@ -231,7 +234,7 @@
       "odds": 4.5,
       "p": 0.2024,
       "ev": 0.783,
-      "hit": null
+      "hit": false
      },
      {
       "combo": "3=4=7",
@@ -239,12 +242,16 @@
       "odds": 5.4,
       "p": 0.1467,
       "ev": 0.682,
-      "hit": null
+      "hit": false
      }
     ],
     "qn": [],
     "wide": [],
-    "wide_result": null,
+    "wide_result": {
+     "combo": "3=5",
+     "payout": 1120,
+     "all": "3=5・3=7・5=7"
+    },
     "tenkai": [],
     "pool": [],
     "hit4": [],
@@ -256,7 +263,7 @@
       "odds": 6.8,
       "p": 0.1621,
       "ev": 1.025,
-      "hit": null
+      "hit": false
      }
     ],
     "cmp2": [],
@@ -266,9 +273,18 @@
     "evk2": [],
     "hit_side": [],
     "hit_side_kind": null,
-    "qn_result": null,
-    "ex_result": null,
-    "trio_result": null,
+    "qn_result": {
+     "combo": "5=7",
+     "payout": 1060
+    },
+    "ex_result": {
+     "combo": "5-7",
+     "payout": 2720
+    },
+    "trio_result": {
+     "combo": "3=5=7",
+     "payout": 2530
+    },
     "notes": [
      "1着が出るライン：7-1 が 59%",
      "上がり最速：7 半田誠（直近平均 10.7秒、2位と1.0秒差）",
@@ -2213,14 +2229,14 @@
   },
   "evr2": {
    "total": {
-    "stake": 66300,
+    "stake": 66400,
     "payout": 49990.0,
-    "roi": 0.754,
-    "points": 663,
+    "roi": 0.7529,
+    "points": 664,
     "hits": 72,
-    "races": 418,
+    "races": 419,
     "race_hits": 72,
-    "days": 13
+    "days": 14
    },
    "daily": [
     {
@@ -2365,6 +2381,17 @@
      "race_hits": 5,
      "roi": 0.3107,
      "cum": -16310.0
+    },
+    {
+     "date": "2026-12-02",
+     "stake": 100,
+     "payout": 0.0,
+     "points": 1,
+     "hits": false,
+     "races": 1,
+     "race_hits": 0,
+     "roi": 0.0,
+     "cum": -16410.0
     }
    ]
   },
@@ -3457,14 +3484,14 @@
   },
   "trio": {
    "total": {
-    "stake": 783600,
+    "stake": 784600,
     "payout": 547030.0,
-    "roi": 0.6981,
-    "points": 1543,
+    "roi": 0.6972,
+    "points": 1545,
     "hits": 185,
-    "races": 427,
+    "races": 428,
     "race_hits": 185,
-    "days": 19
+    "days": 20
    },
    "daily": [
     {
@@ -3675,6 +3702,17 @@
      "race_hits": 25,
      "roi": 0.6849,
      "cum": -236570.0
+    },
+    {
+     "date": "2026-12-02",
+     "stake": 1000,
+     "payout": 0.0,
+     "points": 2,
+     "hits": 0,
+     "races": 1,
+     "race_hits": 0,
+     "roi": 0.0,
+     "cum": -237570.0
     }
    ]
   },
@@ -3730,14 +3768,14 @@
   },
   "rec": {
    "total": {
-    "stake": 423200,
+    "stake": 424200,
     "payout": 302000.0,
-    "roi": 0.7136,
-    "points": 1220,
+    "roi": 0.7119,
+    "points": 1222,
     "hits": 191,
-    "races": 331,
+    "races": 332,
     "race_hits": 174,
-    "days": 8
+    "days": 9
    },
    "daily": [
     {
@@ -3827,19 +3865,30 @@
      "race_hits": 35,
      "roi": 0.7085,
      "cum": -121200.0
+    },
+    {
+     "date": "2026-12-02",
+     "stake": 1000,
+     "payout": 0.0,
+     "points": 2,
+     "hits": 0,
+     "races": 1,
+     "race_hits": 0,
+     "roi": 0.0,
+     "cum": -122200.0
     }
    ]
   },
   "evr": {
    "total": {
-    "stake": 116400,
+    "stake": 116500,
     "payout": 106310.0,
-    "roi": 0.9133,
-    "points": 1164,
+    "roi": 0.9125,
+    "points": 1165,
     "hits": 119,
-    "races": 540,
+    "races": 541,
     "race_hits": 108,
-    "days": 13
+    "days": 14
    },
    "daily": [
     {
@@ -3984,6 +4033,17 @@
      "race_hits": 6,
      "roi": 0.4361,
      "cum": -10090.0
+    },
+    {
+     "date": "2026-12-02",
+     "stake": 100,
+     "payout": 0.0,
+     "points": 1,
+     "hits": false,
+     "races": 1,
+     "race_hits": 0,
+     "roi": 0.0,
+     "cum": -10190.0
     }
    ]
   },
