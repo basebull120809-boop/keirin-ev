@@ -371,10 +371,33 @@ def split_docs(folder="site/docs"):
             docs["history"] = slim_history(h)
         except Exception as e:
             print("過去予想の読み込み失敗:", e)
+    rp = Path("site/rider_profile.json")           # 選手の中長期評価（collect で毎日作り直す）
+    if rp.exists():
+        try:
+            docs["riders"] = json.loads(rp.read_text(encoding="utf-8"))
+        except Exception as e:
+            print("選手の中長期評価の読み込み失敗:", e)
+    for old in Path(folder).glob("*~*.json"):      # 前回の分割の残り
+        old.unlink()
     out = []
     for k, v in docs.items():
         if v:
-            (Path(folder) / f"{k}.json").write_text(json.dumps(_clean(v), ensure_ascii=False, separators=(",", ":")),
+            text = json.dumps(_clean(v), ensure_ascii=False, separators=(",", ":"))
+            if len(text.encode("utf-8")) <= DOC_LIMIT:
+                (Path(folder) / f"{k}.json").write_text(text, encoding="utf-8")
+                out.append(k)
+                continue
+            # 1文書の上限を超えるものは「名前~0, 名前~1 …」に文字列で分け、本体には分割数と印（at）だけを置く（ページ側でつなげて戻す）
+            at = d.get("updated_at") or str(len(text))
+            parts, i, step = [], 0, 70_000   # 日本語は1文字3バイト。引用符のエスケープ分も見て余裕を取る
+            while i < len(text):
+                parts.append(text[i:i + step]); i += step
+            for j, ptxt in enumerate(parts):
+                body = json.dumps({"at": at, "s": ptxt}, ensure_ascii=False, separators=(",", ":"))
+                assert len(body.encode("utf-8")) <= DOC_LIMIT, f"{k}~{j} が大きすぎる"
+                (Path(folder) / f"{k}~{j}.json").write_text(body, encoding="utf-8")
+                out.append(f"{k}~{j}")
+            (Path(folder) / f"{k}.json").write_text(json.dumps({"__chunked": True, "n": len(parts), "at": at}, ensure_ascii=False),
                                                      encoding="utf-8")
             out.append(k)
     return out

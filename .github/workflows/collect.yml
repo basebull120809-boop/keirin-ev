@@ -39,6 +39,8 @@ jobs:
         run: python main.py report > /dev/null || echo "report failed"
       - name: 選手の記録（番手のブロック・競り・まくり止めなど。参考）
         run: python main.py ridertraits || echo "ridertraits failed"
+      - name: 選手の中長期評価（攻めの姿勢・番手の仕事・内容◎着順×・振り返りメモ）
+        run: python main.py riderprofile || echo "riderprofile failed"
       - name: 保存
         run: |
           git config user.name "keirin-bot"; git config user.email "bot@users.noreply.github.com"

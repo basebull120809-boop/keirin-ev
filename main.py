@@ -317,6 +317,9 @@ def main():
     elif a.cmd == "ridertraits":                 # 選手ごとのクセの記録（参考）→ site/rider_traits.json
         from keirin_ev.ridertraits import build
         build(int(a.args[0]) if a.args else 365)
+    elif a.cmd == "riderprofile":                # 選手の中長期評価（攻めの姿勢・番手の仕事・内容◎着順×・振り返りメモ）→ site/rider_profile.json
+        from keirin_ev.riderprofile import build as rp_build
+        rp_build(int(a.args[0]) if a.args else 365)
     elif a.cmd == "sitedocs":                    # ページ用の文書ファイルを書き出す
         from keirin_ev.site import split_docs
         print(" ".join(split_docs()))
