@@ -211,7 +211,7 @@
    }
   ]
  },
- "updated_at": "2026-12-03 23:20",
+ "updated_at": "2026-12-03 23:27",
  "picks": {
   "date": "2026-12-03",
   "races": [
@@ -29744,7 +29744,10 @@
     "race_no": 7,
     "deadline": "23:16",
     "judged_at": "23:10:12",
-    "result": null,
+    "result": {
+     "combo": "1-5-6",
+     "payout": 240
+    },
     "bets": [],
     "invest": [],
     "ex": [],
@@ -29755,7 +29758,7 @@
       "odds": 3.8,
       "p": 0.2404,
       "ev": 0.786,
-      "hit": null
+      "hit": true
      },
      {
       "combo": "1=3=5",
@@ -29763,12 +29766,16 @@
       "odds": 4.7,
       "p": 0.181,
       "ev": 0.732,
-      "hit": null
+      "hit": false
      }
     ],
     "qn": [],
     "wide": [],
-    "wide_result": null,
+    "wide_result": {
+     "combo": "1=5",
+     "payout": 150,
+     "all": "1=5・1=6・5=6"
+    },
     "tenkai": [],
     "pool": [],
     "hit4": [],
@@ -29781,9 +29788,18 @@
     "evk2": [],
     "hit_side": [],
     "hit_side_kind": null,
-    "qn_result": null,
-    "ex_result": null,
-    "trio_result": null,
+    "qn_result": {
+     "combo": "1=5",
+     "payout": 150
+    },
+    "ex_result": {
+     "combo": "1-5",
+     "payout": 150
+    },
+    "trio_result": {
+     "combo": "1=5=6",
+     "payout": 200
+    },
     "notes": [
      "1着が出るライン：1-5-6 が 88%",
      "上がり最速：7 関谷哲平（直近平均 12.0秒、2位と0.1秒差）",
@@ -57558,13 +57574,13 @@
   },
   "trio": {
    "total": {
-    "stake": 877900,
-    "payout": 627450.0,
-    "roi": 0.7147,
-    "points": 1817,
-    "hits": 230,
-    "races": 515,
-    "race_hits": 230,
+    "stake": 878900,
+    "payout": 628450.0,
+    "roi": 0.715,
+    "points": 1819,
+    "hits": 231,
+    "races": 516,
+    "race_hits": 231,
     "days": 21
    },
    "daily": [
@@ -57790,13 +57806,13 @@
     },
     {
      "date": "2026-12-03",
-     "stake": 55700,
-     "payout": 52520.0,
-     "points": 168,
-     "hits": 27,
-     "races": 50,
-     "race_hits": 27,
-     "roi": 0.9429,
+     "stake": 56700,
+     "payout": 53520.0,
+     "points": 170,
+     "hits": 28,
+     "races": 51,
+     "race_hits": 28,
+     "roi": 0.9439,
      "cum": -250450.0
     }
    ]
@@ -57853,13 +57869,13 @@
   },
   "rec": {
    "total": {
-    "stake": 540400,
-    "payout": 400770.0,
-    "roi": 0.7416,
-    "points": 1541,
-    "hits": 252,
-    "races": 442,
-    "race_hits": 235,
+    "stake": 541400,
+    "payout": 401770.0,
+    "roi": 0.7421,
+    "points": 1543,
+    "hits": 253,
+    "races": 443,
+    "race_hits": 236,
     "days": 10
    },
    "daily": [
@@ -57964,13 +57980,13 @@
     },
     {
      "date": "2026-12-03",
-     "stake": 70600,
-     "payout": 61750.0,
-     "points": 199,
-     "hits": 35,
-     "races": 65,
-     "race_hits": 35,
-     "roi": 0.8746,
+     "stake": 71600,
+     "payout": 62750.0,
+     "points": 201,
+     "hits": 36,
+     "races": 66,
+     "race_hits": 36,
+     "roi": 0.8764,
      "cum": -139630.0
     }
    ]
