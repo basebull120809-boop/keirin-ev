@@ -1106,7 +1106,7 @@ function renderToday() {
     } else nextHTML = `<div class="card next"><div class="lb">FINISHED</div><div class="row"><div class="race">本日の判定終了<span>おつかれさまでした。結果は「過去の予想」へ</span></div></div></div>`;
     nextHTML += `<div class="stats"><div class="st lime"><b>${b.races.length}</b><span>開催レース</span></div><div class="st"><b>${b.races.length - up.length}</b><span>分析済み</span></div><div class="st"><b>${up.length}</b><span>判定待ち</span></div></div>`;
   }
-  /* 買い目は出さず、レースの見どころと過去データで確かめた事実を出す */
+  /* 判定済みのレースは買い目を先頭に出し、続けて見どころと過去データで確かめた事実を出す */
   const tip = TIPS[((b?.races?.length || 0) + (b?.races || []).filter(r => r.status === "wait").length) % TIPS.length];
   $("#next").innerHTML = nextHTML + `<div class="vbox tip"><div class="vl">覚えておきたいこと</div><p>${tip}</p></div>`;
 
@@ -1124,7 +1124,10 @@ function renderToday() {
     const head = `<div class="rc-h"><div class="rno">${r.race_no}<small>R</small></div>
       <div class="nm"><b>${esc(r.venue)}</b><span class="num">締切 ${esc(r.deadline || "—")}</span></div>
       ${left > 0 ? `<div class="left${left <= 3 ? " soon" : ""}"><b>${left}</b><span>分で締切</span></div>` : ""}</div>`;
-    return `<article class="card rc">${head}${midoHTML(r)}${linesHTML(r)}${fcHTML(r)}</article>`;
+    const pk = (D.picks?.date === n.date ? D.picks.races : []).find(p => p.venue === r.venue && p.race_no === r.race_no);
+    let buy = "";
+    if (pk) { const k = pickK(pk); try { buy = k ? (k === pk.rec ? recBlock(pk) : betBlock(pk, "yoso")) : miBlock(pk); } catch (e) { console.error(e); } }
+    return `<article class="card rc">${head}${buy}${midoHTML(r)}${linesHTML(r)}${fcHTML(r)}</article>`;
   }).join("")}</div>`;
 }
 /* 過去2年（約5万レース）の確定データで確かめた事実。数字は「実際 − オッズの見積もり」 */
@@ -1431,7 +1434,7 @@ async function load() {
   }
 }
 /* ページ自体の更新：ホーム画面から開いたままだと古いページが残るので、新しいページが出ていたら読み直す */
-const BUILD = "2026-12-04-mido";
+const BUILD = "2026-12-04-buy";
 let buildAt = 0;
 async function checkBuild(force) {
   if (!force && Date.now() - buildAt < 300000) return;
