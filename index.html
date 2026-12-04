@@ -112,6 +112,8 @@ header{position:sticky;top:0;z-index:20;background:rgba(7,9,13,.82);backdrop-fil
 .vbox.semi{border-color:var(--gold)} .vbox.semi .vh{color:var(--gold)}
 .vbox p{margin:4px 0 0;font-size:13px;color:var(--muted)}
 .vbox p b{color:var(--fg)}
+.vbox.tip{border-color:rgba(255,200,61,.45)} .vbox.tip .vl{color:var(--gold)} .vbox.tip p{color:#d6dde7;font-size:14px;line-height:1.75} .vbox.tip p b{color:var(--gold)}
+.mido-note{font-size:13px;color:var(--muted);margin:0 0 8px}
 .vbox .vb{margin-top:6px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.05);font-size:14px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
 .st{padding:10px 8px;text-align:center;border-radius:12px;background:var(--card);border:1px solid var(--line)}
@@ -1102,28 +1104,62 @@ function renderToday() {
           <div class="cd">${left ? `<b>${left}</b><span>分後</span>` : stalled() ? `<b style="font-size:22px;color:var(--muted)">判定停止中</b><span>自動で再開します</span>` : `<b style="font-size:30px">判定中</b>`}</div></div>
         ${up.length > 1 ? `<div class="queue">${up.slice(1, 12).map(q => `<span class="q">${esc(q.venue)}${q.race_no}R<span class="num">${esc(q.deadline)}</span></span>`).join("")}</div>` : ""}</div>`;
     } else nextHTML = `<div class="card next"><div class="lb">FINISHED</div><div class="row"><div class="race">本日の判定終了<span>おつかれさまでした。結果は「過去の予想」へ</span></div></div></div>`;
-    nextHTML += `<div class="stats"><div class="st lime"><b>${nb}</b><span>予想${nm ? `<br><small style="color:var(--gold)">見送り推奨 ${nm}</small>` : ""}</span></div><div class="st hot"><b>${ni}</b><span>★投資</span></div><div class="st"><b>${up.length}</b><span>判定待ち</span></div></div>`;
+    nextHTML += `<div class="stats"><div class="st lime"><b>${b.races.length}</b><span>開催レース</span></div><div class="st"><b>${b.races.length - up.length}</b><span>分析済み</span></div><div class="st"><b>${up.length}</b><span>判定待ち</span></div></div>`;
   }
-  $("#next").innerHTML = verdictHTML(n, b) + nextHTML;
+  /* 買い目は出さず、レースの見どころと過去データで確かめた事実を出す */
+  const tip = TIPS[((b?.races?.length || 0) + (b?.races || []).filter(r => r.status === "wait").length) % TIPS.length];
+  $("#next").innerHTML = nextHTML + `<div class="vbox tip"><div class="vl">覚えておきたいこと</div><p>${tip}</p></div>`;
 
-  // 締切前のレース
-  let races = (D.picks && D.picks.date === n.date) ? D.picks.races : [];
-  if (b && b.date === n.date) {
-    const have = new Set(races.map(r => r.venue + r.race_no));
-  }
-  const open = races.filter(r => hasBuy(r) && (r.deadline || "99:99") > n.hm).sort((a, c) => (a.deadline || "").localeCompare(c.deadline || ""));
-  if (!open.length) {
-    $("#today-body").innerHTML = `<div class="empty"><span class="big">0</span><b>締切前の予想はありません</b>次のレースの締切6分前に、ここへ予想が出ます。<br>締切を過ぎた予想は「過去の予想」タブで見られます。</div>`;
+  // 締切前で分析済みのレース（なければ直近に分析したレース）
+  const all = (b && b.date === n.date ? b.races : []).filter(r => r.fc?.riders?.length);
+  let open = all.filter(r => (r.deadline || "99:99") > n.hm).sort((a, c) => (a.deadline || "").localeCompare(c.deadline || ""));
+  const recent = !open.length && all.length ? [all.sort((a, c) => (c.deadline || "").localeCompare(a.deadline || ""))[0]] : [];
+  if (!open.length && !recent.length) {
+    $("#today-body").innerHTML = `<div class="empty"><span class="big">—</span><b>分析はまだありません</b>各レースの締切6分前に、本命の信頼度やオッズより来やすい選手がここに出ます。</div>`;
     return;
   }
-  $("#today-body").innerHTML = `<div class="races">${open.map(r => {
+  const list = open.length ? open : recent;
+  $("#today-body").innerHTML = (recent.length ? `<p class="mido-note">締切前で分析済みのレースはありません。直近に分析したレースの見どころです。</p>` : "") + `<div class="races">${list.map(r => {
     const left = mins(r.deadline) - mins(n.hm);
     const head = `<div class="rc-h"><div class="rno">${r.race_no}<small>R</small></div>
-      <div class="nm"><b>${esc(r.venue)}</b>${r.invest?.length ? ' <span class="tag lime">買う</span>' : isSemi(r) ? ' <span class="tag" style="background:rgba(255,200,61,.14);color:var(--gold)">準買い</span>' : ""}<span class="num">締切 ${esc(r.deadline || "—")}${r.judged_at ? `・判定 ${esc(r.judged_at.slice(0, 5))}` : ""}</span></div>
-      <div class="left${left <= 3 ? " soon" : ""}"><b>${left}</b><span>分で締切</span></div></div>`;
-    const id = "t-" + r.venue + r.race_no;
-    return `<article class="card rc">${head}${cardBody(r)}</article>`;
+      <div class="nm"><b>${esc(r.venue)}</b><span class="num">締切 ${esc(r.deadline || "—")}</span></div>
+      ${left > 0 ? `<div class="left${left <= 3 ? " soon" : ""}"><b>${left}</b><span>分で締切</span></div>` : ""}</div>`;
+    return `<article class="card rc">${head}${midoHTML(r)}${linesHTML(r)}${fcHTML(r)}</article>`;
   }).join("")}</div>`;
+}
+/* 過去2年（約5万レース）の確定データで確かめた事実。数字は「実際 − オッズの見積もり」 */
+const TIPS = [
+  "オッズで3着内の見込みが<b>85%以上</b>の本命は、実際は<b>92.6%</b>来ている（見込み＋2.5ポイント）。ガチガチの本命は、オッズより信用してよい。",
+  "見込み<b>55〜75%</b>の本命は、ほぼ見込みどおり。つまり<b>10回に3〜4回は3着を外す</b>。軸が飛ぶのは、この帯ではふつうのこと。",
+  "三連複の外れの<b>8割以上は「3人中2人は合っていた」</b>外れ（11/28〜12/4）。腹は立つが、この券種でいちばん多い負け方。",
+  "前走（同じ開催）で<b>Bを取ったのに4着以下</b>だった選手は、次走の3着内がオッズの見積もりより<b>＋2.8ポイント</b>多い。着順だけ見る人が多く、人気が甘くなる。",
+  "前走で<b>上がりが上位2位なのに4着以下</b>だった選手も、次走は<b>＋1.2ポイント</b>。脚はあるのに展開負けした選手は狙い目。",
+  "<b>先行1車</b>のレースは、逃げ型ラインの番手・3番手がオッズより<b>＋2.2〜2.3ポイント</b>来やすい。",
+  "<b>単騎の穴</b>は、オッズの見積もりより来ない（−1.3ポイント）。単騎の本命も、見込みより少し割り引く。",
+  "<b>風が2m以上</b>の日は、逃げ型の先頭がオッズより<b>＋3〜4ポイント</b>残る（風が弱い日は＋0.8）。",
+  "<b>3着に別ラインの3番手が突っ込む</b>形はオッズより＋2.0ポイント多い。逆に「単騎が内をすくって3着」は思われているほど多くない。",
+  "直近3か月の「好調・不調」は、<b>次の1か月には続かない</b>（実際とオッズの差の順位相関は0.00）。調子の波より、レースごとの並びを見るほうが大事。"
+];
+function honmei(m3) {
+  if (m3 >= .85) return ["かなり信用できる", "この帯の本命は過去2年で実際92.6%来ていて、オッズの見積もりより＋2.5ポイント多い。"];
+  if (m3 >= .75) return ["信用できる", "この帯の本命は実際81.4%（見積もりより＋1.6ポイント）。"];
+  if (m3 >= .65) return ["ふつう", "この帯の本命は見積もりどおり約7割。10回に3回は3着を外す。"];
+  return ["混戦", "本命でも約6割しか来ない帯。4割は3着を外す。"];
+}
+function midoHTML(r) {
+  const R = r.fc.riders.filter(x => x.m3 != null), nm = r.names || {};
+  if (!R.length) return "";
+  const who = c => `${car(c, "sm")}<b>${esc(nm[c] || "")}</b>`;
+  const fav = R.reduce((p, q) => q.m3 > p.m3 ? q : p), [hl, hd] = honmei(fav.m3);
+  const d = R.map(x => ({ ...x, d: x.p3 - x.m3 }));
+  const up = d.filter(x => x.d >= .02).sort((a, c) => c.d - a.d).slice(0, 3), dn = d.filter(x => x.d <= -.02).sort((a, c) => a.d - c.d).slice(0, 3);
+  const row = (x, col) => `<div class="rtr">${who(x.car)}<span><b style="color:${col}">${x.d > 0 ? "+" : "−"}${Math.abs(x.d * 100).toFixed(0)}pt</b>　予想${pct(x.p3, 0)}／オッズ${pct(x.m3, 0)}</span></div>`;
+  const t = cmtTenbo(r);
+  return `<div class="cmt" style="margin-top:12px">
+    <div class="cm"><div class="cmh">本命の信頼度：${hl}</div><p>本命は ${who(fav.car)}（3着内の見込み ${pct(fav.m3, 0)}）。${hd}</p></div>
+    <div class="cm sk"><div class="cmh">オッズより来やすい</div>${up.length ? up.map(x => row(x, "var(--good)")).join("") : "<p>目立つ選手はいない（予想とオッズがほぼ同じ）</p>"}</div>
+    <div class="cm s3"><div class="cmh">オッズほど来ない</div>${dn.length ? dn.map(x => row(x, "var(--bad)")).join("") : "<p>目立つ選手はいない</p>"}</div>
+    ${t ? `<div class="cm"><div class="cmh">展望</div><p>${esc(t)}</p></div>` : ""}</div>${notesHTML(r)}`;
 }
 
 /* ---- 過去の予想 ---- */
@@ -1395,7 +1431,7 @@ async function load() {
   }
 }
 /* ページ自体の更新：ホーム画面から開いたままだと古いページが残るので、新しいページが出ていたら読み直す */
-const BUILD = "2026-12-01-semi";
+const BUILD = "2026-12-04-mido";
 let buildAt = 0;
 async function checkBuild(force) {
   if (!force && Date.now() - buildAt < 300000) return;
