@@ -441,8 +441,10 @@ def race_json(rid, venue, deadline, ent, P, hist, nk, meta, st=None):
         strats={s: [dict(c=k, p=round(pr[k], 5)) for k in ks] for s, ks in S.items()})
 
 
-def build(date, refresh_nk=False, log=print):
-    """その日の全レースの予習を作る → site/yoshu/{date}.json。条件別成績は data/yoshu/{date}/nk.csv.gz に取っておき、朝は使い回す"""
+def build(date, refresh_nk=False, log=print, fill=False):
+    """その日の全レースの予習を作る → site/yoshu/{date}.json。条件別成績は data/yoshu/{date}/nk.csv.gz に取っておき、朝は使い回す
+    fill=True：作成済みの予習のうち、記者の並び予想がまだ無かったレース（全員単騎）で、締切10分以上前のものだけ取り直して差し替える。
+    （ミッドナイトなどは朝の時点で並びが出ていないことがある。締切が近い・終わったレースの予想は変えない）"""
     from . import kdreams, netkeirin
     from .kdreams import soup, parse_entries, parse_lines, parse_yosou, parse_deadline, parse_history
     try:
@@ -457,7 +459,25 @@ def build(date, refresh_nk=False, log=print):
     nkf = Path("data/yoshu") / date / "nk.csv.gz"
     nk_old = pd.read_csv(nkf, dtype={"race_id": str}) if nkf.exists() and not refresh_nk else pd.DataFrame()
     ids = kdreams.race_ids_of_day(date)
-    log(f"{date}: {len(ids)}レース")
+    keep = []
+    if fill:
+        f = OUT_DIR / f"{date}.json"
+        if not f.exists():
+            log(f"{date}: 予習がまだないので全部作る"); fill = False
+        else:
+            old = json.loads(f.read_text(encoding="utf-8"))["races"]
+            now = pd.Timestamp.now(tz="Asia/Tokyo")
+            soon = (now + pd.Timedelta(minutes=10)).strftime("%H:%M") if now.strftime("%Y-%m-%d") == date else "00:00"
+            def need(r):
+                return all(len(l["cars"]) == 1 for l in r["lines"]) and (r.get("deadline") or "99:99") > soon
+            want = {str(r["race_id"]) for r in old if need(r)}
+            keep = [r for r in old if str(r["race_id"]) not in want]
+            ids = [(v, rid) for v, rid in ids if rid in want]
+            log(f"{date}: 並びの無いレースを取り直し {len(ids)}レース")
+            if not ids:
+                return 0
+    else:
+        log(f"{date}: {len(ids)}レース")
     out, NK = [], []
     for venue, rid in ids:
         try:
@@ -495,7 +515,13 @@ def build(date, refresh_nk=False, log=print):
             out.append(race_json(rid, venue, dl, ent, P, his, nk, meta, st))
         except Exception as e:
             log(f"  ! {venue} {rid}: {e}")
-    if NK:
+    if fill:
+        got = {str(r["race_id"]) for r in out}
+        out = keep + out + [r for r in json.loads((OUT_DIR / f"{date}.json").read_text(encoding="utf-8"))["races"]
+                            if str(r["race_id"]) not in got and r not in keep]
+        changed = sum(1 for r in out if str(r["race_id"]) in got and not all(len(l["cars"]) == 1 for l in r["lines"]))
+        log(f"  並びが入ったレース: {changed}")
+    elif NK:
         nkf.parent.mkdir(parents=True, exist_ok=True)
         pd.concat(NK, ignore_index=True).drop(columns=["name"], errors="ignore").to_csv(nkf, index=False, compression="gzip")
     write(date, out, meta)

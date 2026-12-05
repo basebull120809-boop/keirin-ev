@@ -207,14 +207,16 @@ details[open]>summary::before{content:"－ "}
 .hist{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
 .hist span{background:var(--card2);border-radius:4px;padding:0 6px;font-size:11px;color:var(--sub)}
 /* 並び */
-.nara{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:8px 2px 4px}
-.nara .yudo{flex:none;writing-mode:vertical-rl;font-size:11px;color:var(--mute);border:1px dashed var(--line);border-radius:4px;padding:6px 2px}
-.nara .ln{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:8px;padding:6px 6px 4px;background:var(--card2)}
+.ntx{font-size:13px;color:var(--sub);margin-bottom:6px}.ntx b{font-family:var(--num);font-size:24px;color:var(--ink);letter-spacing:.06em}
+.nara{display:flex;align-items:stretch;gap:8px;overflow-x:auto;padding:4px 2px 6px}
+.nara .ln{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:10px;padding:8px 8px 6px;background:var(--card2)}
 .nara .ln.mae{box-shadow:inset 0 0 0 2px var(--red)}
-.nara .cs{display:flex;gap:3px}
-.nara .tac{font-size:11px;color:var(--mute);white-space:nowrap}
-.nara .lp{font-size:12px;font-weight:700}
-.nara .gap{flex:none;width:10px;border-top:2px dotted var(--line)}
+.nara .cs{display:flex;gap:4px}
+.nara .cc{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:34px}
+.nara .cc span{font-size:10.5px;color:var(--sub);white-space:nowrap;font-weight:700}
+.nara .lp{font-size:12px;font-weight:900}
+.nara .lq{font-size:11px;color:var(--red);font-weight:700}
+.nst{margin:10px 0 0;font-size:13px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .lbar{display:flex;height:26px;border-radius:6px;overflow:hidden;margin:8px 0;gap:2px}
 .lbar span{display:grid;place-items:center;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;font-family:var(--num)}
 /* 表 */
@@ -593,7 +595,7 @@ function checkHTML(r) {
   const lead = r.start?.lines?.[0];
   if (lead) ns.push(`前受け（スタートで前）の予想は ${lead[0].join("-")} ライン（${pct(lead[1], 0)}）。S を取りそうなのは ${r.start.riders[0][0]}番（${pct(r.start.riders[0][1], 0)}）。`);
   const lw = [...r.lines].sort((a, b) => b.p - a.p)[0];
-  ns.unshift(`1着が出そうなラインは ${lw.cars.join("-")}（${pct(lw.p, 0)}）。本命は ${f.car}番 ${f.name}。`);
+  ns.unshift(r.noNara ? `並び予想はまだ出ていません。本命は ${f.car}番 ${f.name}（1着の見込み ${pct(f.p[0], 0)}）。` : `1着が出そうなラインは ${lw.cars.join("-")}（${pct(lw.p, 0)}）。本命は ${f.car}番 ${f.name}。`);
   const bMax = [...R].sort((a, b) => (b.b || 0) - (a.b || 0))[0];
   if (bMax?.b) ns.push(`B（バック先頭）の回数が最多は ${bMax.car}番 ${bMax.name}（${bMax.b}回）＝主導権を取りやすい。`);
   const ag = R.map(x => ({ x, a: Math.min(...x.hist.map(h => h.ag).filter(Boolean)) })).filter(y => isFinite(y.a)).sort((a, b) => a.a - b.a)[0];
@@ -608,7 +610,7 @@ function ridersHTML(r) {
   const R = [...r.riders].sort((a, b) => a.car - b.car), byP = [...r.riders].sort((a, b) => b.p[0] - a.p[0]);
   const rows = R.map(x => {
     const [a, b, c] = x.p, t = a + b + c, rk = byP.findIndex(y => y.car === x.car);
-    const posT = x.lsize === 1 ? "単騎" : (["先頭", "番手", "3番手", "4番手"][x.pos - 1] || "後ろ");
+    const posT = r.noNara ? "並び未定" : x.lsize === 1 ? "単騎" : (["先頭", "番手", "3番手", "4番手"][x.pos - 1] || "後ろ");
     const msg = rk === 0 ? `${x.car}番を本命に推したい` : rk === 1 ? `${x.car}番を対抗頭として推したい` : t >= .45 ? `${x.car}番は相手に入れたい` : t >= .25 ? `${x.car}番は3着候補として比較したい` : `${x.car}番は3着候補としても厳しめ`;
     return `<div class="rr">${car(x.car, "lg")}<div>
       <div class="top"><span class="nm">${esc(x.name)}</span>${x.cls ? `<span class="cl">${esc(x.cls)}</span>` : ""}${x.style ? `<span class="stl">${esc(x.style)}</span>` : ""}${x.tip ? `<span class="tipm">記者${esc(x.tip)}</span>` : ""}<span class="p3">3着以内 <b>${pct(t, 1)}</b></span></div>
@@ -627,17 +629,21 @@ function ridersHTML(r) {
 /* ---- 並び・周回の図 ---- */
 function naraHTML(r) {
   const R = new Map(r.riders.map(x => [x.car, x]));
+  const st = r.start ? `<p class="nst">S（スタート）予想：${r.start.riders.map(([c, p], i) => `<span style="white-space:nowrap">${car(c)} ${pct(p, 0)}</span>`).join("　")}</p>` : "";
+  if (r.noNara) return `<div class="card"><div class="h2">並びとライン <small>記者の並び予想・AIの見込み</small></div>
+    <div class="banner" style="margin:0">記者の並び予想がまだ出ていません。出たら自動で取り直します（11時・14時・17時ごろ。締切10分前まで）。</div>${st}</div>`;
   const mae = r.start?.lines?.[0]?.[0]?.join("-");
   const lp = new Map((r.start?.lines || []).map(([c, p]) => [c.join("-"), p]));
-  const boxes = r.lines.map(l => `<div class="ln${l.cars.join("-") === mae ? " mae" : ""}"><div class="cs">${l.cars.map(c => car(c, "md")).join("")}</div>
-    <div class="tac">${l.cars.map(c => esc((R.get(c)?.tactic || R.get(c)?.style || "").slice(0, 3))).join("・")}</div>
-    <div class="lp">1着 ${pct(l.p, 0)}${lp.has(l.cars.join("-")) ? `<span class="muted">・前受け ${pct(lp.get(l.cars.join("-")), 0)}</span>` : ""}</div></div>`).join('<span class="gap"></span>');
-  const bar = `<div class="lbar">${[...r.lines].sort((a, b) => b.p - a.p).map(l => `<span style="flex:${l.p.toFixed(3)};background:var(--c${l.cars[0]});color:var(--t${l.cars[0]});${l.cars[0] === 1 ? "border:1px solid #ccc;" : ""}">${l.p >= .12 ? l.cars.join("-") + " " + pct(l.p, 0) : ""}</span>`).join("")}</div>`;
-  const st = r.start ? `<p style="margin:8px 0 0;font-size:14px">S（スタート）予想：${r.start.riders.map(([c, p], i) => `${i ? "" : "<b>"}${c}番 ${pct(p, 0)}${i ? "" : "</b>"}`).join("　")}</p>` : "";
+  const boxes = r.lines.map(l => { const k = l.cars.join("-");
+    return `<div class="ln${k === mae ? " mae" : ""}"><div class="cs">${l.cars.map(c => `<div class="cc">${car(c, "md")}<span>${esc(R.get(c)?.tactic || R.get(c)?.style || "")}</span></div>`).join("")}</div>
+    <div class="lp">${l.cars.length > 1 ? `${l.cars.length}車` : "単騎"}・1着 ${pct(l.p, 0)}</div>${lp.has(k) ? `<div class="lq">前受け ${pct(lp.get(k), 0)}</div>` : ""}</div>`; }).join("");
+  const bar = `<div class="lbar">${[...r.lines].sort((a, b) => b.p - a.p).map(l => `<span style="flex:${Math.max(l.p, .001).toFixed(3)};background:var(--c${l.cars[0]});color:var(--t${l.cars[0]});${l.cars[0] === 1 ? "box-shadow:inset 0 0 0 1px #ccc;" : ""}">${l.p >= .12 ? l.cars.join("-") + " " + pct(l.p, 0) : ""}</span>`).join("")}</div>`;
+  const txt = r.lines.map(l => l.cars.join("")).join("　");
   return `<div class="card"><div class="h2">並びとライン <small>記者の並び予想・AIの見込み</small></div>
-    <div class="nara"><span class="yudo">誘導員</span>${boxes}</div>
+    <div class="ntx">並び　<b>${esc(txt)}</b></div>
+    <div class="nara">${boxes}</div>
     ${st}<div style="font-weight:800;margin-top:10px">ライン別 1着の見込み</div>${bar}
-    <div class="note">左から並び予想の順。緑の枠は前受け（スタートで前を取る）の予想がいちばん高いライン。下の文字は記者の展開予想の戦法。</div></div>`;
+    <div class="note">記者（アオケイ）の並び予想の順に、左から並べています。車番の下は記者の展開予想の戦法。赤い枠は、AIがスタートで前を取る（前受け）と見るライン。</div></div>`;
 }
 
 /* ---- 条件別・位置別の成績表 ---- */
@@ -692,7 +698,7 @@ function mitateHTML(r) {
   const pick = by[0], line = r.lines.find(l => l.cars.includes(pick.car));
   const rk = (k, lo) => [...R].filter(x => x[k] != null).sort((a, b) => lo ? a[k] - b[k] : b[k] - a[k]).findIndex(x => x.car === pick.car) + 1;
   const lastAg = pick.hist?.length ? pick.hist[pick.hist.length - 1].ag : null;
-  const why = [`1着率${pct(pick.p[0], 1)}`, line && line.cars.length > 1 ? `${line.cars.join("-")}ラインの${["先頭", "番手", "3番手"][pick.pos - 1] || "後ろ"}` : "単騎", pick.tip ? `記者の印は${pick.tip}` : "", by[1] ? `対抗の${by[1].car}番とは${((pick.p[0] - by[1].p[0]) * 100).toFixed(0)}ポイント差` : ""].filter(Boolean).join("。");
+  const why = [`1着率${pct(pick.p[0], 1)}`, r.noNara ? "並び未定" : line && line.cars.length > 1 ? `${line.cars.join("-")}ラインの${["先頭", "番手", "3番手"][pick.pos - 1] || "後ろ"}` : "単騎", pick.tip ? `記者の印は${pick.tip}` : "", by[1] ? `対抗の${by[1].car}番とは${((pick.p[0] - by[1].p[0]) * 100).toFixed(0)}ポイント差` : ""].filter(Boolean).join("。");
   const tile = (i, l, v) => `<div class="tile"><div class="tl"><i>${i}</i>${l}</div><div class="tv">${v}</div></div>`;
   return `<div class="card mitate"><div class="ttl">EV BANK の見立て</div>
     <div style="font-weight:800;font-size:17px">${pick.car}番・${esc(pick.name)}　<span class="cl">${esc(pick.cls || "")}</span></div>
@@ -720,7 +726,7 @@ function aiHTML(r) {
   const nm = c => esc(R.find(x => x.car === c)?.name || "");
   const tenkai = [
     st ? `スタートは${st[0]}番${nm(st[0])}が前受けの見込み（${pct(st[1], 0)}）。` : "",
-    L[0] ? `${L[0].cars.join("-")}${L[0].cars.length > 1 ? "ライン" : "（単騎）"}が1着の見込み${pct(L[0].p, 0)}で優勢${L[1] ? `、対抗は${L[1].cars.join("-")}${L[1].cars.length > 1 ? "ライン" : "（単騎）"}（${pct(L[1].p, 0)}）` : ""}。` : "",
+    r.noNara ? "記者の並び予想がまだ出ていないため、ライン別の見込みはありません。" : L[0] ? `${L[0].cars.join("-")}${L[0].cars.length > 1 ? "ライン" : "（単騎）"}が1着の見込み${pct(L[0].p, 0)}で優勢${L[1] ? `、対抗は${L[1].cars.join("-")}${L[1].cars.length > 1 ? "ライン" : "（単騎）"}（${pct(L[1].p, 0)}）` : ""}。` : "",
     `本命は${by[0].car}番${esc(by[0].name)}、相手は${by[1].car}番${esc(by[1].name)}と${by[2].car}番${esc(by[2].name)}。`].join("");
   return `<div class="card ai"><div class="h2">AI予想 <small>オッズを使わないAIの予想</small></div>
     <div class="aiw">${tenkai}</div>
@@ -779,6 +785,7 @@ function habitOf(r, x) {
     out.push(t);
   } else if (po && po.n < 5) { out.push(`今回は${now.replace("ラインの", "")}。この形は${po.n}走しかなく、データが少ない。`); tag("慣れない位置", "b"); }
   else if (x.lsize === 1) out.push("今回は単騎。");
+  else if (r.noNara) out.push("並びが未定のため、今回の位置の成績は省略。");
   // 得意な位置（今回と別）
   const best = pos.filter(o => o.n >= 8 && o.item !== now).sort((a, b) => r3(b) - r3(a))[0];
   if (best && base != null && r3(best) - base >= .1) out.push(`${best.item.replace("ラインの", "")}だと3着内${pct(r3(best), 0)}（${best.n}走）と一番良い。`);
@@ -1013,6 +1020,8 @@ async function getResults(d) {
 }
 async function loadDate(d) {
   try { Y = await getJSON(`site/yoshu/${d}.json`); } catch (e) { Y = null; }
+  /* 記者の並び予想がまだ出ていないレース（全員単騎・戦法なし）は、並びを「未定」として扱う */
+  for (const r of Y?.races || []) if (r.lines.every(l => l.cars.length === 1) && r.riders.every(x => !x.tactic)) { r.noNara = true; for (const x of r.riders) { x.lsize = null; x.pos = null; } }
   RES = Y ? await getResults(Y.date) : {};
   if (Y && ODDS.date !== Y.date) { try { await loadOdds(Y.date); } catch (e) {} }
 }

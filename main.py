@@ -320,10 +320,10 @@ def main():
     elif a.cmd == "riderprofile":                # 選手の中長期評価（攻めの姿勢・番手の仕事・内容◎着順×・振り返りメモ）→ site/rider_profile.json
         from keirin_ev.riderprofile import build as rp_build
         rp_build(int(a.args[0]) if a.args else 365)
-    elif a.cmd == "yoshu":                       # 予習（オッズなしの予想）を作る。引数：日付（空なら明日）・nk を取り直すなら refresh
+    elif a.cmd == "yoshu":                       # 予習（オッズなしの予想）を作る。引数：日付（空なら明日）・nk を取り直すなら refresh・並びの無いレースだけ取り直すなら fill
         from keirin_ev import yoshu
         d = a.args[0] if a.args else (pd.Timestamp.now(tz="Asia/Tokyo") + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
-        yoshu.build(d, refresh_nk="refresh" in a.args[1:])
+        yoshu.build(d, refresh_nk="refresh" in a.args[1:], fill="fill" in a.args[1:])
     elif a.cmd == "yoshu-train":                 # 予習のモデルを学習し直す（作戦×型の回収率も更新）
         from keirin_ev import yoshu
         yoshu.train()
