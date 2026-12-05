@@ -286,6 +286,21 @@ table.gt td.g2{background:var(--ye)}
 .lvt{margin-left:4px;margin-top:2px;border-radius:4px;padding:0 6px;font-size:11px;font-weight:900}
 .lvt.lv2{background:var(--red);color:#fff}.lvt.lv1{background:#fff;color:var(--sub);box-shadow:inset 0 0 0 1px var(--line)}.lvt.lv0{background:#dfe4ec;color:#52607a}
 .sm{font-size:11px;color:var(--mute);margin-top:3px}
+.aiw{font-size:14.5px;line-height:1.75;font-weight:500;margin-bottom:10px}
+.ait{background:linear-gradient(120deg,var(--navy),var(--navy2));color:#fff;border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.ait .fl{color:#ff8a8f}
+.aitr{display:flex;align-items:center;gap:4px;padding:4px 0}
+.aitr i{font-style:normal;color:#aab8d4;font-size:10px}
+.aitr .no{font-family:var(--num);font-weight:800;color:#aab8d4;width:18px}
+.aitr b{margin-left:auto;font-family:var(--num);font-size:20px;color:#ffd166}
+.air{display:grid;grid-template-columns:26px 32px 1fr 52px 58px;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.air:last-child{border-bottom:0}
+.air .mk{font-size:22px;font-weight:900;color:var(--navy);text-align:center}
+.air.top .mk{color:var(--red)}
+.air .an{min-width:0;line-height:1.3}.air .an b{display:block;font-size:15px}.air .an small{font-size:11px;color:var(--mute)}
+.air .ap{text-align:right;line-height:1.1}.air .ap small{font-size:10px;color:var(--mute)}.air .ap small:first-child{display:block}
+.air .ap b{font-family:var(--num);font-size:22px}
+.air.top .ap b{color:var(--red)}
 </style>
 </head>
 <body>
@@ -671,11 +686,32 @@ function mitateHTML(r) {
     </div></div>`;
 }
 
+/* ---- AI予想（印・本線・展開） ---- */
+function aiHTML(r) {
+  const R = r.riders, sc = x => x.p[0] + .5 * x.p[1] + .25 * x.p[2];
+  const by = [...R].sort((a, b) => sc(b) - sc(a)), MK = ["◎", "○", "▲", "△", "△", "✕"];
+  const rows = by.map((x, i) => { const m = MK[i] || "", p3 = x.p[0] + x.p[1] + x.p[2];
+    return `<div class="air${i === 0 ? " top" : ""}"><span class="mk">${m}</span>${car(x.car, "md")}<span class="an"><b>${esc(x.name)}</b><small>${esc(x.cls || "")} ${esc(x.style || "")}${x.tip ? `・記者${esc(x.tip)}` : ""}</small></span>
+      <span class="ap"><small>1着</small><b>${(x.p[0] * 100).toFixed(0)}</b><small>%</small></span><span class="ap"><small>3着内</small><b>${(p3 * 100).toFixed(0)}</b><small>%</small></span></div>`; }).join("");
+  const top = (r.top || []).slice(0, 3);
+  const L = [...r.lines].sort((a, b) => b.p - a.p), st = r.start?.riders?.[0];
+  const nm = c => esc(R.find(x => x.car === c)?.name || "");
+  const tenkai = [
+    st ? `スタートは${st[0]}番${nm(st[0])}が前受けの見込み（${pct(st[1], 0)}）。` : "",
+    L[0] ? `${L[0].cars.join("-")}${L[0].cars.length > 1 ? "ライン" : "（単騎）"}が1着の見込み${pct(L[0].p, 0)}で優勢${L[1] ? `、対抗は${L[1].cars.join("-")}${L[1].cars.length > 1 ? "ライン" : "（単騎）"}（${pct(L[1].p, 0)}）` : ""}。` : "",
+    `本命は${by[0].car}番${esc(by[0].name)}、相手は${by[1].car}番${esc(by[1].name)}と${by[2].car}番${esc(by[2].name)}。`].join("");
+  return `<div class="card ai"><div class="h2">AI予想 <small>オッズを使わないAIの予想</small></div>
+    <div class="aiw">${tenkai}</div>
+    ${top.length ? `<div class="ait"><span class="fl">AIの本線（3連単・確率の高い順）</span>${top.map((t, i) => `<div class="aitr"><span class="no">${i + 1}</span>${t.c.split("-").map(c => car(c, "md")).join('<i>▶</i>')}<b>${pct(t.p, 1)}</b></div>`).join("")}</div>` : ""}
+    <div class="ail">${rows}</div>
+    <div class="note">印はAIの着順の見込み（1着を重く、2着・3着を軽く足した点）の順。◎本命 ○対抗 ▲単穴 △連下 ✕押さえ。</div></div>`;
+}
+
 function renderRace() {
   if (!S.venue || !venuesOf().includes(S.venue)) return renderAll();
   const r = raceOf(S.venue, S.rno);
   if (!r) return `<div class="empty">レースが見つかりません</div>`;
-  return trendHTML(r) + naraHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
+  return trendHTML(r) + aiHTML(r) + naraHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
 }
 
 /* ---- 攻略 ---- */
