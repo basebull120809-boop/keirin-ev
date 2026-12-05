@@ -47,5 +47,10 @@ jobs:
         run: |
           git config user.name "keirin-bot"; git config user.email "bot@users.noreply.github.com"
           git add data/daily reports models site
-          git commit -m "collect $(date +%F)" || exit 0
+          git commit -m "collect $(date +%F)" || true
+          # 作成済みの予習（今日・明日）に独自データを付け直す（昨日の結果を反映。予想そのものは変えない）。
+          # 予習は別の仕組みが更新するので、最新を取り込んでから付ける
+          git pull -q --rebase -X theirs || true
+          python main.py yoshu-attach "$(date +%F)" "$(date -d tomorrow +%F)" || echo "yoshu-attach failed"
+          git add site/yoshu; git commit -m "yoshu-attach $(date +%F_%H%M)" || true
           for i in 1 2 3; do git pull --rebase -X theirs && git push && break; sleep 5; done

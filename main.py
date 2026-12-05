@@ -326,7 +326,8 @@ def main():
     elif a.cmd == "yoshu-attach":                # 作成済みの予習に独自データを付け直す（通信なし）。引数：日付（複数可）
         from keirin_ev import yoshu
         for d in a.args:
-            yoshu.reattach(d)
+            if (yoshu.OUT_DIR / f"{d}.json").exists():
+                yoshu.reattach(d)
     elif a.cmd == "yoshu":                       # 予習（オッズなしの予想）を作る。引数：日付（空なら明日）・nk を取り直すなら refresh・並びの無いレースだけ取り直すなら fill
         from keirin_ev import yoshu
         d = a.args[0] if a.args else (pd.Timestamp.now(tz="Asia/Tokyo") + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
