@@ -320,6 +320,13 @@ def main():
     elif a.cmd == "riderprofile":                # 選手の中長期評価（攻めの姿勢・番手の仕事・内容◎着順×・振り返りメモ）→ site/rider_profile.json
         from keirin_ev.riderprofile import build as rp_build
         rp_build(int(a.args[0]) if a.args else 365)
+    elif a.cmd == "combo":                       # 独自データ（連携実績・番手の仕事）の集計の確認 → site/combo.json（期間・基準値・続きやすさ）
+        from keirin_ev.combo import build as cb_build
+        cb_build()
+    elif a.cmd == "yoshu-attach":                # 作成済みの予習に独自データを付け直す（通信なし）。引数：日付（複数可）
+        from keirin_ev import yoshu
+        for d in a.args:
+            yoshu.reattach(d)
     elif a.cmd == "yoshu":                       # 予習（オッズなしの予想）を作る。引数：日付（空なら明日）・nk を取り直すなら refresh・並びの無いレースだけ取り直すなら fill
         from keirin_ev import yoshu
         d = a.args[0] if a.args else (pd.Timestamp.now(tz="Asia/Tokyo") + pd.Timedelta(days=1)).strftime("%Y-%m-%d")

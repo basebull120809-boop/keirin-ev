@@ -325,6 +325,16 @@ table.ot td b{color:var(--ink);font-size:18px}
 .hbs{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .hb{border-radius:4px;padding:0 6px;font-size:11px;font-weight:900;white-space:nowrap}
 .hb.g{background:#e3f5ea;color:var(--good)}.hb.b{background:var(--red2);color:var(--red)}.hb.n{background:var(--navy);color:#fff}
+.own{background:#f4f7ff;border-left:3px solid var(--navy);border-radius:6px;padding:6px 10px;font-size:13px;line-height:1.7;margin-top:4px}
+.own .fl{color:var(--navy)}
+.hl{color:var(--red)}
+.hb.r{background:var(--red);color:#fff}
+.cbx{margin-top:10px;background:var(--card2);border-radius:10px;padding:10px 12px}
+.cbr{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.cbr:last-of-type{border-bottom:0}
+.cbp{display:inline-flex;align-items:center;gap:2px;flex:none}.cbp i{font-style:normal;color:var(--mute);font-size:10px}
+.cbn{font-weight:700}
+.cbt b{font-family:var(--num);font-size:16px}
 </style>
 </head>
 <body>
@@ -627,6 +637,20 @@ function ridersHTML(r) {
 }
 
 /* ---- 並び・周回の図 ---- */
+function comboHTML(r) {
+  const cb = r.combo || []; if (!cb.length) return "";
+  const b = Y.orig?.base?.pair || {}, nm = c => esc((r.riders.find(x => x.car === c)?.name || "").slice(0, 4));
+  const rows = cb.map(c => { const v = c.v;
+    let t, tag = "";
+    if (!v) t = '<span class="muted">初めての連携（過去2年）</span>';
+    else { const [n, ot, bo, f1, b1, no] = v, rr = ot / n;
+      t = `${n}回・ワンツー<b>${ot}</b>回・2人とも3着内<b>${bo}</b>回<span class="muted">（前1着${f1}・後ろ1着${b1}・共倒れ${no}）</span>`;
+      if (n >= 3 && rr >= (b.onetwo || 14) / 100 * 2) tag = '<span class="hb g">好連携</span>';
+      else if (n >= 4 && bo === 0) tag = '<span class="hb b">結果出ず</span>'; }
+    return `<div class="cbr"><span class="cbp">${car(c.f)}<i>▶</i>${car(c.b)}</span><span class="cbt"><span class="cbn">${nm(c.f)}→${nm(c.b)}</span> ${tag}<br>${t}</span></div>`; }).join("");
+  return `<div class="cbx"><div class="fl">連携実績（同じラインで前後に並んだ回数・過去2年）</div>${rows}
+    <div class="note" style="margin-top:4px">全体の平均はワンツー${b.onetwo ?? "—"}%・2人とも3着内${b.both ?? "—"}%。「好連携」はワンツー率が平均の2倍以上（3回以上）。コンビの成績は回数が少なく、次も続くとは限らないので記録として見てください。</div></div>`;
+}
 function naraHTML(r) {
   const R = new Map(r.riders.map(x => [x.car, x]));
   const st = r.start ? `<p class="nst">S（スタート）予想：${r.start.riders.map(([c, p], i) => `<span style="white-space:nowrap">${car(c)} ${pct(p, 0)}</span>`).join("　")}</p>` : "";
@@ -642,6 +666,7 @@ function naraHTML(r) {
   return `<div class="card"><div class="h2">並びとライン <small>記者の並び予想・AIの見込み</small></div>
     <div class="ntx">並び　<b>${esc(txt)}</b></div>
     <div class="nara">${boxes}</div>
+    ${comboHTML(r)}
     ${st}<div style="font-weight:800;margin-top:10px">ライン別 1着の見込み</div>${bar}
     <div class="note">記者（アオケイ）の並び予想の順に、左から並べています。車番の下は記者の展開予想の戦法。赤い枠は、AIがスタートで前を取る（前受け）と見るライン。</div></div>`;
 }
@@ -719,7 +744,7 @@ function aiHTML(r) {
   const R = r.riders, sc = x => x.p[0] + .5 * x.p[1] + .25 * x.p[2];
   const by = [...R].sort((a, b) => sc(b) - sc(a)), MK = ["◎", "○", "▲", "△", "△", "✕"];
   const rows = by.map((x, i) => { const m = MK[i] || "", p3 = x.p[0] + x.p[1] + x.p[2];
-    return `<div class="air${i === 0 ? " top" : ""}"><span class="mk">${m}</span>${car(x.car, "md")}<span class="an"><b>${esc(x.name)}</b><small>${esc(x.cls || "")} ${esc(x.style || "")}${x.tip ? `・記者${esc(x.tip)}` : ""}</small></span>
+    return `<div class="air${i === 0 ? " top" : ""}"><span class="mk">${m}</span>${car(x.car, "md")}<span class="an"><b>${esc(x.name)}</b><small>${esc(x.cls || "")} ${esc(x.style || "")}${x.tip ? `・記者${esc(x.tip)}` : ""}${x.rp?.nf ? ' <span class="hb r">巻き返し</span>' : ""}</small></span>
       <span class="ap"><small>1着</small><b>${(x.p[0] * 100).toFixed(0)}</b><small>%</small></span><span class="ap"><small>3着内</small><b>${(p3 * 100).toFixed(0)}</b><small>%</small></span></div>`; }).join("");
   const top = (r.top || []).slice(0, 3);
   const L = [...r.lines].sort((a, b) => b.p - a.p), st = r.start?.riders?.[0];
@@ -804,14 +829,27 @@ function habitOf(r, x) {
     const d = v - base, it = o.item;
     if (d >= .12) { out.push(`${lb === "この場" ? it + "は" : it + "（" + lb + "）は"}3着内${pct(v, 0)}（${o.n}走）と相性が良い。`); tag(`${it}◎`, "g"); }
     else if (d <= -.12) { out.push(`${lb === "この場" ? it + "は" : it + "（" + lb + "）は"}3着内${pct(v, 0)}（${o.n}走）と苦手。`); tag(`${it}△`, "b"); } }
-  return { t: out.join(""), tags: tags.join(""), base };
+  // EV BANK 独自データ
+  const own = [];
+  const rp = x.rp || {}, ob = Y.orig?.rp_base || {};
+  if (rp.nf) { const n = rp.nf; own.push(`<b class="hl">巻き返し注目</b>：${esc(n[0])} ${esc(n[1])}は${n[3] === "B" ? "Bを取って" : "上がり上位の伸びで"}${n[2]}着。内容が良いのに着が悪く、次は人気が甘くなりやすい（過去2年の検証で、3着内がオッズの見込みより${n[3] === "B" ? "+2.8" : "+1.2"}ポイント）。`); tags.unshift('<span class="hb r">巻き返し</span>'); }
+  if (x.pos === 2 && x.bwk) { const [n, act, bs, d, o3, ot] = x.bwk;
+    own.push(`番手の仕事：番手${n}回で、前の選手の3着内は${act}%（その選手のふだん${bs}%）→ 前残し${d >= 0 ? "+" : ""}${d.toFixed(1)}ポイント。自分の3着内${o3}%・前とワンツー${ot}%。`);
+    if (d >= 3) tags.push('<span class="hb g">前残し◎</span>'); else if (d <= -3) tags.push('<span class="hb b">前が残りにくい</span>'); }
+  if (x.pos === 1 && x.lsize >= 2 && rp.sm && rp.sm[0] >= 8) { const [n, b, sS] = rp.sm;
+    own.push(`ラインの先頭で${n}回、B（バック先頭）${b}%・S（スタート）${sS}%（全体はB${ob.B ?? "—"}%・S${ob.S ?? "—"}%）。`);
+    if (b >= (ob.B || 38) + 15) tags.push('<span class="hb n">主導権を取る</span>'); }
+  for (const m of (rp.mm || []).filter(m => !/内容は良いのに/.test(m)).slice(0, 2)) own.push(esc(m) + "。");
+  return { t: out.join(""), own: own.join(""), tags: tags.join(""), base };
 }
 function habitHTML(r) {
   if (!r.nk) return "";
   const rows = [...r.riders].sort((a, b) => a.car - b.car).map(x => { const h = habitOf(r, x);
-    return `<div class="hrw"><div class="fn">${car(x.car)} <b>${esc(x.name)}</b><span class="hbs">${h.tags}</span></div><div class="fw">${h.t || "目立つ癖のデータなし。"}</div></div>`; }).join("");
-  return `<div class="card"><div class="h2">選手の癖・特徴 <small>位置・決まり手・条件の相性</small></div>${rows}
-    <div class="note">ネット競輪の条件別成績（過去3年）と出走表の決まり手・S・B（直近4か月）から、決まった言い回しで自動で作っています。「得意・苦手」は、その選手の全体の3着内率（位置別の合計）と比べて、位置は8ポイント、条件は12ポイント以上の差があるもの（8走以上）。</div></div>`;
+    return `<div class="hrw"><div class="fn">${car(x.car)} <b>${esc(x.name)}</b><span class="hbs">${h.tags}</span></div><div class="fw">${h.t || "目立つ癖のデータなし。"}</div>${h.own ? `<div class="own"><span class="fl">EV BANK 独自データ</span>${h.own}</div>` : ""}</div>`; }).join("");
+  const nf = r.riders.filter(x => x.rp?.nf);
+  const top = nf.length ? `<div class="fsum"><div><span class="fl">巻き返し注目（前走は内容◎・着順×）</span>${nf.map(x => `${car(x.car)} ${esc(x.name)}`).join("　")}</div></div>` : "";
+  return `<div class="card"><div class="h2">選手の癖・特徴 <small>位置・決まり手・条件の相性</small></div>${top}${rows}
+    <div class="note">ネット競輪の条件別成績（過去3年）と出走表の決まり手・S・B（直近4か月）から、決まった言い回しで自動で作っています。「EV BANK 独自データ」は、過去2年の確定データ（並び・着順・B/S・勝敗因）を独自に集計したもの。番手の「前残し」は、その番手の後ろについたときに前の選手の3着内がふだんよりどれだけ多いか（回数が少ないと0に寄せた値。期間を前後半に分けても同じ傾向が続く：相関${Y.orig?.check?.bw_corr ?? "—"}）。「得意・苦手」は、その選手の全体の3着内率（位置別の合計）と比べて、位置は8ポイント、条件は12ポイント以上の差があるもの（8走以上）。</div></div>`;
 }
 
 function renderRace() {

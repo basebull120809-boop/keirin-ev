@@ -531,7 +531,12 @@ def build(date, refresh_nk=False, log=print, fill=False):
 
 def write(date, races, meta):
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    doc = dict(date=date, updated_at=pd.Timestamp.now(tz="Asia/Tokyo").strftime("%Y-%m-%d %H:%M"),
+    try:
+        from . import combo
+        orig = combo.attach(races)
+    except Exception as e:
+        print(f"独自データを付けられず: {e}"); orig = None
+    doc = dict(orig=orig, date=date, updated_at=pd.Timestamp.now(tz="Asia/Tokyo").strftime("%Y-%m-%d %H:%M"),
                model=dict(trained_at=meta.get("trained_at"), period=meta.get("period"), check_period=meta.get("check_period"),
                           check_races=meta.get("check_races"), thresholds=meta.get("thresholds")),
                table=meta["table"], strat_names={s: [n, d] for s, n, d in STRATS},
@@ -542,6 +547,16 @@ def write(date, races, meta):
         if old.stem not in idx:
             old.unlink()
     (OUT_DIR / "index.json").write_text(json.dumps(dict(dates=idx), ensure_ascii=False), encoding="utf-8")
+
+
+def reattach(date, log=print):
+    """作成済みの予習に、独自データ（連携実績・番手の仕事・選手評価）を付け直す。予想そのものは変えない"""
+    f = OUT_DIR / f"{date}.json"
+    doc = json.loads(f.read_text(encoding="utf-8"))
+    from . import combo
+    doc["orig"] = combo.attach(doc["races"])
+    f.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    log(f"{date}: 独自データを付け直し（{len(doc['races'])}レース）")
 
 
 def build_past(date, log=print):
