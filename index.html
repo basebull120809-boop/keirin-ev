@@ -251,6 +251,20 @@ table.gt td.g2{background:var(--ye)}
 .sheet>div{background:var(--bg);border-radius:16px 16px 0 0;padding:16px;width:100%;max-width:760px;max-height:85vh;overflow:auto}
 .sheet button,.sheet a{display:block;width:100%;text-align:left;background:#fff;border:0;border-radius:10px;padding:12px 14px;margin-bottom:8px;font-weight:700;color:var(--ink);text-decoration:none;box-shadow:var(--sh)}
 .foot{font-size:11px;color:var(--mute);text-align:center;padding:16px 10px}
+/* 調子 */
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.fr:last-of-type{border-bottom:0}
+.fn{grid-column:1/-1;display:flex;align-items:center;gap:6px;font-size:15px}
+.fb{background:var(--card2);border-radius:8px;padding:6px 8px;min-width:0}
+.fl{display:block;font-size:10px;font-weight:900;color:var(--red);letter-spacing:.1em}
+.chips{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
+.rk{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:50%;background:var(--card2);color:var(--sub);font-family:var(--num);font-weight:800;font-size:14px;box-shadow:inset 0 0 0 1px var(--line)}
+.rk.w{background:var(--red);color:#fff;box-shadow:none}
+.rk.p{background:var(--navy);color:#fff;box-shadow:none}
+.rk.x{font-size:10px;font-family:inherit;color:var(--bad)}
+.lvt{margin-left:4px;border-radius:4px;padding:0 6px;font-size:11px;font-weight:900}
+.lvt.lv2{background:var(--red);color:#fff}.lvt.lv1{background:#fff;color:var(--sub);box-shadow:inset 0 0 0 1px var(--line)}.lvt.lv0{background:#dfe4ec;color:#52607a}
+.sm{font-size:11px;color:var(--mute);margin-top:3px}
 </style>
 </head>
 <body>
@@ -636,7 +650,7 @@ function renderRace() {
   if (!S.venue || !venuesOf().includes(S.venue)) return renderAll();
   const r = raceOf(S.venue, S.rno);
   if (!r) return `<div class="empty">レースが見つかりません</div>`;
-  return trendHTML(r) + buyHTML(r) + checkHTML(r) + ridersHTML(r) + naraHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r);
+  return trendHTML(r) + buyHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + naraHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r);
 }
 
 /* ---- 攻略 ---- */
@@ -688,6 +702,36 @@ function renderMoney() {
     <div class="rec4"><div class="rc"><div class="n">回収率</div><div class="roi" style="color:${pay >= st ? "var(--good)" : "var(--bad)"}">${Math.round(pay / st * 100)}%</div><div class="s">${yen(st)} → ${yen(pay)}</div></div>
     <div class="rc"><div class="n">的中</div><div class="roi">${hit}/${cnt}R</div><div class="s">的中率 ${pct(hit / cnt, 1)}・${ds.length}日</div></div></div>
     <div class="card" style="margin-top:14px"><div class="h2">日別</div>${ds.map(d => `<div class="hr"><span class="r">${fmtDate(d.d)}</span><span class="p">的中 ${d.hit}/${d.cnt}R</span><span class="y" style="color:${d.pay >= d.st ? "var(--good)" : "var(--bad)"}">${Math.round(d.pay / d.st * 100)}%</span></div>`).join("")}</div>`;
+}
+
+/* ---- 調子：節間（今の開催）と近況（前の2開催） ---- */
+const rk = h => { const m = String(h.r).match(/^(\d+)着/); return m ? +m[1] : null; };
+function formOf(hs) {
+  const rs = hs.map(rk).filter(v => v != null), n = rs.length;
+  if (!n) return null;
+  const in3 = rs.filter(v => v <= 3).length, w = rs.filter(v => v === 1).length, bad = hs.length - n;
+  const rate = in3 / n;
+  const lv = rate >= .6 || w >= 2 ? 2 : rate >= .34 ? 1 : 0;
+  return { n, in3, w, bad, rate, lv };
+}
+const LV = [["不調", "lv0"], ["普通", "lv1"], ["好調", "lv2"]];
+const rchip = h => { const v = rk(h); return `<span class="rk ${v == null ? "x" : v === 1 ? "w" : v <= 3 ? "p" : ""}" title="${esc(h.d)} ${esc(h.ev)}">${v == null ? esc(String(h.r).slice(0, 2)) : v}</span>`; };
+function formHTML(r) {
+  const rows = r.riders.map(x => {
+    const H = x.hist || [], now = H.filter(h => h.w === "今"), past = H.filter(h => h.w !== "今");
+    const fp = formOf(past), rn = now.map(rk).filter(v => v != null);
+    const ln = !rn.length ? null : rn.includes(1) || rn.reduce((a, c) => a + c, 0) / rn.length <= 2.5 ? 2 : rn.every(v => v >= 5) ? 0 : 1;
+    const ag = now.map(h => h.ag).filter(v => v != null);
+    const nowT = now.length
+      ? `<div class="chips">${now.map(rchip).join("")}${ln != null ? `<span class="lvt ${LV[ln][1]}">${LV[ln][0]}</span>` : ""}</div><div class="sm">${now.length}走${ag.length ? `・上がり最速 ${Math.min(...ag).toFixed(1)}` : ""}</div>`
+      : `<div class="sm" style="margin-top:4px">今回が初日</div>`;
+    const pastT = fp
+      ? `<div class="chips">${past.map(rchip).join("")}<span class="lvt ${LV[fp.lv][1]}">${LV[fp.lv][0]}</span></div><div class="sm">3着内 ${fp.in3}/${fp.n}・1着 ${fp.w}回${fp.bad ? `・失格など ${fp.bad}` : ""}</div>`
+      : `<div class="sm" style="margin-top:4px">データなし</div>`;
+    return `<div class="fr"><div class="fn">${car(x.car)} <b>${esc(x.name)}</b></div><div class="fb"><span class="fl">節間</span>${nowT}</div><div class="fb"><span class="fl">近況</span>${pastT}</div></div>`; }).join("");
+  return `<div class="card"><div class="h2">調子（節間・近況） <small>着順は古い順→新しい順</small></div>
+    ${rows}
+    <div class="note">節間＝今の開催の着順、近況＝その前の2開催の着順。<span class="rk w">1</span>＝1着、<span class="rk p">3</span>＝2・3着。節間は1着ありか平均2.5着以内で好調、すべて5着以下で不調。近況は3着内が6割以上か1着2回以上で好調、3割未満で不調。過去の分析では近況の好不調は次のレースにはあまり続かないので、参考程度に見てください。</div></div>`;
 }
 
 /* ---- 描画 ---- */
