@@ -45,8 +45,6 @@ jobs:
         run: python main.py riderprofile || echo "riderprofile failed"
       - name: 展開シナリオのモデルを学習し直す（月曜だけ）
         run: if [ "$(date +%u)" = "1" ]; then python main.py tenkai-train || echo "tenkai-train failed"; fi
-      - name: 市場の盲点マップ（確定オッズ×結果）
-        run: python main.py blindspot || echo "blindspot failed"
       - name: 独自データの集計の確認（連携実績・番手の仕事）
         run: python main.py combo || echo "combo failed"
       - name: 保存

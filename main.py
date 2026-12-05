@@ -323,9 +323,6 @@ def main():
     elif a.cmd == "tenkai-train":                # 展開シナリオ（主導権ライン・決着）のモデルを学習 → models/tenkai_*.txt
         from keirin_ev import tenkai
         tenkai.train()
-    elif a.cmd == "blindspot":                   # 市場の盲点マップ（確定3連単オッズ×結果）→ site/blindspot.json
-        from keirin_ev.blindspot import build as bs_build
-        bs_build()
     elif a.cmd == "combo":                       # 独自データ（連携実績・番手の仕事）の集計の確認 → site/combo.json（期間・基準値・続きやすさ）
         from keirin_ev.combo import build as cb_build
         cb_build()
