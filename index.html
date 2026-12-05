@@ -257,12 +257,19 @@ table.gt td.g2{background:var(--ye)}
 .fn{grid-column:1/-1;display:flex;align-items:center;gap:6px;font-size:15px}
 .fb{background:var(--card2);border-radius:8px;padding:6px 8px;min-width:0}
 .fl{display:block;font-size:10px;font-weight:900;color:var(--red);letter-spacing:.1em}
-.chips{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
+.rc2{display:inline-flex;flex-direction:column;align-items:center;gap:1px}
+.rc2 i{font-style:normal;font-family:var(--num);font-size:11px;font-weight:700;color:var(--mute);line-height:1}
+.rc2 i.f{color:var(--red)}
+.agv{margin-left:auto;font-size:11px;color:var(--sub);background:var(--card2);border-radius:4px;padding:1px 8px}
+.agv b{font-family:var(--num);font-size:16px;color:var(--ink)}
+.agv.top{background:var(--red2);color:var(--red)}
+.agv.top b{color:var(--red)}
+.chips{display:flex;gap:4px;align-items:flex-start;flex-wrap:wrap}
 .rk{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:50%;background:var(--card2);color:var(--sub);font-family:var(--num);font-weight:800;font-size:14px;box-shadow:inset 0 0 0 1px var(--line)}
 .rk.w{background:var(--red);color:#fff;box-shadow:none}
 .rk.p{background:var(--navy);color:#fff;box-shadow:none}
 .rk.x{font-size:10px;font-family:inherit;color:var(--bad)}
-.lvt{margin-left:4px;border-radius:4px;padding:0 6px;font-size:11px;font-weight:900}
+.lvt{margin-left:4px;margin-top:2px;border-radius:4px;padding:0 6px;font-size:11px;font-weight:900}
 .lvt.lv2{background:var(--red);color:#fff}.lvt.lv1{background:#fff;color:var(--sub);box-shadow:inset 0 0 0 1px var(--line)}.lvt.lv0{background:#dfe4ec;color:#52607a}
 .sm{font-size:11px;color:var(--mute);margin-top:3px}
 </style>
@@ -715,23 +722,27 @@ function formOf(hs) {
   return { n, in3, w, bad, rate, lv };
 }
 const LV = [["不調", "lv0"], ["普通", "lv1"], ["好調", "lv2"]];
-const rchip = h => { const v = rk(h); return `<span class="rk ${v == null ? "x" : v === 1 ? "w" : v <= 3 ? "p" : ""}" title="${esc(h.d)} ${esc(h.ev)}">${v == null ? esc(String(h.r).slice(0, 2)) : v}</span>`; };
+const rchip = h => { const v = rk(h); return `<span class="rc2"><span class="rk ${v == null ? "x" : v === 1 ? "w" : v <= 3 ? "p" : ""}" title="${esc(h.d)} ${esc(h.ev)}">${v == null ? esc(String(h.r).slice(0, 2)) : v}</span><i${okAg(h.ag) && h.ag < 11 ? ' class="f"' : ""}>${okAg(h.ag) ? (+h.ag).toFixed(1) : "—"}</i></span>`; };
+const okAg = v => v != null && v > 8 && v < 14.5;
+const agAvg = x => { const a = (x.hist || []).map(h => h.ag).filter(okAg); return a.length ? a.reduce((p, c) => p + c, 0) / a.length : null; };
 function formHTML(r) {
+  const avs = r.riders.map(agAvg).filter(v => v != null).sort((a, b) => a - b);
   const rows = r.riders.map(x => {
+    const av = agAvg(x), ar = av == null ? null : avs.indexOf(av) + 1;
     const H = x.hist || [], now = H.filter(h => h.w === "今"), past = H.filter(h => h.w !== "今");
     const fp = formOf(past), rn = now.map(rk).filter(v => v != null);
     const ln = !rn.length ? null : rn.includes(1) || rn.reduce((a, c) => a + c, 0) / rn.length <= 2.5 ? 2 : rn.every(v => v >= 5) ? 0 : 1;
-    const ag = now.map(h => h.ag).filter(v => v != null);
+    const ag = now.map(h => h.ag).filter(okAg);
     const nowT = now.length
-      ? `<div class="chips">${now.map(rchip).join("")}${ln != null ? `<span class="lvt ${LV[ln][1]}">${LV[ln][0]}</span>` : ""}</div><div class="sm">${now.length}走${ag.length ? `・上がり最速 ${Math.min(...ag).toFixed(1)}` : ""}</div>`
+      ? `<div class="chips">${now.map(rchip).join("")}${ln != null ? `<span class="lvt ${LV[ln][1]}">${LV[ln][0]}</span>` : ""}</div><div class="sm">${now.length}走${ag.length ? `・最速 ${Math.min(...ag).toFixed(1)}` : ""}</div>`
       : `<div class="sm" style="margin-top:4px">今回が初日</div>`;
     const pastT = fp
       ? `<div class="chips">${past.map(rchip).join("")}<span class="lvt ${LV[fp.lv][1]}">${LV[fp.lv][0]}</span></div><div class="sm">3着内 ${fp.in3}/${fp.n}・1着 ${fp.w}回${fp.bad ? `・失格など ${fp.bad}` : ""}</div>`
       : `<div class="sm" style="margin-top:4px">データなし</div>`;
-    return `<div class="fr"><div class="fn">${car(x.car)} <b>${esc(x.name)}</b></div><div class="fb"><span class="fl">節間</span>${nowT}</div><div class="fb"><span class="fl">近況</span>${pastT}</div></div>`; }).join("");
-  return `<div class="card"><div class="h2">調子（節間・近況） <small>着順は古い順→新しい順</small></div>
+    return `<div class="fr"><div class="fn">${car(x.car)} <b>${esc(x.name)}</b>${av != null ? `<span class="agv${ar <= 2 ? " top" : ""}">上がり平均 <b>${av.toFixed(1)}</b>秒・${ar}位</span>` : ""}</div><div class="fb"><span class="fl">節間</span>${nowT}</div><div class="fb"><span class="fl">近況</span>${pastT}</div></div>`; }).join("");
+  return `<div class="card"><div class="h2">調子（節間・近況・上がり） <small>古い順→新しい順</small></div>
     ${rows}
-    <div class="note">節間＝今の開催の着順、近況＝その前の2開催の着順。<span class="rk w">1</span>＝1着、<span class="rk p">3</span>＝2・3着。節間は1着ありか平均2.5着以内で好調、すべて5着以下で不調。近況は3着内が6割以上か1着2回以上で好調、3割未満で不調。過去の分析では近況の好不調は次のレースにはあまり続かないので、参考程度に見てください。</div></div>`;
+    <div class="note">節間＝今の開催の着順、近況＝その前の2開催の着順。<span class="rk w">1</span>＝1着、<span class="rk p">3</span>＝2・3着。丸の下の数字は上がりタイム（最後の半周のタイム・秒。小さいほど速い。11.0秒未満は赤字。落車などで極端に遅いものは「—」）。上がり平均と順位は、直近6走の平均をこのレースの選手で比べたもの（上位2人に色）。節間は1着ありか平均2.5着以内で好調、すべて5着以下で不調。近況は3着内が6割以上か1着2回以上で好調、3割未満で不調。過去の分析では近況の好不調は次のレースにはあまり続かないので、参考程度に見てください。</div></div>`;
 }
 
 /* ---- 描画 ---- */
