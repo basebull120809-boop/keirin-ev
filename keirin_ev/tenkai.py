@@ -1,159 +1,215 @@
-"""展開予想：どのラインがレースを動かす（主導権を取る）か
+"""EV BANK 独自データ：展開シナリオ（どのラインが主導権を取り、どう決まるか）
 
-段1  ライン単位の条件付きロジット。各ラインの先頭（単騎は本人）の
-     B回数・S回数・逃げ／捲り回数・逃げの割合・競走得点（レース内で標準化）・記者の展開予想（先行／押え先／カマシ…）・
-     記者の印・ライン人数・単騎 から「そのラインが主導権を取る確率」を出す。
-     正解は今は B（最終バックを先頭で通過）を取った選手のライン。勝敗因から H（先行）が取れたら H に切り替える（target）。
-使い方
-     ・当日の判定で、主導権確率が LEAD_MIN 以上のラインがあれば「先頭→番手」の2車単1点を紙上で記録（kind="tenkai"）
-       過去データでは、主導権を取りそうなラインの「先頭→番手」は「番手→先頭」より明らかに安く放置されていた
-       （2026/04〜11 確定オッズ：回収率 85% 対 71%）。100%には届いていないので、紙上で実績を見るための枠
-     ・一言解説に「主導権予想」を出す
+過去の確定データ（出走表・記者の並びと展開予想の戦法・着順・B・決まり手）から、2つのモデルを学習する。
+
+  ① 主導権モデル：最終バックを先頭で通過する（B を取る）のはどのラインか（ラインごとの確率。レース内で合計1）
+  ② 決着モデル ：主導権ラインが決まったとき、勝ち方は次のどれか
+        nige  … 主導権を取った選手がそのまま1着（逃げ切り）
+        bante … 主導権ラインの後ろ（番手・3番手）が1着（番手まくり・差し）
+        makuri… 別のラインが まくり で1着
+        sashi … 別のラインが 差し・追い込み で1着
+
+学習は期間の前2/3、確認は後ろ1/3（記者の戦法だけを使う単純な見方と比べる）。予習（yoshu）を作るときに
+各レースへ tenkai を付ける：[{line, p, out:{nige,bante,makuri,sashi}, who:{nige,bante,makuri,sashi}}]
 """
+import glob
 import json
-from pathlib import Path
+import os
+
 import numpy as np
 import pandas as pd
-from scipy.optimize import minimize
 
-LF = ["z_back_cnt", "z_s_cnt", "z_nige", "z_makuri", "z_score", "nige_share", "top_back",
-      "t_先行", "t_押え先", "t_カマシ", "t_自在", "t_まくり", "t_追", "tip_v", "lsize", "is_single"]
-TIP = {"◎": 3, "○": 2, "▲": 1.5, "△": 1, "×": 0.5, "注": 0.5}
-LEAD_MIN = 0.5          # 2車単を記録する主導権確率の下限
-STAKE = 1000
-PATH = "models/tenkai.json"
-PATH_H = "models/tenkai_h.json"   # 目標＝H（誘導を切って先行し、最終ホームを先頭で通過した選手のライン）
+ROOT = os.path.join(os.path.dirname(__file__), "..")
+DAILY = os.path.join(ROOT, "data", "daily")
+MODEL_DIR = os.path.join(ROOT, "models")
+META = os.path.join(MODEL_DIR, "tenkai_meta.json")
+OUTS = ["nige", "bante", "makuri", "sashi"]
+TAC = {"先行": 5, "カマシ": 5, "押え先": 4, "まくり": 3, "自在": 2, "追上": 1, "イン待": 0, "競り": 0, "追込": 0}
+STY = {"逃": 3, "両": 2, "追": 1}
+GR = {"GP": 6, "G1": 5, "G2": 4, "G3": 3, "F1": 2, "F2": 1, "S1": 2, "S2": 2, "A1": 1, "A2": 1, "A3": 1, "L1": 1}
+_M = None
 
 
-def lines(ent):
-    """出走表（1レース以上）→ ライン単位の表（先頭の選手・番手の選手・特徴量）"""
+def _num(s):
+    return pd.to_numeric(s, errors="coerce")
+
+
+def line_table(ent, races=None):
+    """出走表（1レース分でも複数でも）→ ラインごとの特徴（1行＝1ライン）"""
     e = ent.copy()
-    e["race_id"] = e["race_id"].astype(str)
-    e["single"] = e["line_size"].fillna(1) <= 1
-    e["lkey"] = np.where(e["single"], "s" + e["car"].astype(str), "l" + e["line_id"].astype(str))
-    h = e[(e["line_pos"] == 1) | e["single"]].copy()
-    sec = e[(e["line_pos"] == 2) & ~e["single"]][["race_id", "lkey", "car"]].rename(columns={"car": "second_car"})
-    h = h.merge(sec, on=["race_id", "lkey"], how="left")
-    g = h.groupby("race_id")
-    for c in ["back_cnt", "s_cnt", "nige", "makuri", "sashi", "mark", "score"]:
-        h[c] = pd.to_numeric(h.get(c), errors="coerce").fillna(0) if c in h else 0.0
-    for c in ["back_cnt", "s_cnt", "nige", "makuri", "score"]:
-        sd = g[c].transform(lambda s: s.std(ddof=0)).replace(0, 1)
-        h["z_" + c] = (h[c] - g[c].transform("mean")) / sd
-    h["top_back"] = (g["back_cnt"].rank(ascending=False, method="min") == 1).astype(float)
-    h["nige_share"] = h["nige"] / (h["nige"] + h["makuri"] + h["sashi"] + h["mark"] + 1)
-    t = h["tactic"].fillna("").astype(str) if "tactic" in h else pd.Series("", index=h.index)
-    for k in ["先行", "押え先", "カマシ", "自在", "まくり", "追"]:
-        h["t_" + k] = t.str.contains(k).astype(float)
-    h["tip_v"] = h["tip"].map(TIP).fillna(0) if "tip" in h else 0.0
-    h["lsize"] = h["line_size"].fillna(1)
-    h["is_single"] = h["single"].astype(float)
-    for c in LF:
-        h[c] = h[c].astype(float)
-    return h.sort_values(["race_id", "lkey"]).reset_index(drop=True), e
+    for c in ["score", "s_cnt", "back_cnt", "nige", "makuri", "sashi", "mark", "line_id", "line_pos", "line_size"]:
+        e[c] = _num(e.get(c))
+    e["tac"] = e.get("tactic").map(TAC) if "tactic" in e else np.nan
+    e["sty"] = e.get("style").map(STY)
+    e["line_id"] = e.line_id.fillna(-1)
+    hd = e[e.line_pos == 1].copy()
+    nd = e[e.line_pos == 2][["race_id", "line_id", "score", "sashi", "mark", "car"]].rename(
+        columns={"score": "b_score", "sashi": "b_sashi", "mark": "b_mark", "car": "b_car"})
+    L = hd.merge(nd, on=["race_id", "line_id"], how="left")
+    tot = e.groupby(["race_id", "line_id"]).agg(l_score=("score", "sum"), l_n=("car", "size"), cars=("car", lambda s: list(map(int, s))),
+                                                 l_pos=("line_pos", lambda s: list(map(int, s))))
+    L = L.join(tot, on=["race_id", "line_id"])
+    L["cars"] = [list(np.array(c)[np.argsort(p)]) for c, p in zip(L.cars, L.l_pos)]
+    g = L.groupby("race_id")
+    L["n_lines"] = g.car.transform("size")
+    L["order"] = g.line_id.rank(method="first")
+    for c in ["score", "back_cnt", "s_cnt", "nige", "makuri", "tac"]:
+        L[f"{c}_rk"] = g[c].rank(ascending=False, method="min")
+        L[f"{c}_mx_o"] = g[c].transform(lambda s: s.sum() - s.max() if len(s) else 0)  # 置き換えは下で
+    # 他ラインの最大値（自分を除く）
+    for c in ["score", "back_cnt", "nige", "makuri", "tac", "l_score"]:
+        mx = g[c].transform("max"); m2 = g[c].transform(lambda s: s.nlargest(2).iloc[-1] if len(s) > 1 else np.nan)
+        L[f"{c}_oth"] = np.where(L[c] >= mx, m2, mx)
+        L[f"{c}_d"] = L[c] - L[f"{c}_oth"]
+    L["n_sen"] = g.tac.transform(lambda s: (s >= 4).sum())
+    if races is not None:
+        L = L.join(races.set_index("race_id")[["n_riders", "bank_len", "grade"]], on="race_id")
+    L["gr"] = L.get("grade").map(GR) if "grade" in L else np.nan
+    L = L.drop(columns=[c for c in L.columns if c.endswith("_mx_o")])
+    return L
 
 
-def _fit(H, y, l2=0.01):
-    X = H[LF].values
-    _, gi = np.unique(H["race_id"], return_inverse=True)
-    G = gi.max() + 1
-
-    def nll(b):
-        u = X @ b
-        m = np.full(G, -1e9); np.maximum.at(m, gi, u)
-        s = np.zeros(G); np.add.at(s, gi, np.exp(u - m[gi]))
-        return -(u - m[gi] - np.log(s[gi]))[y].sum() / G + l2 * (b ** 2).sum()
-    return minimize(nll, np.zeros(len(LF)), method="L-BFGS-B").x
+FEATS = ["line_size", "order", "n_lines", "n_sen", "score", "s_cnt", "back_cnt", "nige", "makuri", "sashi", "mark", "tac", "sty",
+         "b_score", "b_sashi", "b_mark", "l_score", "score_rk", "back_cnt_rk", "s_cnt_rk", "nige_rk", "makuri_rk", "tac_rk",
+         "score_oth", "score_d", "back_cnt_oth", "back_cnt_d", "nige_oth", "nige_d", "makuri_oth", "makuri_d", "tac_oth", "tac_d",
+         "l_score_oth", "l_score_d", "n_riders", "bank_len", "gr"]
 
 
-def predict(H, beta):
-    u = H[LF].values @ np.asarray(beta)
-    rid = H["race_id"].values
-    u = u - pd.Series(u).groupby(rid).transform("max").values
-    z = np.exp(u)
-    return z / pd.Series(z).groupby(rid).transform("sum").values
-
-
-def _labels(target):
-    """(race_id, car) → その選手が主導権を取ったか"""
-    from . import store
-    F = []
-    for d in store.collected_dates():
-        f = store.read(d, "finish")
-        if f.empty:
+def _read(pattern, cols):
+    out = []
+    for f in sorted(glob.glob(os.path.join(DAILY, "*", "*", "*", pattern))):
+        if os.path.getsize(f) < 40:
             continue
-        if target == "H":
-            if "reason" not in f or not f["reason"].notna().any() or (f["reason"] == "-").all():
-                continue
-            from .hrider import mark_h
-            f = mark_h(f.assign(kimarite=f.get("kimarite")))
-            f["y"] = f["H"]
-        else:
-            f["y"] = f["sb"].fillna("").astype(str).str.contains("B")
-        F.append(f[["race_id", "car", "y"]])
-    return pd.concat(F, ignore_index=True) if F else pd.DataFrame(columns=["race_id", "car", "y"])
+        try:
+            out.append(pd.read_csv(f, usecols=lambda c: c in cols, dtype={"race_id": str}))
+        except Exception:
+            pass
+    return pd.concat(out, ignore_index=True)
 
 
-def train(target="B", path=PATH, log=print):
-    from . import store
-    lab = _labels(target)
-    days = sorted({str(r)[2:10] for r in lab["race_id"]})
-    E = [store.read(d, "entries") for d in store.collected_dates()]
-    ent = pd.concat([x for x in E if not x.empty], ignore_index=True)
-    ent = ent[ent["race_id"].astype(str).isin(set(lab["race_id"].astype(str)))]
-    H, e = lines(ent)
-    e = e.merge(lab.assign(race_id=lab["race_id"].astype(str)), on=["race_id", "car"], how="left")
-    ly = e.groupby(["race_id", "lkey"])["y"].any().rename("y").reset_index()
-    H = H.merge(ly, on=["race_id", "lkey"], how="left")
-    H["y"] = H["y"].fillna(False).astype(bool)
-    ok = H.groupby("race_id")["y"].sum() == 1
-    H = H[H["race_id"].isin(ok[ok].index)].reset_index(drop=True)
-    # 学習に使っていない期間（最後の2割のレース）での的中率も記録
-    rids = sorted(H["race_id"].unique(), key=lambda r: r[2:10])
-    cut = rids[int(len(rids) * 0.8)]
-    tr, te = H[H["race_id"].map(lambda r: r[2:10]) < cut[2:10]], H[H["race_id"].map(lambda r: r[2:10]) >= cut[2:10]]
-    acc = None
-    if len(tr) and len(te):
-        b = _fit(tr, tr["y"].values)
-        te = te.assign(p=predict(te, b))
-        top = te.loc[te.groupby("race_id")["p"].idxmax()]
-        base = te.loc[te.groupby("race_id")["back_cnt"].idxmax()]
-        acc = dict(model=round(float(top["y"].mean()), 4), back_max=round(float(base["y"].mean()), 4),
-                   races=int(te["race_id"].nunique()))
-    beta = _fit(H, H["y"].values)
-    d = dict(target=target, features=LF, beta=list(map(float, beta)), n_races=int(H["race_id"].nunique()),
-             oos=acc, trained_at=f"{pd.Timestamp.now(tz='Asia/Tokyo'):%Y-%m-%d %H:%M}")
-    Path(path).parent.mkdir(parents=True, exist_ok=True)
-    Path(path).write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
-    log(f"展開予想（{target}）学習 {d['n_races']}レース  検証期間の的中率 {acc}")
-    return d
+def dataset():
+    E = _read("entries.csv.gz", ["race_id", "car", "name", "style", "score", "s_cnt", "back_cnt", "nige", "makuri", "sashi", "mark",
+                                 "line_id", "line_pos", "line_size", "tactic"]).drop_duplicates(["race_id", "car"])
+    F = _read("finish.csv.gz", ["race_id", "car", "rank", "kimarite", "sb"]).drop_duplicates(["race_id", "car"])
+    G = _read("races.csv.gz", ["race_id", "date", "n_riders", "bank_len", "grade"]).drop_duplicates("race_id")
+    F["B"] = F.sb.fillna("").str.contains("B")
+    b = F[F.B].drop_duplicates("race_id")[["race_id", "car"]].rename(columns={"car": "b_rider"})
+    w = F[F["rank"] == 1].drop_duplicates("race_id")[["race_id", "car", "kimarite"]].rename(columns={"car": "winner"})
+    ok = set(b.race_id) & set(w.race_id) & set(G.race_id)
+    E = E[E.race_id.isin(ok) & E.line_pos.notna()]
+    E = E[E.groupby("race_id").tactic.transform(lambda s: s.notna().any())]       # 記者の展開予想があるレースだけ
+    L = line_table(E, G)
+    L = L.merge(b, on="race_id").merge(w, on="race_id").merge(G[["race_id", "date"]], on="race_id")
+    L["y_b"] = [br in c for br, c in zip(L.b_rider, L.cars)]
+    L = L[L.groupby("race_id").y_b.transform("sum") == 1]
+    # 決着（主導権ラインの行だけ）
+    def out(r):
+        if r.winner == r.b_rider:
+            return 0
+        if r.winner in r.cars:
+            return 1
+        return 2 if r.kimarite == "捲" else 3
+    L["y_o"] = [out(r) if r.y_b else -1 for r in L.itertuples()]
+    return L
 
 
-def load(path=PATH):
-    d = json.loads(Path(path).read_text(encoding="utf-8"))
-    if d["features"] != LF:
-        raise ValueError("展開予想の特徴量が変わっています。python main.py tenkai で学習し直してください")
-    return d
+def train(log=print):
+    import lightgbm as lgb
+    L = dataset()
+    ds = sorted(L.date.unique()); cut = ds[2 * len(ds) // 3]
+    tr, te = L[L.date < cut], L[L.date >= cut]
+    pa = dict(objective="binary", learning_rate=.05, num_leaves=31, min_data_in_leaf=80, feature_fraction=.8, bagging_fraction=.8,
+              bagging_freq=1, lambda_l2=1.0, verbose=-1, seed=1)
+    pb = dict(objective="multiclass", num_class=4, learning_rate=.05, num_leaves=31, min_data_in_leaf=80, feature_fraction=.8,
+              bagging_fraction=.8, bagging_freq=1, lambda_l2=1.0, verbose=-1, seed=1)
+    NA, NB = 400, 300
+    ma = lgb.train(pa, lgb.Dataset(tr[FEATS], tr.y_b.astype(int)), NA)
+    tb = tr[tr.y_b]; ma_te = te.copy()
+    mb = lgb.train(pb, lgb.Dataset(tb[FEATS], tb.y_o), NB)
+    # 確認：主導権
+    ma_te["p"] = ma.predict(te[FEATS]); ma_te["p"] /= ma_te.groupby("race_id").p.transform("sum")
+    top = ma_te.loc[ma_te.groupby("race_id").p.idxmax()]
+    acc = float(top.y_b.mean())
+    ll = float(-np.log(ma_te[ma_te.y_b].p.clip(1e-6)).mean())
+    # 比べる相手：記者の戦法がいちばん前向き（先行・カマシ＞押え先＞まくり…）のライン。同点は等分
+    bt = te.copy(); bt["s"] = bt.tac.fillna(0)
+    bt["mx"] = bt.groupby("race_id").s.transform("max"); bt["q"] = (bt.s == bt.mx).astype(float)
+    bt["q"] /= bt.groupby("race_id").q.transform("sum")
+    acc_b = float(bt[bt.y_b].q.mean())
+    # 確認：決着
+    eb = te[te.y_b]; pr = mb.predict(eb[FEATS])
+    ll_o = float(-np.log(pr[np.arange(len(eb)), eb.y_o.values].clip(1e-6)).mean())
+    fr = np.bincount(tb.y_o, minlength=4) / len(tb)
+    ll_o0 = float(-np.log(fr[eb.y_o.values]).mean())
+    # 確率の当てはまり（主導権：予測を10段に分けて実際の割合）
+    ma_te["bin"] = pd.cut(ma_te.p, [0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1.0])
+    cal = ma_te.groupby("bin", observed=True).agg(p=("p", "mean"), y=("y_b", "mean"), n=("p", "size")).round(3)
+    # 全期間で学習し直して保存
+    ma = lgb.train(pa, lgb.Dataset(L[FEATS], L.y_b.astype(int)), NA)
+    lb = L[L.y_b]; mb = lgb.train(pb, lgb.Dataset(lb[FEATS], lb.y_o), NB)
+    os.makedirs(MODEL_DIR, exist_ok=True)
+    ma.save_model(os.path.join(MODEL_DIR, "tenkai_b.txt")); mb.save_model(os.path.join(MODEL_DIR, "tenkai_o.txt"))
+    meta = dict(trained=str(ds[-1]), period=f"{ds[0]}〜{ds[-1]}", check_period=f"{cut}〜{ds[-1]}", races=int(L.race_id.nunique()),
+                check=dict(races=int(te.race_id.nunique()), top_acc=round(acc, 3), base_acc=round(acc_b, 3), logloss=round(ll, 3),
+                           out_logloss=round(ll_o, 3), out_logloss_base=round(ll_o0, 3),
+                           calib=[[float(r.p), float(r.y), int(r.n)] for r in cal.itertuples()]),
+                out_rate={k: round(float(v), 3) for k, v in zip(OUTS, fr)})
+    with open(META, "w", encoding="utf-8") as fp:
+        json.dump(meta, fp, ensure_ascii=False)
+    log(f"展開シナリオ：{meta['races']}レース（{meta['period']}）確認 {meta['check_period']} {meta['check']['races']}レース")
+    log(f"  主導権ラインの的中（いちばん高いライン）{acc:.1%}（記者の戦法だけ {acc_b:.1%}）")
+    log(f"  決着の見込み 対数損失 {ll_o:.3f}（全体の割合だけ {ll_o0:.3f}。小さいほど良い）")
+    log("  主導権の確率の当てはまり：" + " ".join(f"{r.p:.2f}→{r.y:.2f}({r.n})" for r in cal.itertuples()))
+    return meta
 
 
-def race_plan(ent, exo, names=None, model=None):
-    """1レース分：主導権予想と、記録する2車単（先頭→番手）。exo は {"a-b": オッズ}"""
-    model = model or load()
-    H, _ = lines(ent)
-    if H.empty:
-        return None, []
-    H = H.assign(p=predict(H, model["beta"])).sort_values("p", ascending=False)
-    top = H.iloc[0]
-    names = names or {}
-    who = f"{int(top['car'])}{names.get(int(top['car']), '')}"
-    note = f"主導権予想：{who}のライン {top['p']:.0%}" + (
-        f"（2番手は {int(H.iloc[1]['car'])}{names.get(int(H.iloc[1]['car']), '')} {H.iloc[1]['p']:.0%}）" if len(H) > 1 else "")
-    bets = []
-    if top["p"] >= LEAD_MIN and top["second_car"] == top["second_car"]:
-        combo = f"{int(top['car'])}-{int(top['second_car'])}"
-        o = exo.get(combo)
-        if o:
-            o = float(o)
-            bets.append(dict(combo=combo, stake=STAKE, odds=o, p=round(float(top["p"]), 4), ev=0.0))   # p は主導権確率
-            note += f" → 逃げ切り目 2車単 {combo}（{o:.1f}倍）"
-    return note, bets
+def _models():
+    global _M
+    if _M is None:
+        import lightgbm as lgb
+        _M = (lgb.Booster(model_file=os.path.join(MODEL_DIR, "tenkai_b.txt")), lgb.Booster(model_file=os.path.join(MODEL_DIR, "tenkai_o.txt")),
+              json.load(open(META, encoding="utf-8")))
+    return _M
+
+
+def race(ent, race_info):
+    """1レースの出走表（並び・記者の戦法つき）→ 展開シナリオ。並びが無ければ None"""
+    if ent.line_pos.isna().all() or ("tactic" in ent and ent.tactic.isna().all()):
+        return None
+    ma, mb, _ = _models()
+    e = ent.copy(); e["race_id"] = e["race_id"].astype(str)
+    L = line_table(e, race_info)
+    for c in FEATS:
+        if c not in L:
+            L[c] = np.nan
+    p = ma.predict(L[FEATS]); p = p / p.sum()
+    po = mb.predict(L[FEATS])
+    E = e.set_index("car")
+    out = []
+    for i, r in enumerate(L.itertuples()):
+        cars = [int(c) for c in r.cars]
+        oth = L[L.line_id != r.line_id]
+        # 誰が勝つか：逃げ＝先頭、番手＝2番目、まくり＝他ラインでまくり回数の多い先頭、差し＝他ラインの番手で差し回数の多い選手
+        mk = oth.sort_values(["makuri", "score"], ascending=False)
+        sa = e[(e.car.astype(int).isin([c for cs in oth.cars for c in cs])) & (_num(e.line_pos) >= 2)].copy()
+        sa["k"] = _num(sa.sashi).fillna(0) + _num(sa.mark).fillna(0) * .5
+        sa = sa.sort_values(["k", "score"], ascending=False)
+        who = dict(nige=cars[0], bante=cars[1] if len(cars) > 1 else None,
+                   makuri=int(mk.car.iloc[0]) if len(mk) else None, sashi=int(sa.car.iloc[0]) if len(sa) else None)
+        out.append(dict(line=cars, p=round(float(p[i]), 3), out={k: round(float(v), 3) for k, v in zip(OUTS, po[i])}, who=who))
+    return sorted(out, key=lambda x: -x["p"])
+
+
+def from_json(r):
+    """予習のレース（site/yoshu の1レース）→ 展開シナリオ。予習を書き出すときに使う"""
+    rows = []
+    for x in r["riders"]:
+        rows.append(dict(race_id=str(r["race_id"]), car=x["car"], name=x.get("name"), style=x.get("style"), score=x.get("score"),
+                         s_cnt=x.get("s"), back_cnt=x.get("b"), nige=x.get("nige"), makuri=x.get("makuri"), sashi=x.get("sashi"),
+                         mark=x.get("mark"), line_id=x.get("line"), line_pos=x.get("pos"), line_size=x.get("lsize"), tactic=x.get("tactic")))
+    ent = pd.DataFrame(rows)
+    cls = pd.Series([x.get("cls") for x in r["riders"]]).dropna()
+    from .kdreams import BANK
+    info = pd.DataFrame([dict(race_id=str(r["race_id"]), n_riders=len(rows), bank_len=BANK.get(r.get("slug"), 400),
+                              grade=cls.mode().iloc[0] if len(cls) else None)])
+    return race(ent, info)

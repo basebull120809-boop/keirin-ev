@@ -532,11 +532,21 @@ def build(date, refresh_nk=False, log=print, fill=False):
 def write(date, races, meta):
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     try:
+        from . import tenkai
+        for r in races:
+            try:
+                r["tenkai"] = tenkai.from_json(r)
+            except Exception as e:
+                r["tenkai"] = None
+        tk_meta = tenkai._models()[2]
+    except Exception as e:
+        print(f"展開シナリオなし: {e}"); tk_meta = None
+    try:
         from . import combo
         orig = combo.attach(races)
     except Exception as e:
         print(f"独自データを付けられず: {e}"); orig = None
-    doc = dict(orig=orig, date=date, updated_at=pd.Timestamp.now(tz="Asia/Tokyo").strftime("%Y-%m-%d %H:%M"),
+    doc = dict(orig=orig, tenkai=tk_meta, date=date, updated_at=pd.Timestamp.now(tz="Asia/Tokyo").strftime("%Y-%m-%d %H:%M"),
                model=dict(trained_at=meta.get("trained_at"), period=meta.get("period"), check_period=meta.get("check_period"),
                           check_races=meta.get("check_races"), thresholds=meta.get("thresholds")),
                table=meta["table"], strat_names={s: [n, d] for s, n, d in STRATS},
@@ -553,7 +563,16 @@ def reattach(date, log=print):
     """作成済みの予習に、独自データ（連携実績・番手の仕事・選手評価）を付け直す。予想そのものは変えない"""
     f = OUT_DIR / f"{date}.json"
     doc = json.loads(f.read_text(encoding="utf-8"))
-    from . import combo
+    from . import combo, tenkai
+    for r in doc["races"]:
+        try:
+            r["tenkai"] = tenkai.from_json(r)
+        except Exception:
+            r["tenkai"] = None
+    try:
+        doc["tenkai"] = tenkai._models()[2]
+    except Exception:
+        doc["tenkai"] = None
     doc["orig"] = combo.attach(doc["races"])
     f.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     log(f"{date}: 独自データを付け直し（{len(doc['races'])}レース）")

@@ -341,6 +341,13 @@ table.ot td b{color:var(--ink);font-size:18px}
 .bsv{display:flex;align-items:baseline;gap:8px}.bsv b{font-family:var(--num);font-size:30px;line-height:1.1}.bsv b.pos{color:var(--red)}.bsv small{color:var(--mute);font-size:11px}
 .bsp{display:flex;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--sub)}.bsp span{background:var(--card2);border-radius:4px;padding:0 6px}
 table.bst td:first-child{min-width:120px;font-size:11px}
+.tkl{display:grid;grid-template-columns:auto 1fr 44px;gap:8px;align-items:center;padding:5px 0}
+.tkl .cs{display:inline-flex;gap:2px}.tkl .pb{height:10px}.tkl b{text-align:right;font-family:var(--num);font-size:18px}
+.tks{display:grid;grid-template-columns:20px 1fr 48px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px;line-height:1.6}
+.tks:last-of-type{border-bottom:0}
+.tks .no{font-family:var(--num);font-weight:800;color:var(--mute)}
+.tks b{font-family:var(--num);font-size:22px;text-align:right}
+.tks .tx b{font-family:inherit;font-size:inherit;color:var(--red)}
 </style>
 </head>
 <body>
@@ -766,6 +773,27 @@ function aiHTML(r) {
     <div class="note">印はAIの着順の見込み（1着を重く、2着・3着を軽く足した点）の順。◎本命 ○対抗 ▲単穴 △連下 ✕押さえ。</div></div>`;
 }
 
+/* ---- 展開シナリオ（独自モデル） ---- */
+function tenkaiHTML(r) {
+  const T = r.tenkai; if (!T || !T.length || r.noNara) return "";
+  const R = new Map(r.riders.map(x => [x.car, x])), nm = c => c == null ? "" : `${c}番${esc((R.get(c)?.name || "").slice(0, 4))}`;
+  const ln = l => l.map(c => car(c)).join("");
+  const sc = [];
+  for (const t of T) for (const k of ["nige", "bante", "makuri", "sashi"]) { const w = t.who[k]; if (w == null) continue;
+    sc.push({ p: t.p * t.out[k], k, t, w }); }
+  sc.sort((a, b) => b.p - a.p);
+  const TX = { nige: w => `${nm(w)}が<b>逃げ切り</b>`, bante: w => `番手の${nm(w)}が<b>差す</b>（番手まくり含む）`,
+               makuri: w => `別線の${nm(w)}が<b>まくる</b>`, sashi: w => `別線の${nm(w)}が<b>差し込む</b>` };
+  const bars = T.filter(t => t.p >= .02).map(t => `<div class="tkl"><span class="cs">${ln(t.line)}</span><span class="pb"><i style="width:${(t.p * 100).toFixed(0)}%"></i></span><b>${pct(t.p, 0)}</b></div>`).join("");
+  const rows = sc.slice(0, 5).map((x, i) => `<div class="tks"><span class="no">${i + 1}</span><span class="tx">${ln(x.t.line)} が主導権<br>→ ${TX[x.k](x.w)}</span><b>${pct(x.p, 0)}</b></div>`).join("");
+  const M = Y.tenkai?.check, top = T[0];
+  const lead = `${top.line.join("-")}${top.line.length > 1 ? "ライン" : "（単騎）"}が主導権を取る見込みが${pct(top.p, 0)}。${top.p >= .6 ? "主導権争いは少なそう。" : top.p >= .4 ? "対抗ラインとの主導権争いもある。" : "主導権争いは混戦。"}`;
+  return `<div class="card"><div class="h2">展開シナリオ <small>EV BANK 独自モデル</small></div>
+    <div class="aiw">${lead}</div>
+    <div class="fl">主導権（最終バック先頭）を取るライン</div>${bars}
+    <div class="fl" style="margin-top:12px">決まり方の筋書き（確率の高い順）</div>${rows}
+    <div class="note">過去2年の出走表・記者の並びと戦法・B（最終バック先頭）・決まり手から学習。${M ? `後半の${M.races.toLocaleString()}レースで確かめると、いちばん高いラインが実際に主導権を取ったのは${pct(M.top_acc, 1)}（記者の戦法だけで選ぶと${pct(M.base_acc, 1)}）。確率は実際の割合とほぼ一致。` : ""}筋書きの確率＝主導権の確率×その時の決まり方の確率。誰が勝つかは、決まり方ごとにいちばん来やすい選手を当てています。</div></div>`;
+}
 /* ---- 締切前オッズ ---- */
 function aiProb(r) { const m = new Map(); for (const t of r.top || []) m.set(t.c, t.p); for (const k in r.strats) for (const c of r.strats[k]) m.set(c.c, c.p); return m; }
 function oddsHTML(r) {
@@ -863,7 +891,7 @@ function renderRace() {
   if (!S.venue || !venuesOf().includes(S.venue)) return renderAll();
   const r = raceOf(S.venue, S.rno);
   if (!r) return `<div class="empty">レースが見つかりません</div>`;
-  return trendHTML(r) + aiHTML(r) + oddsHTML(r) + naraHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
+  return trendHTML(r) + aiHTML(r) + tenkaiHTML(r) + oddsHTML(r) + naraHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
 }
 
 /* ---- 攻略 ---- */
