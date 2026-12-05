@@ -1,0 +1,47 @@
+name: live-guard（判定の見張り）
+# 当日の判定（live.yml）が止まっていないか見て、止まっていれば起動し直す。
+# GitHub の定時起動は毎時0分・30分が混んで抜けやすいので、ずらした時刻に1時間3回見回る（どれかが動けばよい）。
+# Claude の定期実行でしていた見張りを、ここに移した（Claude の使用量を使わない）。
+on:
+  schedule:
+    - { cron: "7,27,47 22,23,0-14 * * *" }   # JST 07:07〜23:47 に20分ごと
+  workflow_dispatch:
+concurrency: { group: live-guard, cancel-in-progress: true }
+permissions: { contents: read, actions: write }
+jobs:
+  guard:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env: { TZ: Asia/Tokyo, GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, sparse-checkout: site/dashboard.json, sparse-checkout-cone-mode: false }
+      - name: 判定が必要か調べて、止まっていれば起動
+        run: |
+          M=$(python3 - <<'PY'
+          import json, datetime as dt
+          now = dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))
+          nm = now.hour * 60 + now.minute
+          try:
+              b = json.load(open("site/dashboard.json"))["board"]
+          except Exception:
+              b = {}
+          mins = lambda t: int(t[:2]) * 60 + int(t[3:5])
+          if b.get("date") == now.strftime("%Y-%m-%d"):
+              # (A) 今日の判定待ちで、判定時刻（締切6分前）がまだ来ていないレースがある
+              left = [mins(r["deadline"]) for r in b.get("races", []) if r.get("status") == "wait" and r.get("deadline") and mins(r["deadline"]) - 6 > nm]
+              print(min(340, max(left) - nm + 15) if left else 0)
+          else:
+              # (B) 今日の判定がまだ一度も動いていない（08:00〜23:00 のあいだだけ）
+              print(340 if 8 * 60 <= nm <= 23 * 60 else 0)
+          PY
+          )
+          echo "必要な分数: ${M}"
+          if [ "${M:-0}" -le 0 ]; then echo "判定は不要"; exit 0; fi
+          R=$(gh api "repos/${{ github.repository }}/actions/workflows/live.yml/runs?status=in_progress" --jq '.total_count')
+          Q=$(gh api "repos/${{ github.repository }}/actions/workflows/live.yml/runs?status=queued" --jq '.total_count')
+          echo "実行中 ${R} / 待機中 ${Q}"
+          if [ "${R:-0}" -gt 0 ] || [ "${Q:-0}" -gt 0 ]; then echo "判定は動いている"; exit 0; fi
+          gh workflow run live.yml --ref main -f minutes="$M"
+          echo "止まっていた判定を起動し直した（${M}分）"
