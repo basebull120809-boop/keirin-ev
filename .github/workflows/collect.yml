@@ -43,6 +43,10 @@ jobs:
         run: python main.py ridertraits || echo "ridertraits failed"
       - name: 選手の中長期評価（攻めの姿勢・番手の仕事・内容◎着順×・振り返りメモ）
         run: python main.py riderprofile || echo "riderprofile failed"
+      - name: 市場の盲点マップ（確定オッズ×結果）
+        run: python main.py blindspot || echo "blindspot failed"
+      - name: 独自データの集計の確認（連携実績・番手の仕事）
+        run: python main.py combo || echo "combo failed"
       - name: 保存
         run: |
           git config user.name "keirin-bot"; git config user.email "bot@users.noreply.github.com"

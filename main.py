@@ -320,6 +320,9 @@ def main():
     elif a.cmd == "riderprofile":                # 選手の中長期評価（攻めの姿勢・番手の仕事・内容◎着順×・振り返りメモ）→ site/rider_profile.json
         from keirin_ev.riderprofile import build as rp_build
         rp_build(int(a.args[0]) if a.args else 365)
+    elif a.cmd == "blindspot":                   # 市場の盲点マップ（確定3連単オッズ×結果）→ site/blindspot.json
+        from keirin_ev.blindspot import build as bs_build
+        bs_build()
     elif a.cmd == "combo":                       # 独自データ（連携実績・番手の仕事）の集計の確認 → site/combo.json（期間・基準値・続きやすさ）
         from keirin_ev.combo import build as cb_build
         cb_build()

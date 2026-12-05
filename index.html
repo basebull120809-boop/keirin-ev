@@ -335,6 +335,12 @@ table.ot td b{color:var(--ink);font-size:18px}
 .cbp{display:inline-flex;align-items:center;gap:2px;flex:none}.cbp i{font-style:normal;color:var(--mute);font-size:10px}
 .cbn{font-weight:700}
 .cbt b{font-family:var(--num);font-size:16px}
+.bsr{padding:10px 0;border-bottom:1px solid var(--line)}
+.bsr.ng{opacity:.5}
+.bsn{font-weight:700;font-size:14px}
+.bsv{display:flex;align-items:baseline;gap:8px}.bsv b{font-family:var(--num);font-size:30px;line-height:1.1}.bsv b.pos{color:var(--red)}.bsv small{color:var(--mute);font-size:11px}
+.bsp{display:flex;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--sub)}.bsp span{background:var(--card2);border-radius:4px;padding:0 6px}
+table.bst td:first-child{min-width:120px;font-size:11px}
 </style>
 </head>
 <body>
@@ -784,6 +790,7 @@ function oddsHTML(r) {
     <div class="fl">AIとオッズの見方（%：AI／オッズ）</div>
     <div class="tw2"><table class="ot"><thead><tr><th>印・選手</th><th>1着</th><th>3着内</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
     <div class="fl" style="margin-top:12px">AI本線のオッズ</div>${tops.map((t, i) => ln(t.c, O.o.get(t.c), i + 1)).join("") || '<div class="note">—</div>'}
+    ${spotHTML(r, O)}
     <div class="fl" style="margin-top:12px">人気の3連単（オッズの低い順）</div>${pop.map(([c, o], i) => ln(c, o, i + 1 + "番人気")).join("")}
     <div class="note">オッズの%は3連単オッズから計算した見込み（控除分を除いて合計100%にしたもの）。AIのほうが5ポイント以上高い選手を「割安」、低い選手を「割高」。期待値＝AIの確率×オッズで、1.00以上（緑）ならAIの見方では払戻が確率に見合う買い目。オッズは締切まで動きます。</div></div>`;
 }
@@ -869,6 +876,49 @@ const TIPS = [
   "<b>単騎の穴</b>は、オッズの見積もりより来ない（−1.3ポイント）。",
   "<b>風が2m以上</b>の日は、逃げ型の先頭がオッズより<b>＋3〜4ポイント</b>残る。",
   "直近3か月の「好調・不調」は、<b>次の1か月には続かない</b>。調子の波より、レースごとの並びを見るほうが大事。"];
+/* ---- 市場の盲点マップ（独自データ） ---- */
+let BS = null;
+const BAND = o => o < 10 ? "10倍未満" : o < 30 ? "10〜30倍" : o < 100 ? "30〜100倍" : o < 300 ? "100〜300倍" : o < 1000 ? "300〜1000倍" : "1000倍以上";
+function comboFeat(r, c) {
+  const [a, b, d] = c.split("-").map(Number), R = new Map(r.riders.map(x => [x.car, x]));
+  const A = R.get(a), B = R.get(b), C = R.get(d); if (!A || !B || !C) return null;
+  const inL = (x, y) => x.lsize >= 2 && x.line === y.line;
+  return { nr: r.riders.length,
+    s12: inL(A, B) ? (A.pos < B.pos ? "fwd" : "rev") : "diff",
+    s3: inL(A, C) || inL(B, C) ? "same" : "diff",
+    r1: A.lsize === 1 ? "single" : A.pos === 1 ? "head" : A.pos === 2 ? "second" : "third",
+    hon: A.tip === "◎" ? "1" : (B.tip === "◎" || C.tip === "◎") ? "23" : "none" };
+}
+function spotsOf(r, O) {
+  if (!BS || !O || r.noNara) return [];
+  const sp = BS.spots.filter(s => s.ok && s.roi >= 90), out = [];
+  for (const [c, o] of O.o) { const ob = BAND(o); const f = comboFeat(r, c); if (!f) continue;
+    const hit = sp.filter(s => s.ob === ob && (s.nr == null || s.nr === f.nr) && ["s12", "s3", "r1", "hon"].every(k => s[k] == null || s[k] === f[k]));
+    if (hit.length) { const best = hit.sort((x, y) => y.roi - x.roi)[0]; out.push({ c, o, s: best }); } }
+  return out.sort((x, y) => y.s.roi - x.s.roi || x.o - y.o);
+}
+function spotHTML(r, O) {
+  const L = spotsOf(r, O).slice(0, 8); if (!L.length) return "";
+  return `<div class="fl" style="margin-top:12px">盲点の買い目（過去にオッズの割に来ている形）</div>${L.map(x => `<div class="orow"><span class="no"></span><span class="cs">${x.c.split("-").map(n => car(n)).join("<i>▶</i>")}</span><span class="od">${x.o.toFixed(1)}<small>倍</small></span><span class="ev${x.s.roi >= 100 ? " good" : ""}">過去回収 ${x.s.roi}%<br><small>${esc(x.s.name.replace(/^[^・]+・/, ""))}</small></span></div>`).join("")}
+    <div class="note">「データ」タブの市場の盲点マップで、3つの期間すべて人気帯の平均を上回り、回収率90%以上の形に当てはまる買い目。100%未満の形は、平均よりましでも買い続ければ負ける水準です（オッズは締切前のもの。確定オッズで人気帯が変わることがあります）。</div>`;
+}
+function blindHTML() {
+  if (!BS) return "";
+  const pc = v => v == null ? "—" : v.toFixed(0) + "%";
+  const sp = BS.spots.map(s => `<div class="bsr${s.ok ? "" : " ng"}"><div class="bsn">${esc(s.name)}</div>
+    <div class="bsv"><b class="${s.roi >= 100 ? "pos" : ""}">${s.roi}%</b><small>人気帯平均 ${s.base}%</small></div>
+    <div class="bsp">${(s.per || []).map((p, i) => `<span>${["前期", "中期", "後期"][i]} ${pc(p)}</span>`).join("")}<span>的中${s.hit}回・${s.races}レース</span></div></div>`).join("");
+  const K = { hon: "記者◎", s12: "1-2着", s3: "3着", r1: "1着位置", nr: "車立て" }, k = S.bsk || "hon", B = BS.band_names.slice(0, 4);
+  const rows = (BS.maps[k] || []).map(row => `<tr><td>${esc(row.name)}</td>${row.cells.map((c, i) => { const b = BS.bands[B[i]]?.roi || 75, d = c ? c.roi - b : 0;
+      return `<td style="background:${!c ? "#fff" : d >= 8 ? "#cdeedb" : d >= 3 ? "#e6f6ec" : d <= -8 ? "#ffd9db" : d <= -3 ? "#ffecec" : "#fff"}">${c ? `<b>${c.roi.toFixed(0)}</b><small>${c.hit}的中</small>` : "—"}</td>`; }).join("")}</tr>`).join("");
+  return `<div class="card"><div class="h2">市場の盲点マップ <small>EV BANK 独自データ・${esc(BS.period)}・${BS.races.toLocaleString()}レース</small></div>
+    <p class="lede">3連単を全通り100円ずつ買ったと考えて、どんな形の買い目がオッズの割に来ているかを集計しました（確定オッズ・${(BS.combos / 1e4).toFixed(0)}万通り）。控除があるので全体の回収率は${BS.all.roi}%、人気どころ（30倍未満）でも約77%です。</p>
+    <div class="fl">盲点の候補（期間を3つに分けても平均を上回るか）</div>${sp}
+    <div class="fl" style="margin-top:14px">人気帯 × 形の回収率（%）</div>
+    <div class="seg">${Object.entries(K).map(([kk, l]) => `<button data-bsk="${kk}" aria-pressed="${kk === k}">${l}</button>`).join("")}</div>
+    <div class="tw2"><table class="gt bst"><thead><tr><th>形</th>${B.map(b => `<th>${b}<br><span style="font-size:10px">平均${BS.bands[b].roi.toFixed(0)}%</span></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="note">緑はその人気帯の平均より高い、赤は低い。1000倍以上などの大穴は控除が大きく、平均${BS.bands["1000倍以上"]?.roi}%と大きく下がります。記者◎はKドリームス（アオケイ）の印。過去の傾向で、これから先も同じとは限りません。</div></div>`;
+}
 function renderGuide() {
   const T = Y?.table, names = Y?.strat_names || {};
   const tbl = T ? `<div class="card"><div class="h2">型 × 作戦の過去の成績 <small>${esc(Y.model?.check_period || "")}・3連単100円ずつ</small></div>
@@ -876,7 +926,7 @@ function renderGuide() {
     ${STRAT_ORDER.map(k => `<tr><td>${esc(names[k]?.[0] || k)}</td>${TYPES.map(t => { const v = T[t]?.strats?.[k]; const m = marksOf(t)[k];
       return `<td class="${m === "◎" ? "g1" : m === "○" ? "g2" : ""}">${v ? `<b>${m || ""}${Math.round(v.roi * 100)}%</b><small>的中${pct(v.hit, 0)}</small>` : "—"}</td>`; }).join("")}</tr>`).join("")}
     </tbody></table></div><div class="note">AIの予想（オッズなし）で、学習に使っていない期間のレースを確定オッズで採点。◎がその型のおすすめ。どれも100%未満で、控除（約25%）を超えるほどではありません。</div></div>` : "";
-  return tbl + `<div class="card"><div class="h2">覚えておきたいこと <small>過去2年・約5万レース</small></div><ol class="tips">${TIPS.map(t => `<li>${t}</li>`).join("")}</ol></div>`;
+  return blindHTML() + tbl + `<div class="card"><div class="h2">覚えておきたいこと <small>過去2年・約5万レース</small></div><ol class="tips">${TIPS.map(t => `<li>${t}</li>`).join("")}</ol></div>`;
 }
 
 /* ---- 収支（◎おすすめを100円ずつ買っていたら） ---- */
@@ -1005,12 +1055,13 @@ function openVenue(v) {
 
 /* ---- 操作 ---- */
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-v],[data-venue],[data-strat],[data-nota],[data-tbl],#openall,#back,#menu,#mClose,#mReload,#mAbout,#fabUp,#fabType,#prev,#nextR");
+  const t = e.target.closest("[data-bsk],[data-v],[data-venue],[data-strat],[data-nota],[data-tbl],#openall,#back,#menu,#mClose,#mReload,#mAbout,#fabUp,#fabType,#prev,#nextR");
   if (!t) { if (e.target.id === "sheet") $("#sheet").hidden = true; return; }
   if (t.dataset.v) { if (t.dataset.v === "race" && !S.venue && venuesOf().length) return openVenue(venuesOf()[0]); return go(t.dataset.v); }
   if (t.dataset.venue) return openVenue(t.dataset.venue);
   if (t.dataset.strat) { S.strat = t.dataset.strat; render(); if (t.classList.contains("seebtn")) document.querySelector(".panel")?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
   if (t.dataset.nota) { S.nota = t.dataset.nota; saveP(); return render(); }
+  if (t.dataset.bsk) { S.bsk = t.dataset.bsk; return render(); }
   if (t.dataset.tbl) { S.tbl = t.dataset.tbl; saveP(); return render(); }
   if (t.id === "openall") { const r = raceOf(S.venue, S.rno), cs = r.riders.map(x => x.car); S.open = S.open.size >= cs.length ? new Set() : new Set(cs); return render(); }
   if (t.id === "back") return go("all");
@@ -1104,6 +1155,7 @@ async function load(force) {
   const want = S.date || (IDX.includes(n.date) ? n.date : IDX.filter(d => d <= n.date)[0] || IDX[IDX.length - 1]);
   if (want && (force || !Y || Y.date !== want || true)) await loadDate(want);
   try { D = await getJSON("site/dashboard.json"); } catch (e) {}
+  if (!BS) { try { BS = await getJSON("site/blindspot.json"); } catch (e) {} }
   if (Y) { try { await loadOdds(Y.date); } catch (e) {} }
   S.date = null;
   const y = window.scrollY; render(); window.scrollTo(0, y);
