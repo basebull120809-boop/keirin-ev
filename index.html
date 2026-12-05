@@ -301,6 +301,23 @@ table.gt td.g2{background:var(--ye)}
 .air .ap{text-align:right;line-height:1.1}.air .ap small{font-size:10px;color:var(--mute)}.air .ap small:first-child{display:block}
 .air .ap b{font-family:var(--num);font-size:22px}
 .air.top .ap b{color:var(--red)}
+table.ot{border-collapse:collapse;width:100%;font-size:13px}
+table.ot th{background:var(--navy);color:#fff;font-weight:700;padding:5px 6px;font-size:11px;text-align:right}
+table.ot th:first-child{text-align:left}
+table.ot td{border-bottom:1px solid var(--line);padding:6px;text-align:right;white-space:nowrap;color:var(--mute);font-family:var(--num);font-size:15px}
+table.ot td:first-child{text-align:left;font-family:inherit;font-size:13px;color:var(--ink);font-weight:700}
+table.ot td b{color:var(--ink);font-size:18px}
+.mk2{display:inline-block;width:18px;font-weight:900;color:var(--navy)}
+.otg{border-radius:4px;padding:1px 6px;font-size:11px;font-weight:900;font-family:"Noto Sans JP",sans-serif}
+.otg.up{background:#e3f5ea;color:var(--good)}.otg.dn{background:var(--red2);color:var(--red)}
+.orow{display:grid;grid-template-columns:auto 1fr auto 86px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.orow .no{font-size:11px;color:var(--mute);font-weight:700;min-width:18px}
+.orow .cs{display:inline-flex;gap:2px;align-items:center}.orow .cs i{font-style:normal;color:var(--mute);font-size:10px}
+.orow .od{font-family:var(--num);font-weight:800;font-size:22px;text-align:right}.orow .od small{font-size:11px;color:var(--mute)}
+.orow .ev{font-size:11px;color:var(--mute);text-align:right;line-height:1.35}
+.orow .ev.good{color:var(--good);font-weight:900}
+.evg{color:var(--good);font-weight:900}
+.tk .o small{font-size:12px;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -420,10 +437,10 @@ function fmHTML(cs, win) {
     return `<div class="fmr${hit ? " hit" : ""}"><span class="no">${hit ? "的中" : i + 1}</span>${r.f.map(c => `<span class="col">${c.map(n => car(n)).join("")}</span>`).join("")}<span class="n">${r.n}<small>点</small></span></div>`; }).join("")}
     <div class="fmt2">合計 <b>${sum(rs, r => r.n)}</b>点・フォーメーション${rs.length}通り</div></div>`;
 }
-function oneHTML(cs, win) {
+function oneHTML(cs, win, O) {
   const mx = Math.max(...cs.map(b => b.p), .001);
   return [...cs].sort((a, b) => b.p - a.p).map(b => `<div class="tk${b.c === win ? " hit" : ""}"><span class="cs">${b.c.split("-").map(n => car(n)).join("<i>▶</i>")}${b.c === win ? '<span class="hitm">　的中</span>' : ""}</span>
-      <span class="pb"><i style="width:${(b.p / mx * 100).toFixed(0)}%"></i></span><span class="o">${pct(b.p, 1)}</span></div>`).join("");
+      <span class="pb"><i style="width:${(b.p / mx * 100).toFixed(0)}%"></i></span><span class="o">${pct(b.p, 1)}${O && O.o.has(b.c) ? `<br><small class="${b.p * O.o.get(b.c) >= 1 ? "evg" : ""}">${O.o.get(b.c).toFixed(1)}倍</small>` : ""}</span></div>`).join("");
 }
 
 /* ---- ヘッダー ---- */
@@ -537,9 +554,9 @@ function buyHTML(r) {
     return `<button data-strat="${k}" aria-pressed="${k === S.strat}">${mk[k] ? mk[k] + " " : ""}${esc(names[k]?.[0] || k)}<small class="${k === rec ? "rec" : ""}">${k === rec ? "おすすめ" : v ? `回収${Math.round(v.roi * 100)}%・${r.strats[k].length}点` : r.strats[k].length + "点"}</small></button>`; }).join("");
   const cs = r.strats[S.strat] || [], v = tb?.strats?.[S.strat];
   const body = cs.length ? `<div class="panel"><div class="kv"><div><span>点数</span><b>${cs.length}点</b></div><div><span>当たる見込み</span><b>${pct(sum(cs, c => c.p), 0)}</b></div>
-      <div><span>過去の的中・回収</span><b style="font-size:14px">${v ? `${pct(v.hit, 0)}・${Math.round(v.roi * 100)}%` : "—"}</b></div></div>
+      ${(() => { const O = oddsOf(r); if (!O) return ""; const os = cs.map(c => O.o.get(c.c)).filter(Boolean); if (os.length < cs.length) return ""; const g = 1 / sum(os, o => 1 / o); return `<div><span>合成オッズ</span><b>${g.toFixed(1)}倍</b></div><div><span>払戻の幅（100円）</span><b style="font-size:14px">${yen(Math.min(...os) * 100)}〜${yen(Math.max(...os) * 100)}</b></div>`; })()}<div><span>過去の的中・回収</span><b style="font-size:14px">${v ? `${pct(v.hit, 0)}・${Math.round(v.roi * 100)}%` : "—"}</b></div></div>
       <div class="note" style="margin:0 0 6px">${esc(names[S.strat]?.[1] || "")}</div>
-      ${S.nota === "fm" ? fmHTML(cs, win) : oneHTML(cs, win)}</div>` : "";
+      ${S.nota === "fm" ? fmHTML(cs, win) : oneHTML(cs, win, oddsOf(r))}</div>` : "";
   return `<div class="card" id="buybox" style="padding:12px"><div class="h2">買い目 <small>どのタブも同じAIの予想から</small></div>
     ${res}<div class="buy"><div class="buyh"><span>買い目（3連単）</span><small>AIの見込みで見た目安：<b>${r.type}</b></small></div>${head}
     <div class="strat">${tabs}</div>
@@ -707,11 +724,39 @@ function aiHTML(r) {
     <div class="note">印はAIの着順の見込み（1着を重く、2着・3着を軽く足した点）の順。◎本命 ○対抗 ▲単穴 △連下 ✕押さえ。</div></div>`;
 }
 
+/* ---- 締切前オッズ ---- */
+function aiProb(r) { const m = new Map(); for (const t of r.top || []) m.set(t.c, t.p); for (const k in r.strats) for (const c of r.strats[k]) m.set(c.c, c.p); return m; }
+function oddsHTML(r) {
+  const O = oddsOf(r);
+  const today = Y.date === nowJST().date;
+  if (!O || !O.o.size) return `<div class="card"><div class="h2">締切前オッズ <small>3連単</small></div><div class="note" style="margin:0">${today && !isDone(r) ? `締切6分前${r.deadline ? `（${String(Math.floor((mins(r.deadline) - 6) / 60)).padStart(2, "0")}:${String((mins(r.deadline) - 6) % 60).padStart(2, "0")}ごろ）` : ""}に取ったオッズが出ます。締切1分前にもう一度取り直します。` : "このレースのオッズは取れていません。"}</div></div>`;
+  let Z = 0; for (const o of O.o.values()) Z += 1 / o;
+  const q = new Map([...O.o].map(([c, o]) => [c, 1 / o / Z]));
+  const P = aiProb(r), R = r.riders;
+  const m1 = c => { let a = 0; for (const [k, v] of q) if (+k.split("-")[0] === c) a += v; return a; };
+  const m3 = c => { let a = 0; for (const [k, v] of q) if (k.split("-").map(Number).includes(c)) a += v; return a; };
+  const sc = x => x.p[0] + .5 * x.p[1] + .25 * x.p[2], by = [...R].sort((a, b) => sc(b) - sc(a)), MK = ["◎", "○", "▲", "△", "△", "✕"];
+  const rows = by.map((x, i) => { const a1 = x.p[0], a3 = x.p[0] + x.p[1] + x.p[2], o1 = m1(x.car), o3 = m3(x.car), d = a3 - o3;
+    const tag = d >= .05 ? '<span class="otg up">割安</span>' : d <= -.05 ? '<span class="otg dn">割高</span>' : "";
+    return `<tr><td><span class="mk2">${MK[i] || ""}</span>${car(x.car)} ${esc(x.name.slice(0, 4))}</td><td><b>${(a1 * 100).toFixed(0)}</b>／${(o1 * 100).toFixed(0)}</td><td><b>${(a3 * 100).toFixed(0)}</b>／${(o3 * 100).toFixed(0)}</td><td>${tag}</td></tr>`; }).join("");
+  const pop = [...O.o].sort((a, b) => a[1] - b[1]).slice(0, 5);
+  const ln = (c, o, i) => { const p = P.get(c), ev = p != null ? p * o : null;
+    return `<div class="orow"><span class="no">${i}</span><span class="cs">${c.split("-").map(n => car(n)).join("<i>▶</i>")}</span><span class="od">${o.toFixed(1)}<small>倍</small></span><span class="ev${ev != null && ev >= 1 ? " good" : ""}">${p != null ? `AI ${pct(p, 1)}<br>期待値 ${ev.toFixed(2)}` : "AI —"}</span></div>`; };
+  const tops = (r.top || []).slice(0, 5).filter(t => O.o.has(t.c));
+  const kind = O.kind === "late" ? "締切1分前" : "締切6分前";
+  return `<div class="card"><div class="h2">締切前オッズ <small>${kind}・${esc(O.at.slice(0, 5))}取得・3連単</small></div>
+    <div class="fl">AIとオッズの見方（%：AI／オッズ）</div>
+    <div class="tw2"><table class="ot"><thead><tr><th>印・選手</th><th>1着</th><th>3着内</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="fl" style="margin-top:12px">AI本線のオッズ</div>${tops.map((t, i) => ln(t.c, O.o.get(t.c), i + 1)).join("") || '<div class="note">—</div>'}
+    <div class="fl" style="margin-top:12px">人気の3連単（オッズの低い順）</div>${pop.map(([c, o], i) => ln(c, o, i + 1 + "番人気")).join("")}
+    <div class="note">オッズの%は3連単オッズから計算した見込み（控除分を除いて合計100%にしたもの）。AIのほうが5ポイント以上高い選手を「割安」、低い選手を「割高」。期待値＝AIの確率×オッズで、1.00以上（緑）ならAIの見方では払戻が確率に見合う買い目。オッズは締切まで動きます。</div></div>`;
+}
+
 function renderRace() {
   if (!S.venue || !venuesOf().includes(S.venue)) return renderAll();
   const r = raceOf(S.venue, S.rno);
   if (!r) return `<div class="empty">レースが見つかりません</div>`;
-  return trendHTML(r) + aiHTML(r) + naraHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
+  return trendHTML(r) + aiHTML(r) + oddsHTML(r) + naraHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
 }
 
 /* ---- 攻略 ---- */
@@ -914,13 +959,50 @@ async function getResults(d) {
 async function loadDate(d) {
   try { Y = await getJSON(`site/yoshu/${d}.json`); } catch (e) { Y = null; }
   RES = Y ? await getResults(Y.date) : {};
+  if (Y && ODDS.date !== Y.date) { try { await loadOdds(Y.date); } catch (e) {} }
 }
+/* 締切前オッズ（3連単）：締切1分前（late）があればそれ、なければ6分前（live） */
+let ODDS = { date: null, m: new Map() };
+/* 追記で作られた gzip（複数の塊が続く）も読めるように、塊ごとに展開してつなぐ */
+const gunzip1 = async u => await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+async function gunzipAll(u) {
+  const cut = [0];
+  for (let i = 1; i < u.length - 10; i++) if (u[i] === 0x1f && u[i + 1] === 0x8b && u[i + 2] === 8 && u[i + 3] < 32) cut.push(i);
+  cut.push(u.length);
+  let out = "", a = 0;
+  for (let k = 1; k < cut.length; k++) {
+    try { out += await gunzip1(u.subarray(cut[a], cut[k])); a = k; } catch (e) { if (k === cut.length - 1) throw e; }
+  }
+  return out;
+}
+async function fetchGz(path) {
+  for (const base of [RAW, "./"]) {
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 10000);
+    try { const r = await fetch(base + path + "?t=" + Date.now(), { cache: "no-store", signal: ctl.signal }); if (!r.ok) continue;
+      return await gunzipAll(new Uint8Array(await r.arrayBuffer())); } catch (e) {} finally { clearTimeout(tm); }
+  }
+  return null;
+}
+async function loadOdds(d) {
+  if (typeof DecompressionStream === "undefined") return;
+  const m = new Map();
+  const add = (t, kind) => { if (!t) return; const [h, ...ls] = t.trim().split("\n"), H = h.split(","), iR = H.indexOf("race_id"), iC = H.indexOf("combo"), iO = H.indexOf("odds"), iT = H.indexOf("taken_at");
+    const rows = ls.map(l => l.split(",")).filter(v => v[iR] && +v[iO] > 0), last = new Map();
+    for (const v of rows) if (!last.has(v[iR]) || v[iT] > last.get(v[iR])) last.set(v[iR], v[iT]);
+    for (const v of rows) { const id = v[iR]; if (v[iT] !== last.get(id)) continue; const e0 = m.get(id); if (e0 && e0.kind === "late" && kind === "live") continue;
+      let e = e0 && e0.kind === kind ? e0 : null; if (!e) { e = { kind, at: v[iT], o: new Map() }; m.set(id, e); } e.o.set(v[iC], +v[iO]); } };
+  const [late, live] = await Promise.all([fetchGz(`data/live/${d}/odds_late_trifecta.csv.gz`), fetchGz(`data/live/${d}/odds_live.csv.gz`)]);
+  add(late, "late"); add(live, "live");
+  ODDS = { date: d, m };
+}
+const oddsOf = r => (ODDS.date === Y?.date ? ODDS.m.get(String(r.race_id)) : null) || null;
 async function load(force) {
   try { IDX = (await getJSON("site/yoshu/index.json")).dates || []; } catch (e) { IDX = []; }
   const n = nowJST();
   const want = S.date || (IDX.includes(n.date) ? n.date : IDX.filter(d => d <= n.date)[0] || IDX[IDX.length - 1]);
   if (want && (force || !Y || Y.date !== want || true)) await loadDate(want);
   try { D = await getJSON("site/dashboard.json"); } catch (e) {}
+  if (Y) { try { await loadOdds(Y.date); } catch (e) {} }
   S.date = null;
   const y = window.scrollY; render(); window.scrollTo(0, y);
 }
