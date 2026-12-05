@@ -1,47 +1,72 @@
-name: live-guard（判定の見張り）
-# 当日の判定（live.yml）が止まっていないか見て、止まっていれば起動し直す。
-# GitHub の定時起動は毎時0分・30分が混んで抜けやすいので、ずらした時刻に1時間3回見回る（どれかが動けばよい）。
+name: live-guard（判定と予習の見張り）
+# 当日の判定（live.yml）が止まっていないか、予習（yoshu.yml）ができているかを10分ごとに見て、足りなければ起動する。
+# GitHub の定時起動はこのリポジトリでは数時間遅れたり抜けたりするので、定時起動に頼らず
+# 1回で約5時間40分見回り、終わるときに自分で次を起動して途切れずに続ける（定時起動は、鎖が切れたときの予備）。
 # Claude の定期実行でしていた見張りを、ここに移した（Claude の使用量を使わない）。
 on:
   schedule:
-    - { cron: "7,27,47 22,23,0-14 * * *" }   # JST 07:07〜23:47 に20分ごと
+    - { cron: "7 */4 * * *" }       # 予備：鎖が切れていたら4時間ごとにつなぎ直す
   workflow_dispatch:
-concurrency: { group: live-guard, cancel-in-progress: true }
+concurrency: { group: live-guard, cancel-in-progress: false }
 permissions: { contents: read, actions: write }
 jobs:
   guard:
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    env: { TZ: Asia/Tokyo, GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+    timeout-minutes: 350
+    env: { TZ: Asia/Tokyo, GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}", REPO: "${{ github.repository }}" }
     steps:
-      - uses: actions/checkout@v4
-        with: { ref: main, sparse-checkout: site/dashboard.json, sparse-checkout-cone-mode: false }
-      - name: 判定が必要か調べて、止まっていれば起動
+      - name: 10分ごとに見回る（約5時間40分）
         run: |
-          M=$(python3 - <<'PY'
+          get() { gh api "repos/$REPO/contents/$1?ref=main" -H "Accept: application/vnd.github.raw" 2>/dev/null; }
+          busy() {   # そのワークフローが実行中・待機中なら 0
+            local a b
+            a=$(gh api "repos/$REPO/actions/workflows/$1/runs?status=in_progress" --jq '.total_count' 2>/dev/null || echo 1)
+            b=$(gh api "repos/$REPO/actions/workflows/$1/runs?status=queued" --jq '.total_count' 2>/dev/null || echo 1)
+            [ "${a:-1}" -gt 0 ] || [ "${b:-1}" -gt 0 ]
+          }
+          END=$(( $(date +%s) + 340 * 60 ))
+          while [ "$(date +%s)" -lt "$END" ]; do
+            # --- 判定（live） ---
+            get site/dashboard.json > /tmp/dash.json || true
+            M=$(python3 - <<'PY'
           import json, datetime as dt
           now = dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))
           nm = now.hour * 60 + now.minute
           try:
-              b = json.load(open("site/dashboard.json"))["board"]
+              b = json.load(open("/tmp/dash.json"))["board"]
           except Exception:
               b = {}
           mins = lambda t: int(t[:2]) * 60 + int(t[3:5])
           if b.get("date") == now.strftime("%Y-%m-%d"):
-              # (A) 今日の判定待ちで、判定時刻（締切6分前）がまだ来ていないレースがある
               left = [mins(r["deadline"]) for r in b.get("races", []) if r.get("status") == "wait" and r.get("deadline") and mins(r["deadline"]) - 6 > nm]
               print(min(340, max(left) - nm + 15) if left else 0)
           else:
-              # (B) 今日の判定がまだ一度も動いていない（08:00〜23:00 のあいだだけ）
               print(340 if 8 * 60 <= nm <= 23 * 60 else 0)
           PY
-          )
-          echo "必要な分数: ${M}"
-          if [ "${M:-0}" -le 0 ]; then echo "判定は不要"; exit 0; fi
-          R=$(gh api "repos/${{ github.repository }}/actions/workflows/live.yml/runs?status=in_progress" --jq '.total_count')
-          Q=$(gh api "repos/${{ github.repository }}/actions/workflows/live.yml/runs?status=queued" --jq '.total_count')
-          echo "実行中 ${R} / 待機中 ${Q}"
-          if [ "${R:-0}" -gt 0 ] || [ "${Q:-0}" -gt 0 ]; then echo "判定は動いている"; exit 0; fi
-          gh workflow run live.yml --ref main -f minutes="$M"
-          echo "止まっていた判定を起動し直した（${M}分）"
+            )
+            if [ "${M:-0}" -gt 0 ]; then
+              if busy live.yml; then echo "$(date +%H:%M) 判定は動いている"
+              else gh workflow run live.yml --repo "$REPO" --ref main -f minutes="$M" && echo "$(date +%H:%M) 止まっていた判定を起動（${M}分）"; fi
+            fi
+            # --- 予習（yoshu）：20時以降は明日の分、5〜12時は今日の分ができているか ---
+            H=$(date +%-H); WANT=""
+            if [ "$H" -ge 20 ]; then WANT=$(date -d tomorrow +%F); elif [ "$H" -ge 5 ] && [ "$H" -lt 12 ]; then WANT=$(date +%F); fi
+            if [ -n "$WANT" ]; then
+              # 当日分は「今朝作り直したか」（欠車の反映）まで見る。明日分はあればよい
+              OK=$(get "site/yoshu/$WANT.json" | python3 -c "
+          import json, sys, datetime as dt
+          try: u = json.load(sys.stdin).get('updated_at', '')
+          except Exception: u = ''
+          today = dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).strftime('%Y-%m-%d')
+          print(1 if u and ('$WANT' != today or u[:10] == today) else 0)" 2>/dev/null || echo 0)
+              if [ "$OK" != "1" ]; then
+                if busy yoshu.yml; then echo "$(date +%H:%M) 予習を作成中（$WANT）"
+                else gh workflow run yoshu.yml --repo "$REPO" --ref main -f date="$WANT" && echo "$(date +%H:%M) 予習を起動（$WANT）"; fi
+              fi
+            fi
+            sleep 600
+          done
+      - name: 次の見張りを起動（鎖をつなぐ）
+        if: always()
+        run: gh workflow run live-guard.yml --repo "$REPO" --ref main && echo "次の見張りを起動した"
