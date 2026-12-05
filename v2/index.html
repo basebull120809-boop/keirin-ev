@@ -11,11 +11,11 @@
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#f6efd9;--card:#fff;--cream:#fbf6e6;--ink:#1f3340;--sub:#5b6b74;--mute:#8b979d;
-  --line:#b9d6d3;--line2:#d9e6e4;--teal:#9fdcd8;--teal2:#6fbfb9;--tealbg:#e6f6f4;
+  --bg:#f6efd9;--card:#fff;--ink:#1f3340;--sub:#5b6b74;--mute:#8b979d;
+  --line:#b9d6d3;--line2:#d9e6e4;--teal:#9fdcd8;--teal2:#6fbfb9;
   --navy:#245b7f;--sky:#e7f3fb;--sky2:#b9d8ee;--gold:#f0b429;--gold2:#e2a73b;--goldbg:#fdf8ea;
-  --good:#1f9a5a;--bad:#c23b4b;--warn:#d98a1c;--blue:#3d7be0;
-  --b1:#5b9be6;--b2:#3dbfa5;--b3:#e6b347;--b4:#e3e8ee;
+  --good:#1f9a5a;--bad:#c23b4b;--blue:#3d7be0;
+  --b1:#5b9be6;--b2:#3dbfa5;--b3:#e6b347;--b4:#e3e8ee;--gr:#d7f2e0;--ye:#fbf0c4;
   --c1:#ffffff;--t1:#111;--c2:#1b1b1b;--t2:#fff;--c3:#e0262c;--t3:#fff;--c4:#1d5fd0;--t4:#fff;--c5:#f2cf1b;--t5:#111;
   --c6:#1d9a49;--t6:#fff;--c7:#f08a16;--t7:#111;--c8:#f3a3c0;--t8:#111;--c9:#8a45bd;--t9:#fff;
 }
@@ -24,9 +24,7 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",system-ui,sans-serif;font-weight:500;line-height:1.6;font-size:15px}
 button{font:inherit;color:inherit;cursor:pointer}
 b,strong{font-weight:800}
-.num{font-variant-numeric:tabular-nums}
 .wrap{max-width:720px;margin:0 auto;padding:0 12px}
-/* ヘッダー */
 .hdr{position:sticky;top:0;z-index:20;padding:8px 10px 0;background:linear-gradient(var(--bg) 85%,transparent)}
 .hbox{max-width:720px;margin:0 auto;background:var(--bg);border:2px solid var(--teal2);border-radius:18px;overflow:hidden}
 .hrow{display:flex;align-items:center;gap:8px;padding:8px 10px}
@@ -35,41 +33,41 @@ b,strong{font-weight:800}
 .dot{width:10px;height:10px;border-radius:50%;background:#9bb;flex:none}
 .dot.on{background:#2fb36a;box-shadow:0 0 0 3px #2fb36a33}
 .menu{border:2px solid var(--line);background:#fff;border-radius:14px;padding:5px 12px;font-weight:800;white-space:nowrap}
-.tabs{display:flex;gap:4px;overflow-x:auto;border-top:2px solid var(--line);padding:6px;scrollbar-width:none}
-.tabs::-webkit-scrollbar{display:none}
-.tabs button{flex:1 0 auto;border:0;background:none;border-radius:12px;padding:8px 7px;font-weight:800;color:var(--ink);font-size:13.5px;white-space:nowrap}
+.tabs{display:flex;gap:4px;border-top:2px solid var(--line);padding:6px}
+.tabs button{flex:1;border:0;background:none;border-radius:12px;padding:8px 4px;font-weight:800;font-size:14px;white-space:nowrap}
 .tabs button[aria-current]{background:var(--navy);color:#fff}
 .sel{border-top:2px solid var(--line);padding:8px 10px}
 .selrow{display:flex;gap:6px}
-.selrow select{appearance:none;-webkit-appearance:none;border:2px solid var(--sky2);background:var(--sky) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='16' viewBox='0 0 12 16'%3E%3Cpath d='M2 6l4-4 4 4M2 10l4 4 4-4' fill='none' stroke='%231f3340' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 10px center;border-radius:12px;padding:8px 30px 8px 12px;font:inherit;font-weight:800;font-size:17px;color:var(--ink);min-width:0}
+.selrow select{appearance:none;-webkit-appearance:none;border:2px solid var(--sky2);background:var(--sky) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='16' viewBox='0 0 12 16'%3E%3Cpath d='M2 6l4-4 4 4M2 10l4 4 4-4' fill='none' stroke='%231f3340' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 10px center;border-radius:12px;padding:8px 28px 8px 10px;font:inherit;font-weight:800;font-size:17px;color:var(--ink);min-width:0}
 .selrow select.v{flex:1}
 .nav{width:44px;border:2px solid var(--sky2);background:var(--sky);border-radius:12px;font-size:20px;font-weight:800}
 .nav:disabled{opacity:.4;background:#eee}
-.datel{font-size:13px;color:var(--sub);margin-top:4px}
-/* 共通 */
+.datel{font-size:13px;color:var(--sub);margin-top:4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.datel select{border:1.5px solid var(--line);background:#fff;border-radius:8px;font:inherit;font-size:13px;padding:1px 4px}
 main{padding:12px 0 120px}
 .card{background:var(--card);border:2px solid var(--line2);border-radius:18px;padding:16px;margin:0 0 14px}
 .h2{font-size:20px;font-weight:800;margin:0 0 8px;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
-.h2 small{font-size:12px;color:var(--sub);font-weight:500}
+.h2 small{font-size:12px;color:var(--sub);font-weight:500;text-align:right}
 .lede{color:var(--sub);font-size:13px;margin:0 0 10px}
 .note{color:var(--sub);font-size:12px;margin-top:8px}
 .muted{color:var(--mute)}
-.car{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:7px;font-weight:800;font-size:15px;border:1.5px solid #0002;padding:0 4px}
+.car{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:7px;font-weight:800;font-size:15px;border:1.5px solid #0002;padding:0 4px;line-height:1}
 .car.lg{min-width:42px;height:46px;font-size:26px;border-radius:9px}
-.car.md{min-width:34px;height:36px;font-size:20px}
-.pill{display:inline-block;border-radius:999px;padding:3px 12px;font-weight:800;font-size:13px}
-.chip{display:inline-block;border-radius:999px;padding:1px 10px;font-weight:800;font-size:12px;border:1.5px solid}
+.car.md{min-width:32px;height:32px;font-size:18px}
 details>summary{cursor:pointer;list-style:none;font-weight:800}
 details>summary::-webkit-details-marker{display:none}
 details>summary::before{content:"▶ ";font-size:.8em}
 details[open]>summary::before{content:"▼ "}
 .empty{text-align:center;color:var(--sub);padding:30px 10px}
-/* 調子カード */
+.banner{background:#fff6e0;border:2px solid var(--gold);border-radius:14px;padding:8px 12px;font-size:13px;margin-bottom:12px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.seg button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;font-weight:800;font-size:13px}
+.seg button[aria-pressed=true]{background:#8eb4dc;border-color:#5f8fc4}
+/* 一括 */
 .cond{border:2px solid var(--teal2);background:#fff;border-radius:18px;padding:12px 16px;margin-bottom:12px}
 .cond h3{margin:0;font-size:17px}
 .cond .ln{font-size:14px;color:var(--sub)}
 .cond .ln b{color:var(--ink);font-size:18px}
-/* 場カード */
 .vgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 @media(max-width:380px){.vgrid{grid-template-columns:repeat(3,1fr)}}
 .vc{background:#fff;border:2px solid var(--line2);border-radius:14px;overflow:hidden;text-align:center;padding:0;display:flex;flex-direction:column}
@@ -77,14 +75,12 @@ details[open]>summary::before{content:"▼ "}
 .vc .vn{font-size:19px;font-weight:800;line-height:1.2}
 .vc .vs{font-size:11px;color:var(--sub)}
 .vc .vb{padding:6px 4px 8px;display:flex;flex-direction:column;gap:4px;align-items:center;font-size:12px;font-weight:800}
-.vc .tg{border-radius:999px;padding:1px 8px;font-size:11px;font-weight:800;white-space:nowrap}
+.tg{border-radius:999px;padding:1px 8px;font-size:11px;font-weight:800;white-space:nowrap}
 .tg.y{background:#fbe7c4;color:#8a5a00;border:1.5px solid #e9c47f}
 .tg.o{background:var(--gold2);color:#3b2600}
 .tg.b{background:var(--blue);color:#fff}
-.tg.r{background:var(--bad);color:#fff}
 .tg.g{background:#dff3e8;color:var(--good);border:1.5px solid #9fd8b8}
 .vc.next{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue)}
-.vc.inv{border-color:var(--bad);box-shadow:0 0 0 2px var(--bad)}
 .vc.done .vh{background:#f3e7cc}
 .offv{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .offv span{background:#eef1f3;border-radius:8px;padding:2px 8px;font-size:13px;color:var(--sub)}
@@ -94,30 +90,28 @@ details[open]>summary::before{content:"▼ "}
 .tpills{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
 .tp{border-radius:999px;padding:6px 16px;font-size:19px;font-weight:800}
 .tp.t0{background:#2fa36b;color:#fff}.tp.t1{background:#5aa0c8;color:#fff}.tp.t2{background:var(--gold2);color:#3b2600}.tp.t3{background:var(--bad);color:#fff}
-.tw{background:var(--bad);color:#fff;border-radius:12px;padding:6px 12px;font-weight:800;font-size:15px}
+.tw{background:var(--bad);color:#fff;border-radius:12px;padding:6px 12px;font-weight:800;font-size:14px}
 .tw.soft{background:#f4ddb4;color:#6b4300}
 .big{background:#eef2f5;border-radius:14px;padding:10px 14px;font-size:15px}
 .big b{font-size:30px}
-/* 買い目ボックス */
+/* 買い目 */
 .buy{background:var(--teal);border:2px solid var(--teal2);border-radius:18px;padding:14px}
 .buyh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:800;margin-bottom:10px}
 .buyh small{font-weight:500;font-size:13px}
 .rcmd{background:var(--goldbg);border:3px solid var(--gold);border-radius:16px;padding:14px}
 .rcmd .lb{font-size:14px;color:var(--sub)}
 .badge{display:inline-block;background:#1e4d3b;color:#bff0c9;border-radius:999px;padding:2px 12px;font-size:13px;font-weight:800;margin:6px 0}
-.badge.w{background:#3f4b55;color:#e7edf1}
 .rcmd .t{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .rcmd .t b{font-size:26px}
 .rcmd .t .pt{color:#8a6a12;font-size:22px;font-weight:800}
 .seebtn{margin-left:auto;border:2px solid var(--gold);background:#fff;border-radius:12px;padding:6px 12px;font-weight:800;color:#8a5a00}
-.fmt{font-size:23px;font-weight:800;letter-spacing:.02em;word-spacing:.4em;margin:8px 0;line-height:1.5;font-variant-numeric:tabular-nums}
+.fmt{font-size:22px;font-weight:800;letter-spacing:.02em;word-spacing:.35em;margin:8px 0;line-height:1.5;font-variant-numeric:tabular-nums}
 .why{font-size:13.5px;color:#3a4a52;margin:6px 0 0}
 .strat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
-.strat button{background:#f5ecd2;border:2px solid #e4d7b3;border-radius:14px;padding:10px 4px;font-weight:800;font-size:15px;line-height:1.25;min-height:58px}
-.strat button small{display:block;font-size:11px;font-weight:800;color:#a088d8}
-.strat button small.ok{color:#8a5a00}
+.strat button{background:#f5ecd2;border:2px solid #e4d7b3;border-radius:14px;padding:8px 4px;font-weight:800;font-size:15px;line-height:1.25;min-height:58px}
+.strat button small{display:block;font-size:11px;font-weight:800;color:var(--sub)}
+.strat button small.rec{color:#8a5a00}
 .strat button[aria-pressed=true]{background:#8eb4dc;border-color:#5f8fc4}
-.strat button:disabled{opacity:.45}
 .marks{font-size:12.5px;color:#26474a;margin-top:8px}
 .nota{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}
 .nota>b{font-size:14px}
@@ -134,29 +128,32 @@ details[open]>summary::before{content:"▼ "}
 .frow .ar{color:var(--sub);font-weight:800;margin:0 2px}
 .frow .grp{display:inline-flex;gap:2px}
 .frow .n{margin-left:auto;font-size:12px;color:var(--sub)}
+.frow.hit{background:#fff4d6;border-radius:8px}
 .tk{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line2)}
 .tk:last-child{border-bottom:0}
 .tk .cs{display:inline-flex;gap:2px;align-items:center}
 .tk .cs i{font-style:normal;color:var(--sub);font-weight:800;margin:0 1px}
 .pb{height:8px;background:#eef1f3;border-radius:4px;overflow:hidden}
 .pb i{display:block;height:100%;background:var(--b1)}
-.tk .o{text-align:right;font-size:12px;color:var(--sub);white-space:nowrap}
-.tk .o b{display:block;color:var(--ink);font-size:14px}
+.tk .o{text-align:right;font-size:13px;font-weight:800;white-space:nowrap}
 .tk.hit{background:#fff4d6;border-radius:8px}
 .hitm{color:var(--bad);font-weight:800}
 .res{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border-radius:14px;padding:10px 12px;margin-bottom:10px;border:2px solid var(--line2)}
 .res.hit{border-color:var(--bad);background:#fff3f3}
-/* 着順の見込み */
+.live{background:#fff;border:2px dashed #7aa6c9;border-radius:14px;padding:10px 12px;margin-top:12px;font-size:14px}
+.live h4{margin:0 0 4px;font-size:15px}
+.up{color:var(--good);font-weight:800}.dn{color:var(--bad);font-weight:800}
+/* 着順 */
 .legend{display:flex;gap:12px;align-items:center;font-size:13px;flex-wrap:wrap}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 .openall{margin-left:auto;border:2px solid var(--line);background:#fff;border-radius:12px;padding:4px 12px;font-weight:800}
-.scale{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin:8px 0 0 52px}
 .rr{display:grid;grid-template-columns:44px 1fr;gap:8px;padding:12px 0;border-bottom:2px solid var(--line2)}
 .rr:last-child{border-bottom:0}
 .rr .top{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
 .rr .nm{font-size:17px;font-weight:800}
-.rr .cl{border:1.5px solid var(--ink);border-radius:6px;padding:0 6px;font-size:13px;font-weight:800}
-.rr .st{border:1.5px solid #8fd1ad;background:#e8f7ef;color:var(--good);border-radius:6px;padding:0 6px;font-size:12px;font-weight:800}
+.cl{border:1.5px solid var(--ink);border-radius:6px;padding:0 6px;font-size:13px;font-weight:800}
+.stl{border:1.5px solid #8fd1ad;background:#e8f7ef;color:var(--good);border-radius:6px;padding:0 6px;font-size:12px;font-weight:800}
+.tipm{border:1.5px solid #e9c47f;background:#fbe7c4;color:#8a5a00;border-radius:6px;padding:0 6px;font-size:12px;font-weight:800}
 .rr .p3{margin-left:auto;font-size:12px;color:var(--sub);white-space:nowrap}
 .rr .p3 b{font-size:26px;color:var(--ink)}
 .sbar{position:relative;display:flex;height:22px;background:var(--b4);border-radius:6px;overflow:hidden;margin:4px 0}
@@ -170,6 +167,30 @@ details[open]>summary::before{content:"▼ "}
 .rr .ps i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
 .rr .ps b{font-size:16px}
 .rr .dd{font-size:13px;color:var(--sub);margin-top:4px}
+.hist{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.hist span{background:#f3f6f8;border-radius:6px;padding:0 6px;font-size:12px}
+/* 並び */
+.nara{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:8px 2px 4px}
+.nara .yudo{flex:none;writing-mode:vertical-rl;font-size:12px;color:var(--sub);border:1.5px dashed var(--mute);border-radius:8px;padding:6px 2px}
+.nara .ln{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;border:2px solid var(--line2);border-radius:12px;padding:6px 6px 4px}
+.nara .ln.mae{border-color:var(--gold);background:#fffaf0}
+.nara .cs{display:flex;gap:3px}
+.nara .tac{font-size:11px;color:var(--sub);white-space:nowrap}
+.nara .lp{font-size:12px;font-weight:800}
+.nara .gap{flex:none;width:10px;border-top:2px dotted var(--mute)}
+.lbar{display:flex;height:28px;border-radius:8px;overflow:hidden;margin:6px 0}
+.lbar span{display:grid;place-items:center;font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden}
+/* 表 */
+.tw2{overflow-x:auto;margin:0 -4px}
+table.gt{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;min-width:420px}
+table.gt th,table.gt td{border-right:1.5px solid var(--line2);border-bottom:1.5px solid var(--line2);padding:6px 3px;text-align:center;vertical-align:middle}
+table.gt th:first-child,table.gt td:first-child{position:sticky;left:0;background:#eef2f6;text-align:left;padding-left:8px;font-weight:800;min-width:78px;z-index:1}
+table.gt thead th{background:#eef2f6;font-weight:800}
+table.gt td b{font-size:15px}
+table.gt td small{display:block;color:var(--sub);font-size:11px}
+table.gt td.g1{background:var(--gr)}
+table.gt td.g2{background:var(--ye)}
+.it{display:block;font-size:10.5px;color:var(--sub);font-weight:500}
 /* 見立て */
 .mitate .ttl{color:var(--blue);font-weight:800;font-size:14px}
 .mitate h3{font-size:22px;margin:6px 0}
@@ -177,60 +198,32 @@ details[open]>summary::before{content:"▼ "}
 .tile{background:var(--sky);border:2px solid var(--sky2);border-radius:14px;padding:8px 10px;min-height:86px}
 .tile .tl{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;line-height:1.25}
 .tile .tl i{flex:none;font-style:normal;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:2px solid var(--sky2);background:#fff;color:var(--blue);font-size:13px}
-.tile .tv{font-size:23px;font-weight:800;margin-top:4px;line-height:1.2}
-.tile .tv small{font-size:13px;color:var(--sub)}
-.tv.g{color:#c9920a}
-/* 攻め方ナビ */
-.nav2 table{width:100%;border-collapse:collapse;font-size:14px}
-.nav2 th,.nav2 td{border:1.5px solid var(--line);padding:6px 4px;text-align:center}
-.nav2 th{background:#f3f6f8;font-weight:800}
-.hb{display:flex;height:30px;border-radius:8px;overflow:hidden;margin:6px 0}
-.hb span{display:grid;place-items:center;font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden}
-.kim{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
-.kim div{background:#f3f6f8;border-radius:12px;padding:8px;text-align:center}
-.kim b{display:block;font-size:24px}
-.kim .top{background:#fff2d6;border:2px solid var(--gold)}
-.oprow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line2);flex-wrap:wrap}
-.oprow>span:first-child{width:92px;font-size:13px;color:var(--sub);font-weight:800}
-.op{display:inline-flex;align-items:center;gap:3px;background:#f3f6f8;border-radius:10px;padding:2px 6px;font-size:13px}
-.op.top{background:#fff2d6}
-/* ここだけ確認 */
+.tile .tv{font-size:22px;font-weight:800;margin-top:4px;line-height:1.2}
+.tile .tv small{font-size:12px;color:var(--sub)}
 .chk{background:var(--sky);border:2px solid #5b4a3a;border-radius:18px;padding:14px 16px;margin-bottom:14px}
 .chk h3{margin:0 0 6px;color:#5b4a3a;font-size:17px}
 .chk p{margin:0 0 6px}
 .chk ul{margin:6px 0 0;padding-left:18px}
-/* 浮きボタン */
 .fab{position:fixed;right:12px;z-index:30;border-radius:18px;border:3px solid var(--gold);background:#13233a;color:var(--gold);font-weight:800;width:76px;padding:6px 4px;text-align:center;font-size:14px;line-height:1.2;box-shadow:0 4px 10px #0003}
 .fab .ic{font-size:22px;display:block}
 .fab.type{bottom:96px}
 .fab.up{bottom:18px;width:64px;height:64px;border-radius:50%;background:var(--teal);color:var(--ink);border:3px solid var(--navy);font-size:28px;right:18px}
-.toast{position:fixed;right:96px;bottom:108px;z-index:31;background:#fff;border:2px solid var(--gold);border-radius:14px;padding:8px 12px;font-size:14px;max-width:230px;box-shadow:0 4px 10px #0002}
-/* 収支・過去 */
+.toast{position:fixed;right:96px;bottom:108px;z-index:31;background:#fff;border:2px solid var(--gold);border-radius:14px;padding:8px 12px;font-size:14px;max-width:240px;box-shadow:0 4px 10px #0002}
 .rec4{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .rc{background:#fff;border:2px solid var(--line2);border-radius:14px;padding:10px 12px}
 .rc .n{font-size:14px;font-weight:800}
 .rc .roi{font-size:28px;font-weight:800}
-.rc .roi.up{color:var(--good)}.rc .roi.dn{color:var(--bad)}
 .rc .s{font-size:12px;color:var(--sub)}
-.dates{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}
-.dates button{flex:none;border:2px solid var(--line);background:#fff;border-radius:12px;padding:4px 10px;font-weight:800;font-size:13px}
-.dates button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
 .hr{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line2);font-size:14px}
 .hr .r{font-weight:800}
 .hr .p{font-size:13px;color:var(--sub)}
 .hr .y{text-align:right;font-weight:800}
-.hr.hit .y{color:var(--bad)}
 .tips li{margin:0 0 10px}
-.mbar{display:grid;grid-template-columns:70px 1fr 50px;gap:8px;align-items:center;font-size:13px;margin:4px 0}
-.mbar .t{height:14px;background:#eef1f3;border-radius:7px;overflow:hidden;position:relative}
-.mbar .t i{display:block;height:100%;background:var(--teal2)}
-.mbar .t b{position:absolute;top:0;bottom:0;width:2px;background:var(--bad)}
 .sheet{position:fixed;inset:0;z-index:50;background:#0006;display:flex;align-items:flex-end;justify-content:center}
 .sheet[hidden],.toast[hidden],.fab[hidden]{display:none}
-.sheet>div{background:var(--bg);border-radius:20px 20px 0 0;padding:16px;width:100%;max-width:720px}
+.sheet>div{background:var(--bg);border-radius:20px 20px 0 0;padding:16px;width:100%;max-width:720px;max-height:85vh;overflow:auto}
 .sheet button,.sheet a{display:block;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px;font-weight:800;color:var(--ink);text-decoration:none}
 .foot{font-size:12px;color:var(--sub);text-align:center;padding:10px}
-.banner{background:#fff6e0;border:2px solid var(--gold);border-radius:14px;padding:8px 12px;font-size:13px;margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -244,7 +237,6 @@ details[open]>summary::before{content:"▼ "}
     <button data-v="all">一括で見る</button>
     <button data-v="guide">🗺️攻略</button>
     <button data-v="race">まとめ</button>
-    <button data-v="past">過去の予想</button>
     <button data-v="money">💰収支</button>
   </nav>
   <div class="sel" id="selbox" hidden>
@@ -269,10 +261,10 @@ details[open]>summary::before{content:"▼ "}
   <button id="mAbout">❓ このページの見方</button>
   <button id="mClose">閉じる</button>
   <div id="about" class="note" hidden>
-    上のタブで画面を切り替えます。「一括で見る」で場を選ぶと、その場のレースの「まとめ」が開きます。<br>
-    買い目は各レースの締切6分前のオッズで判定します。「◎おすすめ」はシステムの予想、「期待値狙い」は確率×オッズが1を超える目（紙上で記録中）です。
-    3連単の本線・穴狙い・万車券狙いはAIの確率から組んだ参考の買い目で、まだ実績で確かめていません（検証中）。<br>
-    このページは期待値の研究記録で、購入の推奨ではありません。車券の購入は20歳から、自分の判断と余裕資金の範囲で。
+    <b>予習</b>：前日の夜（20〜21時）に、出走表・並び・記者の予想・ネット競輪の条件別成績だけで（オッズは使わずに）AIが予想します。当日の朝6時前後に欠車などを反映して作り直します。レースの型と買い目は、オッズが動いても変わりません。<br>
+    <b>直前</b>：締切6分前にオッズを取り直したレースには、AIとオッズの見方の差（割安・割高）を足します。<br>
+    <b>復習</b>：レースが終わると結果と、各作戦が当たったかが出ます。<br>
+    作戦の印（◎○△×）は、同じ型のレースでの過去の回収率の順です。どの作戦も100%には届いていません。予想の参考として使ってください。車券の購入は20歳から、自分の判断と余裕資金の範囲で。
   </div>
 </div></div>
 
@@ -285,7 +277,11 @@ const sum = (a, f) => a.reduce((x, y) => x + f(y), 0);
 const car = (n, cls = "") => `<span class="car ${cls}" style="background:var(--c${n});color:var(--t${n})">${n}</span>`;
 const WD = ["日", "月", "火", "水", "木", "金", "土"];
 const VENUES = ["函館","青森","いわき平","弥彦","前橋","取手","宇都宮","大宮","西武園","京王閣","立川","松戸","千葉","川崎","平塚","小田原","伊東","静岡","名古屋","岐阜","大垣","豊橋","富山","松阪","四日市","福井","奈良","向日町","和歌山","岸和田","玉野","広島","防府","高松","小松島","高知","松山","小倉","久留米","武雄","佐世保","別府","熊本"];
-const TYPE = { qn: "2車複", wide: "ワイド", ex: "2車単", trio: "3連複", yoso: "3連単", invest: "★投資" };
+const TYPES = ["固い", "普通", "荒れ", "大荒れ"], TCLS = { "固い": "t0", "普通": "t1", "荒れ": "t2", "大荒れ": "t3" };
+const TDESC = { "固い": "AIの本命の1着の見込みが高く、上位で決まりやすいレース。", "普通": "本命はいるが、相手は広め。", "荒れ": "本命の1着の見込みが低め。2〜3番手の台頭もある。", "大荒れ": "本命不在の混戦。人気薄の絡む決着も多い。" };
+const NK = { class: "レース種目", perimeter: "周長", deemed: "見なし直線", jyo: "この場", position: "今回の位置", time: "時間帯", schedule: "日程", grade: "グレード", samepref: "同県との同乗" };
+const POSN = { 1: "ラインの先頭", 2: "番手", 3: "3番手以降" };
+const STRAT_ORDER = ["honmei", "jishin", "hit", "balance", "genkaku", "honsen", "ana", "man"];
 
 function nowJST() {
   const n = new Date();
@@ -297,419 +293,397 @@ const fmtDate = d => { const t = new Date(d + "T00:00:00+09:00"); return `${t.ge
 const slashDate = d => String(d || "").replace(/-/g, "/");
 
 /* ---- 状態 ---- */
-let D = {}, H = null;
-const S = { v: "all", venue: null, rno: null, strat: null, nota: "fm", open: new Set(), pastDate: null, toast: 0 };
-try { const s = JSON.parse(localStorage.getItem("evb2") || "{}"); if (s.nota) S.nota = s.nota; } catch (e) {}
-const saveP = () => { try { localStorage.setItem("evb2", JSON.stringify({ nota: S.nota })); } catch (e) {} };
+let Y = null, IDX = [], D = {}, RES = {};       // Y=予習, D=直前（今の判定）, RES=結果
+const S = { v: "all", date: null, venue: null, rno: null, strat: null, nota: "fm", open: new Set(), tbl: "w", toast: 0 };
+try { const s = JSON.parse(localStorage.getItem("evb2") || "{}"); if (s.nota) S.nota = s.nota; if (s.tbl) S.tbl = s.tbl; } catch (e) {}
+const saveP = () => { try { localStorage.setItem("evb2", JSON.stringify({ nota: S.nota, tbl: S.tbl })); } catch (e) {} };
 
-/* ---- レースのデータ（判定ボード＋買い目）を1つにまとめる ---- */
-function races() {
-  const b = D.board; if (!b?.races) return [];
-  const pk = D.picks?.date === b.date ? D.picks.races : [];
-  return b.races.map(r => ({ ...(pk.find(p => p.venue === r.venue && p.race_no === r.race_no) || {}), ...r }));
-}
+const races = () => Y?.races || [];
 const raceOf = (v, n) => races().find(r => r.venue === v && r.race_no === n);
-const venuesToday = () => { const vs = [...new Set(races().map(r => r.venue))]; return vs.sort((a, b) => VENUES.indexOf(a) - VENUES.indexOf(b)); };
-
-/* ---- レースの型（本命の3着内の見込み＝オッズから出した確率で4段階。数字は過去2年の実績） ---- */
-const TYPES = [
-  { k: "固い", min: .85, cls: "t0", fab: "固い", d: "この帯の本命は過去2年で実際92.6%が3着内（オッズの見積もりより＋2.5ポイント）。" },
-  { k: "本命寄り", min: .75, cls: "t1", fab: "本命寄り", d: "この帯の本命は実際81.4%が3着内（見積もりより＋1.6ポイント）。" },
-  { k: "ふつう", min: .65, cls: "t2", fab: "ふつう", d: "本命は見積もりどおり約7割。10回に3回は3着を外す。" },
-  { k: "混戦", min: 0, cls: "t3", fab: "混戦", d: "本命でも約6割しか来ない帯。4割は3着を外す。" }];
-function favOf(r) { const R = (r.fc?.riders || []).filter(x => x.m3 != null); return R.length ? R.reduce((p, q) => q.m3 > p.m3 ? q : p) : null; }
-function typeOf(r) { const f = favOf(r); if (!f) return null; const i = TYPES.findIndex(t => f.m3 >= t.min); return { ...TYPES[i], i, fav: f }; }
-
-/* ---- 3連単の確率（各車の1着確率からハービル式で並びの確率を出す） ---- */
-function triProbs(r, key = "p1") {
-  const R = (r.fc?.riders || []).filter(x => x[key] != null);
-  const tot = sum(R, x => x[key]) || 1, p = new Map(R.map(x => [x.car, x[key] / tot])), cs = [...p.keys()], out = [];
-  for (const a of cs) for (const b of cs) if (b !== a) for (const c of cs) if (c !== a && c !== b) {
-    const pa = p.get(a), pb = p.get(b), pc = p.get(c);
-    if (1 - pa <= 0 || 1 - pa - pb <= 0) continue;
-    out.push({ combo: `${a}-${b}-${c}`, p: pa * pb / (1 - pa) * pc / (1 - pa - pb) });
-  }
-  return out;
+const venuesOf = () => [...new Set(races().map(r => r.venue))].sort((a, b) => VENUES.indexOf(a) - VENUES.indexOf(b));
+/* 直前の判定（今の仕組み）と結果を、同じレースに結びつける */
+function liveOf(r) {
+  const b = D.board; if (!b || b.date !== Y?.date) return null;
+  const x = b.races.find(q => q.venue === r.venue && +q.race_no === r.race_no);
+  const p = D.picks?.date === Y.date ? D.picks.races.find(q => q.venue === r.venue && +q.race_no === r.race_no) : null;
+  return x ? { ...(p || {}), ...x } : null;
 }
-/* 計算で組む3連単（本線・穴狙い・万車券狙い）。推定オッズ＝0.75÷市場の確率（オッズから出した各車の1着確率で同じ計算） */
-function calcStrats(r) {
-  if (!r.fc?.riders?.length) return {};
-  const P = triProbs(r, "p1"), M = new Map(triProbs(r, "m1").map(x => [x.combo, x.p]));
-  const all = P.map(x => ({ ...x, m: M.get(x.combo) || 1e-6, odds: .75 / (M.get(x.combo) || 1e-6), stake: 100 })).sort((a, b) => b.p - a.p);
-  const fav = [...r.fc.riders].sort((a, b) => b.p1 - a.p1)[0]?.car;
-  const hon = []; let cum = 0;
-  for (const x of all) { if (hon.length >= 10 || (hon.length >= 6 && cum >= .35)) break; hon.push(x); cum += x.p; }
-  const ana = all.filter(x => +x.combo.split("-")[0] !== fav && x.odds >= 15 && x.odds < 100).slice(0, 12);
-  const man = all.filter(x => x.odds >= 100).sort((a, b) => b.p / b.m - a.p / a.m || b.p - a.p).slice(0, 10).sort((a, b) => b.p - a.p);
-  const hit = bs => { const c = r.result?.combo; return bs.map(x => ({ ...x, hit: c ? x.combo === c : undefined })); };
-  return { hon: hit(hon), ana: hit(ana), man: hit(man) };
+const resOf = r => RES[r.race_id] || null;
+const tri = r => { const x = resOf(r); return x ? `${x.first}-${x.second}-${x.third}` : null; };
+const isDone = r => !!resOf(r) || (Y?.date < nowJST().date);
+
+/* ---- 作戦の印：同じ型のレースで、過去の回収率が高い順に ◎（おすすめ）○ △ × ---- */
+function marksOf(type) {
+  const t = Y?.table?.[type]; if (!t) return {};
+  const rs = Object.entries(t.strats).filter(([, v]) => v.roi != null), best = Math.max(...rs.map(([, v]) => v.roi));
+  const m = {};
+  for (const [k, v] of rs) m[k] = k === t.rec ? "◎" : v.roi >= best - .03 ? "○" : v.roi >= best - .07 ? "△" : "×";
+  return m;
 }
 
-/* ---- 作戦（タブ） ---- */
-function strategies(r) {
-  const C = calcStrats(r), P = D.paper || {};
-  const L = [];
-  const rec = r.rec && (r[r.rec] || []).length ? r.rec : null;
-  L.push({ id: "rec", label: "おすすめ", sub: rec ? TYPE[rec] : "", k: rec, bs: rec ? r[rec] : [], rec: P.rec?.total, ok: true });
-  const ev = [...(r.evr2 || []).map(x => ({ ...x, kk: "qn" })), ...(r.evr3 || []).map(x => ({ ...x, kk: "trio" }))];
-  L.push({ id: "ev", label: "期待値狙い", sub: "紙上で記録中", k: "mix", bs: ev, rec: P.evr?.total });
-  L.push({ id: "trio", label: "3連複", sub: "", k: "trio", bs: r.trio || [], rec: P.trio?.total });
-  L.push({ id: "qn", label: "2車複", sub: "", k: "qn", bs: r.qn || [], rec: P.qn?.total });
-  L.push({ id: "hon", label: "本線", sub: "3連単・検証中", k: "yoso", bs: C.hon || [], calc: true });
-  L.push({ id: "ana", label: "穴狙い", sub: "3連単・検証中", k: "yoso", bs: C.ana || [], calc: true });
-  L.push({ id: "man", label: "万車券狙い", sub: "3連単・検証中", k: "yoso", bs: C.man || [], calc: true });
-  return L;
-}
-
-/* ---- まとめ表記（フォーメーション） ---- */
-function fmYoso(bs) {          // 3連単：1着ごとに、同じ3着の組をまとめる
+/* ---- まとめ表記（3連単のフォーメーション：1着ごとに、同じ3着の組をまとめる） ---- */
+function fmRows(cs) {
   const by = new Map(), w = new Map();
-  for (const b of bs) { const [a, x, y] = b.combo.split("-").map(Number);
+  for (const b of cs) { const [a, x, y] = b.c.split("-").map(Number);
     if (!by.has(a)) by.set(a, new Map()); const m = by.get(a); if (!m.has(x)) m.set(x, new Set()); m.get(x).add(y); w.set(a, (w.get(a) || 0) + b.p); }
   const rows = [];
   for (const a of [...by.keys()].sort((p, q) => w.get(q) - w.get(p))) {
     const g = new Map();
     for (const [x, ys] of by.get(a)) { const k = [...ys].sort((p, q) => p - q).join(","); if (!g.has(k)) g.set(k, []); g.get(k).push(x); }
-    for (const [k, xs] of g) rows.push({ f: [[a], xs.sort((p, q) => p - q), k.split(",").map(Number)], n: xs.length * k.split(",").length, sep: "-" });
+    for (const [k, xs] of g) rows.push({ f: [[a], xs.sort((p, q) => p - q), k.split(",").map(Number)], n: xs.length * k.split(",").length });
   }
   return rows;
 }
-function fmBox(bs) {           // 3連複・2車複：軸ごとにまとめる（ボックスにしない）
-  const ks = bs.map(b => b.combo.split(/[-=]/).map(Number).sort((a, c) => a - c));
-  const n = ks[0]?.length || 0, rows = [], left = new Set(ks.map(k => k.join("=")));
-  while (left.size) {
-    const cnt = new Map(); for (const k of left) for (const c of k.split("=")) cnt.set(+c, (cnt.get(+c) || 0) + 1);
-    const ax = [...cnt.entries()].sort((a, c) => c[1] - a[1])[0][0];
-    const mine = [...left].filter(k => k.split("=").map(Number).includes(ax));
-    if (n === 2) { rows.push({ f: [[ax], mine.map(k => k.split("=").map(Number).find(c => c !== ax)).sort((a, c) => a - c)], n: mine.length, sep: "=" }); mine.forEach(k => left.delete(k)); continue; }
-    const c2 = new Map(); for (const k of mine) for (const c of k.split("=").map(Number)) if (c !== ax) c2.set(c, (c2.get(c) || 0) + 1);
-    const b = [...c2.entries()].sort((a, c) => c[1] - a[1])[0][0];
-    const ab = mine.filter(k => k.split("=").map(Number).includes(b));
-    if (ab.length >= 2 || mine.length === 1) { rows.push({ f: [[ax], [b], ab.map(k => k.split("=").map(Number).find(c => c !== ax && c !== b)).sort((a, c) => a - c)], n: ab.length, sep: "=" }); ab.forEach(k => left.delete(k)); }
-    else { const k = mine[0]; rows.push({ f: k.split("=").map(Number).map(c => [c]), n: 1, sep: "=" }); left.delete(k); }
-  }
-  return rows;
+const fmText = cs => fmRows(cs).map(r => r.f.map(c => c.join("")).join("-")).join("　");
+function fmHTML(cs, win) {
+  return fmRows(cs).map(r => { const hit = win && r.f[0].includes(+win[0]) && r.f[1].includes(+win[2]) && r.f[2].includes(+win[4]);
+    return `<div class="frow${hit ? " hit" : ""}">${r.f.map(c => `<span class="grp">${c.map(n => car(n)).join("")}</span>`).join('<span class="ar">▶</span>')}<span class="n">${hit ? '<b class="hitm">的中 </b>' : ""}${r.n}点</span></div>`; }).join("");
 }
-const fmRowsOf = (bs, k) => !bs.length ? [] : k === "yoso" ? fmYoso(bs) : k === "mix" ? [...fmBox(bs.filter(b => b.kk === "qn")), ...fmBox(bs.filter(b => b.kk === "trio"))] : fmBox(bs);
-const fmText = (bs, k) => fmRowsOf(bs, k).map(r => r.f.map(c => c.join("")).join(r.sep)).join("　");
-function fmHTML(bs, k) {
-  return fmRowsOf(bs, k).map(r => `<div class="frow">${r.f.map(c => `<span class="grp">${c.map(n => car(n)).join("")}</span>`).join(`<span class="ar">${r.sep === "-" ? "▶" : "＝"}</span>`)}<span class="n">${r.n}点</span></div>`).join("");
-}
-function oneHTML(bs, k) {
-  const mx = Math.max(...bs.map(b => b.p), .001);
-  return [...bs].sort((a, b) => b.p - a.p).map(b => {
-    const ns = b.combo.split(/[-=]/), sep = /=/.test(b.combo) ? "＝" : "▶";
-    return `<div class="tk${b.hit ? " hit" : ""}"><span class="cs">${ns.map(n => car(n)).join(`<i>${sep}</i>`)}${b.hit ? '<span class="hitm">　的中</span>' : ""}</span>
-      <span class="pb"><i style="width:${(b.p / mx * 100).toFixed(0)}%"></i></span>
-      <span class="o"><b>${pct(b.p, 1)}</b>${b.odds ? (k === "yoso" && b.m ? "推定" : "") + b.odds.toFixed(1) + "倍" : ""}${b.stake ? "・" + b.stake.toLocaleString() + "円" : ""}</span></div>`; }).join("");
+function oneHTML(cs, win) {
+  const mx = Math.max(...cs.map(b => b.p), .001);
+  return [...cs].sort((a, b) => b.p - a.p).map(b => `<div class="tk${b.c === win ? " hit" : ""}"><span class="cs">${b.c.split("-").map(n => car(n)).join("<i>▶</i>")}${b.c === win ? '<span class="hitm">　的中</span>' : ""}</span>
+      <span class="pb"><i style="width:${(b.p / mx * 100).toFixed(0)}%"></i></span><span class="o">${pct(b.p, 1)}</span></div>`).join("");
 }
 
-/* ---- 描画：ヘッダー ---- */
+/* ---- ヘッダー ---- */
 function renderHead() {
-  const n = nowJST(), b = D.board, live = b && b.date === n.date && b.races.some(r => r.status === "wait" && r.deadline > n.hm);
+  const n = nowJST();
+  const live = D.board && D.board.date === n.date && D.board.races.some(r => r.status === "wait" && r.deadline > n.hm);
   $("#dot").className = "dot" + (live ? " on" : "");
   document.querySelectorAll("#tabs button").forEach(x => x.dataset.v === S.v ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current"));
   const inRace = S.v === "race" && S.venue;
   $("#back").hidden = !inRace;
-  $("#selbox").hidden = !(S.v === "race");
-  if (inRace) {
-    const r = raceOf(S.venue, S.rno);
-    $("#htitle").innerHTML = r ? `${esc(r.venue)} ${r.race_no}R ${esc(r.deadline)}締切<br>(${slashDate(b.date)})` : esc(S.venue);
-  } else $("#htitle").textContent = S.v === "race" ? "場を選択してください" : ({ all: "場を選択してください", guide: "攻略", past: "過去の予想", money: "収支" })[S.v];
-  if (S.v === "race") {
-    const vs = venuesToday(), rs = races();
-    $("#selV").innerHTML = vs.map(v => { const vr = rs.filter(r => r.venue === v), done = !vr.some(r => r.deadline > n.hm) || b.date < n.date;
+  $("#selbox").hidden = S.v !== "race";
+  const r = inRace ? raceOf(S.venue, S.rno) : null;
+  $("#htitle").innerHTML = r ? `${esc(r.venue)} ${r.race_no}R${r.deadline ? " " + esc(r.deadline) + "締切" : ""}<br>(${slashDate(Y.date)})`
+    : ({ all: "場を選択してください", race: "場を選択してください", guide: "攻略", money: "収支" })[S.v];
+  if (S.v === "race" && Y) {
+    const vs = venuesOf();
+    $("#selV").innerHTML = vs.map(v => { const vr = races().filter(q => q.venue === v), done = vr.every(isDone);
       return `<option value="${esc(v)}"${v === S.venue ? " selected" : ""}>${esc(v)}${done ? "（終了）" : ""}</option>`; }).join("");
-    const vr = rs.filter(r => r.venue === S.venue).sort((a, c) => a.race_no - c.race_no);
-    $("#selR").innerHTML = vr.map(r => `<option value="${r.race_no}"${r.race_no === S.rno ? " selected" : ""}>${r.race_no}R</option>`).join("");
-    const i = vr.findIndex(r => r.race_no === S.rno);
+    const vr = races().filter(q => q.venue === S.venue).sort((a, c) => a.race_no - c.race_no);
+    $("#selR").innerHTML = vr.map(q => `<option value="${q.race_no}"${q.race_no === S.rno ? " selected" : ""}>${q.race_no}R</option>`).join("");
+    const i = vr.findIndex(q => q.race_no === S.rno);
     $("#prev").disabled = i <= 0; $("#nextR").disabled = i < 0 || i >= vr.length - 1;
-    $("#datel").textContent = `${b ? b.date : ""}${b && b.date !== n.date ? "・今日の判定はまだありません（前回のデータ）" : ""}`;
   }
+  $("#datel").innerHTML = `▶ <select id="selD" aria-label="日付">${IDX.map(d => `<option value="${d}"${d === Y?.date ? " selected" : ""}>${d}${d === n.date ? "（今日）" : d > n.date ? "（明日）" : ""}</option>`).join("")}</select> 日付を変更`;
 }
 
 /* ---- 一括で見る ---- */
+function condHTML() {
+  // 選んだ日の◎おすすめ（AIの予習）の成績
+  const rs = races().filter(r => resOf(r));
+  if (!rs.length) return "";
+  let st = 0, pay = 0, hit = 0;
+  for (const r of rs) { const k = r.rec, cs = r.strats[k] || [], w = tri(r), x = resOf(r);
+    st += cs.length * 100; if (cs.some(c => c.c === w)) { hit++; pay += +x.tri_payout || 0; } }
+  return `<div class="cond"><h3>📒 ${Y.date === nowJST().date ? "今日" : fmtDate(Y.date)}のAI買い目の調子</h3>
+    <div class="ln">◎おすすめ　的中 <b>${hit}/${rs.length}R</b>・回収率 <b>${st ? Math.round(pay / st * 100) : 0}%</b></div></div>`;
+}
 function renderAll() {
-  const n = nowJST(), b = D.board, rs = races();
-  if (!b) return `<div class="empty">データを読み込めませんでした</div>`;
-  const old = b.date !== n.date;
-  // 今日（または直近）のAI予想の調子
-  const day = H?.days?.find(d => d.date === b.date) || H?.days?.[0], s = day?.summary?.rec;
-  const cond = s ? `<div class="cond"><h3>📒 ${day.date === n.date ? "今日" : fmtDate(day.date)}のAI予想の調子</h3>
-    <div class="ln">◎おすすめ　的中 <b>${s.race_hits}/${s.settled}R</b>・回収率 <b>${s.settled_stake ? Math.round(s.payout / s.settled_stake * 100) : 0}%</b></div>
-    ${D.paper?.rec?.total ? `<div class="ln">これまで通算：回収率 ${Math.round(D.paper.rec.total.roi * 100)}%（${D.paper.rec.total.races}R・${D.paper.rec.total.days}日）</div>` : ""}</div>` : "";
-  const vs = venuesToday();
-  const nextR = rs.filter(r => r.status === "wait" && r.deadline > n.hm && !old).sort((a, c) => a.deadline.localeCompare(c.deadline))[0];
+  if (!Y) return `<div class="empty">予習データを読み込めませんでした</div>`;
+  const n = nowJST(), rs = races(), vs = venuesOf(), today = Y.date === n.date;
+  const nextR = today ? rs.filter(r => r.deadline && r.deadline > n.hm).sort((a, c) => a.deadline.localeCompare(c.deadline))[0] : null;
   const cards = vs.map(v => {
-    const vr = rs.filter(r => r.venue === v), up = vr.filter(r => !old && r.deadline > n.hm), judged = vr.filter(r => r.status !== "wait");
-    const types = vr.map(typeOf).filter(Boolean), mix = types.filter(t => t.i === 3).length, hard = types.filter(t => t.i <= 1).length;
-    const inv = vr.some(r => r.invest && (!old && r.deadline > n.hm));
+    const vr = rs.filter(r => r.venue === v).sort((a, c) => a.race_no - c.race_no);
+    const up = vr.filter(r => !isDone(r) && (!today || !r.deadline || r.deadline > n.hm));
+    const ara = vr.filter(r => r.type === "荒れ" || r.type === "大荒れ").length, kata = vr.filter(r => r.type === "固い").length;
     const tags = [];
-    if (inv) tags.push('<span class="tg r">★買い</span>');
-    if (mix >= vr.length / 2) tags.push('<span class="tg o">荒れ傾向</span>');
-    else if (hard >= vr.length / 2) tags.push('<span class="tg b">本命堅め</span>');
-    const st = !up.length ? "本日終了" : `判定 ${judged.length}/${vr.length}`;
-    const nx = up[0] ? `<span class="tg y">次 ${up[0].race_no}R ${esc(up[0].deadline)}</span>` : '<span class="tg g">結果を見る</span>';
-    return `<button class="vc${nextR?.venue === v ? " next" : ""}${inv ? " inv" : ""}${!up.length ? " done" : ""}" data-venue="${esc(v)}">
+    if (ara >= vr.length * .6) tags.push('<span class="tg o">荒れ傾向</span>');
+    else if (kata >= vr.length * .4) tags.push('<span class="tg b">本命堅め</span>');
+    const st = !up.length ? "本日終了" : Y.date > n.date ? "予習表示" : "予習・直前";
+    const nx = up[0] ? `<span class="tg y">${up[0].deadline ? `次 ${up[0].race_no}R ${esc(up[0].deadline)}` : `${up[0].race_no}Rから`}</span>` : '<span class="tg g">復習できます</span>';
+    return `<button class="vc${nextR?.venue === v ? " next" : ""}${!up.length ? " done" : ""}" data-venue="${esc(v)}">
       <div class="vh"><div class="vn">${esc(v)}</div><div class="vs">${vr.length}R</div></div>
       <div class="vb"><span>${st}</span>${nx}${tags.join("")}</div></button>`; }).join("");
   const off = VENUES.filter(v => !vs.includes(v));
-  return `${old ? `<div class="banner">今日（${fmtDate(n.date)}）の判定はまだ始まっていません。下は ${fmtDate(b.date)} のレースです。</div>` : ""}${cond}
+  return `${Y.date < n.date ? `<div class="banner">${fmtDate(Y.date)} のレースです（今日の予習はまだできていません）。</div>` : ""}${condHTML()}
     <details class="card" style="padding:12px 16px"><summary>🏷️ 場のカードの印の見方</summary><div class="note">
-      <b>判定 ○/○</b>＝締切6分前の判定が済んだレース数。<b>次</b>＝次に締切が来るレース。<br>
-      <b>荒れ傾向</b>＝半分以上のレースが「混戦」（本命の3着内の見込みが65%未満）。<b>本命堅め</b>＝半分以上が「固い・本命寄り」。<br>
-      <b>★買い</b>＝期待値の基準を満たした買い目がある。青い枠＝次に判定するレースの場、赤い枠＝★買いがある場。</div></details>
-    <div class="h2">本日開催 <small>${vs.length}場・${rs.length}レース</small></div>
+      <b>予習表示</b>＝前日夜の予想（オッズなし）。<b>予習・直前</b>＝当日。締切6分前の判定が済んだレースは、オッズとの差の印も出ます。<br>
+      <b>荒れ傾向</b>＝6割以上のレースが「荒れ・大荒れ」。<b>本命堅め</b>＝4割以上が「固い」。青い枠＝次に締切が来る場。</div></details>
+    <div class="h2">${fmtDate(Y.date)}の開催 <small>${vs.length}場・${rs.length}レース</small></div>
     <div class="vgrid">${cards}</div>
     <details class="card" style="margin-top:14px;padding:12px 16px"><summary>開催なしの場（${off.length}）</summary><div class="offv">${off.map(v => `<span>${esc(v)}</span>`).join("")}</div></details>`;
 }
 
-/* ---- まとめ（1レース） ---- */
+/* ---- まとめ：決着の傾向 ---- */
 function trendHTML(r) {
-  const t = typeOf(r); if (!t) return "";
-  const nm = r.names || {}, f = t.fav;
-  const col = (r.fc?.collapse || []).filter(c => c.cars.length >= 2).sort((a, c) => c.p - a.p)[0];
-  const favCol = (r.fc?.collapse || []).find(c => c.cars.includes(f.car));
+  const R = r.riders, by = [...R].sort((a, b) => b.p[0] - a.p[0]), f = by[0], s2 = by[1];
+  const p3 = x => x.p[0] + x.p[1] + x.p[2];
   const warn = [];
-  if (t.i === 3) warn.push(`<span class="tw">⚠ 本命${f.car}番も3着外が多い帯</span>`);
-  if (f.p3 - f.m3 <= -.03) warn.push(`<span class="tw">⚠ ${f.car}番はオッズほど来ない</span>`);
-  if (favCol && favCol.p >= .25) warn.push(`<span class="tw soft">本命のラインが崩れる ${pct(favCol.p, 0)}</span>`);
-  const kim = (r.fc?.kim || []).slice().sort((a, c) => c.p - a.p)[0];
-  return `<div class="card trend ${t.cls}"><div class="h2">このレースの決着の傾向 <small>判定前から</small></div>
-    <div class="tpills"><span class="tp ${t.cls}">${t.k}</span>${warn.join("")}</div>
-    <div class="big">本命 ${car(f.car)} <b style="font-size:17px">${esc(nm[f.car] || "")}</b> の3着内の見込みが <b>${pct(f.m3, 0)}</b><span class="muted">（オッズから）</span></div>
-    <p style="margin:10px 0 0">${t.d} AIの見込みは ${pct(f.p3, 0)}${Math.abs(f.p3 - f.m3) >= .02 ? `（オッズより${f.p3 > f.m3 ? "＋" : "−"}${Math.abs((f.p3 - f.m3) * 100).toFixed(0)}ポイント）` : "（オッズとほぼ同じ）"}。</p>
-    ${kim ? `<p style="margin:6px 0 0">いちばん多そうな決まり手は <b>${esc(kim.k)}</b>（${pct(kim.p, 0)}）。${col ? `いちばん崩れやすいのは ${col.cars.join("-")} ライン（誰も3着に入らない ${pct(col.p, 0)}）。` : ""}</p>` : ""}
-    <div class="note">型は本命の3着内の見込み（オッズから出した確率）で4段階に分けています。帯ごとの数字は2024年11月〜2026年11月の約5万レースの実績です。今回の結果を約束するものではありません。</div></div>`;
+  if (f.pos === 2) warn.push(`<span class="tw soft">本命は番手（前は${R.find(x => x.line === f.line && x.pos === 1)?.car}番）</span>`);
+  if (f.lsize === 1) warn.push(`<span class="tw">⚠ 本命が単騎</span>`);
+  const tipTop = R.find(x => x.tip === "◎");
+  if (tipTop && tipTop.car !== f.car) warn.push(`<span class="tw soft">記者の◎は${tipTop.car}番</span>`);
+  if (r.type === "大荒れ") warn.push(`<span class="tw">⚠ 本命不在</span>`);
+  const jir = R.filter(x => x.style === "逃").length;
+  const t = Y.table?.[r.type];
+  return `<div class="card trend ${TCLS[r.type]}"><div class="h2">このレースの決着の傾向 <small>前日の予習から</small></div>
+    <div class="tpills"><span class="tp ${TCLS[r.type]}">${r.type}</span>${warn.join("")}</div>
+    <div class="big">本命 ${car(f.car)} <b style="font-size:17px">${esc(f.name)}</b> の1着の見込みが <b>${pct(f.p[0], 0)}</b></div>
+    <p style="margin:10px 0 0">${TDESC[r.type]} 対抗は ${car(s2.car, "")} ${esc(s2.name)}（1着 ${pct(s2.p[0], 0)}）。本命の3着以内の見込みは ${pct(p3(f), 0)}。</p>
+    <p style="margin:6px 0 0">逃げ型（逃）は ${jir}人${jir === 1 ? "＝先行1車で、逃げ型ラインの番手・3番手に展開が向きやすい" : jir >= 3 ? "＝先行争いでもつれやすい" : ""}。</p>
+    ${t ? `<div class="note">「${r.type}」は全レースの約${Math.round(t.share * 100)}%。型はAIの本命の1着の見込みで4段階に分けています（${esc(Y.model?.check_period || "")}の${(Y.model?.check_races || 0).toLocaleString()}レースで区切りを決定）。今回の結果を約束するものではありません。</div>` : ""}</div>`;
 }
+
+/* ---- 買い目 ---- */
 function buyHTML(r) {
-  const n = nowJST(), t = typeOf(r), L = strategies(r), P = D.paper || {};
-  const judged = r.status && r.status !== "wait";
-  if (!S.strat || !L.find(x => x.id === S.strat && x.bs.length)) S.strat = (L.find(x => x.id === "rec" && x.bs.length) || L.find(x => x.bs.length) || L[0]).id;
-  const rec = L[0], cur = L.find(x => x.id === S.strat);
-  const left = D.board.date === n.date ? mins(r.deadline) - 6 - mins(n.hm) : null;
-  const recT = P.rec?.total;
-  const head = rec.bs.length
-    ? `<div class="rcmd"><div class="lb">このレースのおすすめ（${t ? t.k : "—"}）</div>
-        <span class="badge">締切6分前のオッズで判定済み</span>
-        <div class="t"><b>${TYPE[rec.k]}</b><span class="pt">${rec.bs.length}点</span><button class="seebtn" data-strat="rec">買い目を見る</button></div>
-        <div class="fmt">${esc(fmText(rec.bs, rec.k))}</div>
-        ${r.rec_reason ? `<p class="why">${esc(r.rec_reason.replace(/^予想：/, ""))}</p>` : ""}
-        ${recT ? `<p class="why">これまでの実績（${recT.days}日・${recT.races}R）：回収率 <b>${Math.round(recT.roi * 100)}%</b>・的中率 <b>${pct(recT.race_hits / recT.races, 1)}</b>。${recT.roi < 1 ? "100%には届いていないので、損を減らす目安です。" : ""}</p>` : ""}</div>`
-    : `<div class="rcmd"><div class="lb">このレースのおすすめ（${t ? t.k : "—"}）</div>
-        <span class="badge w">${judged ? "おすすめの買い目なし" : left != null && left > 0 ? `判定まであと${left}分` : "判定待ち"}</span>
-        <p class="why">${judged ? "このレースはシステムのおすすめが出ていません。下の作戦から参考の買い目を見られます。" : "締切6分前にオッズを取り直して、ここにおすすめの買い目が出ます。それまでは下の3連単（AIの確率から組んだ参考）を見られます。"}</p></div>`;
-  const mark = x => x.id === "rec" ? "◎ " : "";
-  const tabs = L.map(x => `<button data-strat="${x.id}" aria-pressed="${x.id === S.strat}"${x.bs.length ? "" : " disabled"}>${mark(x)}${x.label}<small class="${x.id === "rec" ? "ok" : ""}">${x.id === "rec" ? "おすすめ" : x.bs.length ? (x.rec ? `実績 回収${Math.round(x.rec.roi * 100)}%` : esc(x.sub)) : "なし"}</small></button>`).join("");
-  let body = "";
-  if (cur?.bs.length) {
-    const st = sum(cur.bs, b => b.stake || 0), hp = sum(cur.bs, b => b.p);
-    const pays = cur.bs.filter(b => b.odds).map(b => (b.stake || 100) * b.odds);
-    body = `<div class="panel"><div class="kv"><div><span>点数・金額</span><b>${cur.bs.length}点</b> ${st ? `<small>${st.toLocaleString()}円</small>` : ""}</div>
-      <div><span>当たる見込み</span><b>${pct(hp, 0)}</b></div>
-      <div><span>${cur.calc ? "推定配当" : "当たれば"}</span><b style="font-size:14px">${pays.length ? Math.round(Math.min(...pays)).toLocaleString() + "〜" + Math.round(Math.max(...pays)).toLocaleString() + "円" : "—"}</b></div></div>
-      ${S.nota === "fm" ? fmHTML(cur.bs, cur.k) : oneHTML(cur.bs, cur.k)}
-      ${cur.calc ? `<div class="note">AIの確率（各車の1着確率から並びの確率を計算）で組んだ参考の買い目で、各100円。推定配当はオッズから出した確率で計算した目安で、実際の配当とは違います。まだ実績で確かめていません。</div>` : ""}
-      ${cur.id === "ev" ? `<div class="note">確率×オッズが1を超える目（2車複・3連複を各100円）。紙上で記録中で、まだ実際には勧めていません。</div>` : ""}</div>`;
-  }
-  const res = r.result?.combo ? resultHTML(r, cur) : "";
-  return `<div class="card" id="buybox" style="padding:12px"><div class="h2">買い目 <small>どの作戦も同じレースの見込みから</small></div>
-    ${res}<div class="buy"><div class="buyh"><span>買い目</span><small>AIの見込みで見た目安：<b>${t ? t.k : "—"}</b></small></div>${head}
+  const n = nowJST(), mk = marksOf(r.type), tb = Y.table?.[r.type], names = Y.strat_names || {};
+  if (!S.strat || !r.strats[S.strat]) S.strat = r.rec;
+  const rec = r.rec, rcs = r.strats[rec] || [], rt = tb?.strats?.[rec];
+  const win = tri(r), x = resOf(r);
+  const res = x ? `<div class="res${(r.strats[S.strat] || []).some(c => c.c === win) ? " hit" : ""}"><b>結果</b> ${win.split("-").map(c => car(c)).join("▶")} <b>${yen(+x.tri_payout)}</b>${x.tri_pop ? `<span class="muted">（${x.tri_pop}番人気）</span>` : ""}
+      ${(r.strats[S.strat] || []).some(c => c.c === win) ? '<b class="hitm">　選んだ作戦は的中</b>' : '<span class="muted">　選んだ作戦は外れ</span>'}</div>` : "";
+  const head = `<div class="rcmd"><div class="lb">このレースのおすすめ（${r.type}）</div>
+      <span class="badge">前日の予想で決定・締切まで変わりません</span>
+      <div class="t"><b>${esc(names[rec]?.[0] || rec)}</b><span class="pt">${rcs.length}点</span><button class="seebtn" data-strat="${rec}">買い目を見る</button></div>
+      <div class="fmt">${esc(fmText(rcs))}</div>
+      <p class="why">固い→点数厳選など、型ごとに過去の回収率がいちばん高かった作戦を選んでいます。${rt ? `「${r.type}」のレースでこの出し方は、回収率 <b>${Math.round(rt.roi * 100)}%</b>・的中率 <b>${pct(rt.hit, 1)}</b>（${esc(Y.model?.check_period || "")}・${rt.races.toLocaleString()}R）。100%には届いていないので、損を減らす目安です。` : ""}</p></div>`;
+  const tabs = STRAT_ORDER.filter(k => r.strats[k]?.length).map(k => {
+    const v = tb?.strats?.[k];
+    return `<button data-strat="${k}" aria-pressed="${k === S.strat}">${mk[k] ? mk[k] + " " : ""}${esc(names[k]?.[0] || k)}<small class="${k === rec ? "rec" : ""}">${k === rec ? "おすすめ" : v ? `回収${Math.round(v.roi * 100)}%・${r.strats[k].length}点` : r.strats[k].length + "点"}</small></button>`; }).join("");
+  const cs = r.strats[S.strat] || [], v = tb?.strats?.[S.strat];
+  const body = cs.length ? `<div class="panel"><div class="kv"><div><span>点数</span><b>${cs.length}点</b></div><div><span>当たる見込み</span><b>${pct(sum(cs, c => c.p), 0)}</b></div>
+      <div><span>過去の的中・回収</span><b style="font-size:14px">${v ? `${pct(v.hit, 0)}・${Math.round(v.roi * 100)}%` : "—"}</b></div></div>
+      <div class="note" style="margin:0 0 6px">${esc(names[S.strat]?.[1] || "")}</div>
+      ${S.nota === "fm" ? fmHTML(cs, win) : oneHTML(cs, win)}</div>` : "";
+  return `<div class="card" id="buybox" style="padding:12px"><div class="h2">買い目 <small>どのタブも同じAIの予想から</small></div>
+    ${res}<div class="buy"><div class="buyh"><span>買い目（3連単）</span><small>AIの見込みで見た目安：<b>${r.type}</b></small></div>${head}
     <div class="strat">${tabs}</div>
-    <div class="marks">◎＝システムのおすすめ。「実績」は紙上運用で実際に記録した回収率、「検証中」はまだ実績がない作戦です。</div>
+    <div class="marks">タブの印：このレースは<b>${r.type}</b>。同じ型のレースで、過去の回収率が高い買い方ほど ◎→○→△、向かないものは ×。</div>
     <div class="nota"><b>表記</b><button data-nota="fm" aria-pressed="${S.nota === "fm"}">まとめて表示 <small>1-23-234</small></button><button data-nota="one" aria-pressed="${S.nota === "one"}">1点ずつ <small>確率の高い順</small></button></div>
-    ${body}</div></div>`;
+    ${body}${liveHTML(r)}</div></div>`;
 }
-function resultHTML(r, cur) {
-  const k = cur?.k, res = k === "trio" ? r.trio_result : k === "qn" ? r.qn_result : r.result;
-  const hit = cur?.bs?.some(b => b.hit);
-  return `<div class="res${hit ? " hit" : ""}"><b>結果</b> 3連単 ${r.result.combo.split("-").map(c => car(c)).join("▶")} ${r.result.payout ? yen(r.result.payout) : ""}
-    ${res && res !== r.result ? `<span class="muted">／${TYPE[k]} ${esc(res.combo)} ${yen(res.payout)}</span>` : ""}${cur?.bs?.length ? (hit ? '<b class="hitm">　選んだ作戦は的中</b>' : '<span class="muted">　選んだ作戦は外れ</span>') : ""}</div>`;
+/* 直前：締切6分前のオッズとAI（予習）の見方の差 */
+function liveHTML(r) {
+  const L = liveOf(r);
+  if (!L) return Y.date === nowJST().date ? `<div class="live"><h4>直前（締切6分前）</h4>${r.deadline ? `${esc(String(Math.floor((mins(r.deadline) - 6) / 60)).padStart(2, "0"))}:${String((mins(r.deadline) - 6) % 60).padStart(2, "0")} ごろにオッズを取り直して、ここにAIとオッズの差が出ます。` : "締切6分前にオッズとの差が出ます。"}</div>` : "";
+  const M = new Map((L.fc?.riders || []).filter(x => x.m3 != null).map(x => [x.car, x]));
+  if (!M.size) return L.status === "wait" ? `<div class="live"><h4>直前（締切6分前）</h4>判定待ちです。締切6分前にオッズとの差が出ます。</div>` : "";
+  const rows = r.riders.map(x => { const m = M.get(x.car); if (!m) return null; const a = x.p[0] + x.p[1] + x.p[2]; return { x, a, m: m.m3, d: a - m.m3 }; }).filter(Boolean);
+  const cheap = rows.filter(y => y.d >= .05).sort((a, b) => b.d - a.d), dear = rows.filter(y => y.d <= -.05).sort((a, b) => a.d - b.d);
+  const li = y => `${car(y.x.car)} ${esc(y.x.name)}：AI ${pct(y.a, 0)}／オッズ ${pct(y.m, 0)}`;
+  const recK = L.rec && (L[L.rec] || []).length ? L.rec : null;
+  const TYPE = { qn: "2車複", trio: "3連複", ex: "2車単" };
+  return `<div class="live"><h4>直前（締切6分前のオッズ）</h4>
+    <div><span class="up">割安（AIのほうが高く見ている）</span><br>${cheap.length ? cheap.map(li).join("<br>") : "目立つ選手なし"}</div>
+    <div style="margin-top:6px"><span class="dn">割高（オッズほど来ないとAIは見る）</span><br>${dear.length ? dear.map(li).join("<br>") : "目立つ選手なし"}</div>
+    <div class="note">3着以内の見込みで5ポイント以上の差。${recK ? `今までの判定の予想：${TYPE[recK] || recK} ${esc((L[recK] || []).map(b => b.combo).join("・"))}` : ""}</div></div>`;
 }
-function ridersHTML(r) {
-  const f = r.fc; if (!f?.rank?.length) return "";
-  const nm = r.names || {}, R = new Map((f.riders || []).map(x => [x.car, x]));
-  const rows = [...f.rank].sort((a, b) => a.car - b.car).map(x => {
-    const [a, b, c] = x.p, t = a + b + c, rd = R.get(x.car) || {}, d = rd.m3 != null ? t - rd.m3 : 0;
-    const line = (r.lines || []).find(l => l.cars.includes(x.car)), pos = line ? line.cars.indexOf(x.car) : -1;
-    const posT = !line || line.cars.length === 1 ? "単騎" : ["先頭", "番手", "3番手", "4番手"][pos] || "後ろ";
-    const msg = d >= .03 ? `${x.car}番はオッズより来やすい（＋${(d * 100).toFixed(0)}pt）` : d <= -.03 ? `${x.car}番はオッズほど来ない（−${(-d * 100).toFixed(0)}pt）`
-      : a >= .3 ? `${x.car}番は1着候補の筆頭` : t >= .5 ? `${x.car}番は相手に入れたい` : t >= .25 ? `${x.car}番は3着候補として比較したい` : `${x.car}番は3着候補としても厳しめ`;
-    const open = S.open.has(x.car);
-    return `<div class="rr">${car(x.car, "lg")}<div>
-      <div class="top"><span class="nm">${esc(nm[x.car] || rd.name || "")}</span>${rd.cls ? `<span class="cl">${esc(rd.cls)}</span>` : ""}${rd.style ? `<span class="st">${esc(rd.style)}</span>` : ""}<span class="p3">3着以内 <b>${pct(t, 1)}</b></span></div>
-      <div class="sbar"><i style="width:${a * 100}%;background:var(--b1)"></i><i style="width:${b * 100}%;background:var(--b2)"></i><i style="width:${c * 100}%;background:var(--b3)"></i></div>
-      <details data-car="${x.car}"${open ? " open" : ""}><summary>${esc(msg)}</summary>
-        <div class="dd">ライン：${line ? line.cars.join("-") : "—"}（${posT}）　競走得点 ${rd.score ?? "—"}　上がり ${rd.agari ?? "—"}秒　B ${rd.b ?? "—"}回・S ${rd.s ?? "—"}回${rd.m3 != null ? `　オッズの見込み 3着内 ${pct(rd.m3, 0)}` : ""}</div></details>
-      <div class="ps"><span><i style="background:var(--b1)"></i>1着 <b>${pct(a, 1)}</b></span><span><i style="background:var(--b2)"></i>2着 <b>${pct(b, 1)}</b></span><span><i style="background:var(--b3)"></i>3着 <b>${pct(c, 1)}</b></span></div>
-    </div></div>`; }).join("");
-  return `<div class="card"><div class="h2">着順の見込み <small>AIの確率</small></div>
-    <div class="legend"><span><i style="background:var(--b1)"></i>1着</span><span><i style="background:var(--b2)"></i>2着</span><span><i style="background:var(--b3)"></i>3着</span><span><i style="background:var(--b4)"></i>4着以下</span><button class="openall" id="openall">${S.open.size >= f.rank.length ? "全員閉じる" : `${f.rank.length}車とも開く`}</button></div>
-    <div class="scale"><span>0</span><span>50</span><span>100%</span></div>${rows}
-    <details class="note" style="margin-top:10px"><summary>グラフと判断材料の見方</summary>バーの長さは1着・2着・3着になる確率の合計（3着以内）。真ん中の白い線が50%。ひとことは「AIの3着内の確率」と「オッズから出した確率」の差、なければ確率の大きさから出しています。</details></div>`;
-}
-function mitateHTML(r) {
-  const R = (r.fc?.riders || []).filter(x => x.p1 != null); if (!R.length) return "";
-  const byP1 = [...R].sort((a, b) => b.p1 - a.p1), fav = favOf(r);
-  const cand = byP1.slice(0, 3).map(x => ({ ...x, g: x.p3 - (x.m3 ?? x.p3) }));
-  const pick = cand.find(x => x.g >= .02 && fav && x.car !== fav.car) || byP1[0];
-  const isTop = pick.car === byP1[0].car;
-  const head = isTop ? "軸として推したい" : "対抗頭として推したい";
-  const line = (r.lines || []).find(l => l.cars.includes(pick.car)), pos = line ? line.cars.indexOf(pick.car) : -1;
-  const lead = (r.fc?.roles?.lead || []).find(l => l.cars.includes(pick.car));
-  const agR = [...R].filter(x => x.agari != null).sort((a, b) => a.agari - b.agari).findIndex(x => x.car === pick.car) + 1;
-  const scR = [...R].filter(x => x.score != null).sort((a, b) => b.score - a.score).findIndex(x => x.car === pick.car) + 1;
-  const why = [`1着率${pct(pick.p1, 1)}`, pick.m1 != null ? `オッズの見込みは${pct(pick.m1, 1)}` : "", lead ? `ラインが主導権を取る見込み${pct(lead.p, 0)}` : "", agR === 1 ? "上がりは出走中で最速" : ""].filter(Boolean).join("。");
-  const tile = (i, l, v) => `<div class="tile"><div class="tl"><i>${i}</i>${l}</div><div class="tv">${v}</div></div>`;
-  return `<div class="card mitate"><div class="ttl">EV BANK の見立て</div>
-    <div style="font-weight:800;font-size:17px">${pick.car}番・${esc(r.names?.[pick.car] || pick.name || "")}　${pick.cls ? `<span class="chip" style="border-color:var(--ink)">${esc(pick.cls)}</span>` : ""}</div>
-    <h3>${pick.car}番を${head}</h3>
-    <div style="font-size:14px"><b>理由</b>　${esc(why)}。</div>
-    <div class="tiles">
-      ${tile(1, "脚質", `${esc(pick.style || "—")}<br><small>${line && line.cars.length > 1 ? ["先頭", "番手", "3番手"][pos] || "後ろ" : "単騎"}</small>`)}
-      ${tile(2, "得点", `${pick.score ?? "—"}<small><br>${scR || "—"}位</small>`)}
-      ${tile(3, "上がり", `${pick.agari ?? "—"}<small>秒<br>${agR || "—"}位</small>`)}
-      ${tile(4, "B・S", `B${pick.b ?? "—"}<small>回</small><br>S${pick.s ?? "—"}<small>回</small>`)}
-      ${tile(5, "1着率", `${(pick.p1 * 100).toFixed(1)}<small>%</small>`)}
-      ${tile(6, "総合", `<span class="${byP1[0].car === pick.car ? "g" : ""}">${byP1.findIndex(x => x.car === pick.car) + 1}位</span><small> / ${R.length}</small>`)}
-    </div></div>`;
-}
-function semeHTML(r) {
-  const f = r.fc; if (!f) return "";
-  const nm = r.names || {}, kim = (f.kim || []).filter(k => k.p > 0), top = kim.length ? kim.reduce((p, q) => q.p > p.p ? q : p) : null;
-  const R = f.roles || {};
-  const lineOps = xs => (xs || []).filter(x => x.p >= .05).slice(0, 3).map((x, i) => `<span class="op${i ? "" : " top"}">${x.cars.map(c => car(c)).join("")}<b>${pct(x.p, 0)}</b></span>`).join("");
-  const oneOps = xs => (xs || []).filter(x => x.p >= .02).slice(0, 3).map((x, i) => `<span class="op${i ? "" : " top"}">${car(x.car)}${esc(nm[x.car] || "")}<b>${pct(x.p, 0)}</b></span>`).join("");
-  const rows = [["誘導を切る", lineOps(R.lead)], ["バックを取る", lineOps(R.back)], ["まくりで1着", oneOps(R.makuri)], ["差しで1着", oneOps(R.sashi)]].filter(x => x[1]);
-  const lines = (r.lines || []).length ? `<div style="font-weight:800;margin-top:12px">ライン別 1着の確率</div><div class="hb">${r.lines.map(l => `<span style="flex:${l.p.toFixed(3)};background:var(--c${l.cars[0]});color:var(--t${l.cars[0]})">${l.p >= .12 ? l.cars.join("-") + " " + pct(l.p, 0) : ""}</span>`).join("")}</div>` : "";
-  const col = (f.collapse || []).length ? `<table style="margin-top:12px"><thead><tr><th>ライン</th><th>崩れる確率<br><small>AI</small></th><th>崩れる確率<br><small>オッズ</small></th></tr></thead><tbody>
-    ${f.collapse.map(c => `<tr><td>${c.cars.map(x => car(x)).join("")}</td><td><b>${pct(c.p, 0)}</b></td><td>${c.m != null ? pct(c.m, 0) : "—"}</td></tr>`).join("")}</tbody></table><div class="note">崩れる＝そのラインの誰も3着に入らない確率。</div>` : "";
-  const tac = R.tactic ? Object.entries(R.tactic).map(([c, t]) => `${c}${esc(t)}`).join("・") : "";
-  return `<div class="card nav2"><div class="h2">攻め方ナビ <small>逃げ・まくり・差し</small></div>
-    ${kim.length ? `<div class="kim">${kim.map(k => `<div class="${k === top ? "top" : ""}">${esc(k.k)}<b>${pct(k.p, 0)}</b></div>`).join("")}</div><div class="note" style="margin-top:0">決まり手の見込み＝各車の1着の確率×その選手の過去の決まり手の割合。</div>` : ""}
-    ${lines}
-    ${rows.length ? `<div style="font-weight:800;margin-top:12px">展開の見込み</div>${rows.map(([l, h]) => `<div class="oprow"><span>${l}</span>${h}</div>`).join("")}` : ""}
-    ${col}${tac ? `<div class="note">記者の予想：${tac}</div>` : ""}</div>`;
-}
+
+/* ---- ここだけ確認 ---- */
 function checkHTML(r) {
-  const ns = r.notes || []; if (!ns.length) return "";
+  const R = r.riders, by = [...R].sort((a, b) => b.p[0] - a.p[0]), f = by[0];
+  const ns = [];
+  const lead = r.start?.lines?.[0];
+  if (lead) ns.push(`前受け（スタートで前）の予想は ${lead[0].join("-")} ライン（${pct(lead[1], 0)}）。S を取りそうなのは ${r.start.riders[0][0]}番（${pct(r.start.riders[0][1], 0)}）。`);
+  const lw = [...r.lines].sort((a, b) => b.p - a.p)[0];
+  ns.unshift(`1着が出そうなラインは ${lw.cars.join("-")}（${pct(lw.p, 0)}）。本命は ${f.car}番 ${f.name}。`);
+  const bMax = [...R].sort((a, b) => (b.b || 0) - (a.b || 0))[0];
+  if (bMax?.b) ns.push(`B（バック先頭）の回数が最多は ${bMax.car}番 ${bMax.name}（${bMax.b}回）＝主導権を取りやすい。`);
+  const ag = R.map(x => ({ x, a: Math.min(...x.hist.map(h => h.ag).filter(Boolean)) })).filter(y => isFinite(y.a)).sort((a, b) => a.a - b.a)[0];
+  if (ag) ns.push(`直近の上がり最速は ${ag.x.car}番 ${ag.x.name}（${ag.a}秒）。`);
+  const tan = R.filter(x => x.lsize === 1);
+  if (tan.length) ns.push(`単騎：${tan.map(x => x.car + "番").join("・")}。単騎の穴は思われているほど来ない（過去2年）。`);
   return `<div class="chk"><h3>ここだけ確認</h3><p>${esc(ns[0])}</p>${ns.length > 1 ? `<details><summary>ほかの注意点（${ns.length - 1}件）</summary><ul>${ns.slice(1).map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}</div>`;
 }
+
+/* ---- 着順の見込み ---- */
+function ridersHTML(r) {
+  const R = [...r.riders].sort((a, b) => a.car - b.car), byP = [...r.riders].sort((a, b) => b.p[0] - a.p[0]);
+  const rows = R.map(x => {
+    const [a, b, c] = x.p, t = a + b + c, rk = byP.findIndex(y => y.car === x.car);
+    const posT = x.lsize === 1 ? "単騎" : (["先頭", "番手", "3番手", "4番手"][x.pos - 1] || "後ろ");
+    const msg = rk === 0 ? `${x.car}番を本命に推したい` : rk === 1 ? `${x.car}番を対抗頭として推したい` : t >= .45 ? `${x.car}番は相手に入れたい` : t >= .25 ? `${x.car}番は3着候補として比較したい` : `${x.car}番は3着候補としても厳しめ`;
+    return `<div class="rr">${car(x.car, "lg")}<div>
+      <div class="top"><span class="nm">${esc(x.name)}</span>${x.cls ? `<span class="cl">${esc(x.cls)}</span>` : ""}${x.style ? `<span class="stl">${esc(x.style)}</span>` : ""}${x.tip ? `<span class="tipm">記者${esc(x.tip)}</span>` : ""}<span class="p3">3着以内 <b>${pct(t, 1)}</b></span></div>
+      <div class="sbar"><i style="width:${a * 100}%;background:var(--b1)"></i><i style="width:${b * 100}%;background:var(--b2)"></i><i style="width:${c * 100}%;background:var(--b3)"></i></div>
+      <details data-car="${x.car}"${S.open.has(x.car) ? " open" : ""}><summary>${esc(msg)}</summary>
+        <div class="dd">${esc(x.pref || "")}${x.age ? " " + x.age + "歳" : ""}${x.term ? " " + x.term + "期" : ""}　ライン：${r.lines.find(l => l.cars.includes(x.car))?.cars.join("-")}（${posT}）　得点 ${x.score ?? "—"}　ギヤ ${x.gear ?? "—"}<br>
+        ${x.tactic ? `記者の展開：${esc(x.tactic)}　` : ""}${x.comment ? `コメント：「${esc(x.comment)}」` : ""}</div>
+        ${x.hist?.length ? `<div class="hist">${x.hist.map(h => `<span>${esc(h.w)} ${esc(h.d)} ${esc(h.r)}${h.ag ? " " + h.ag : ""}</span>`).join("")}</div>` : ""}</details>
+      <div class="ps"><span><i style="background:var(--b1)"></i>1着 <b>${pct(a, 1)}</b></span><span><i style="background:var(--b2)"></i>2着 <b>${pct(b, 1)}</b></span><span><i style="background:var(--b3)"></i>3着 <b>${pct(c, 1)}</b></span></div>
+    </div></div>`; }).join("");
+  return `<div class="card"><div class="h2">着順の見込み <small>AIの予想（オッズなし）</small></div>
+    <div class="legend"><span><i style="background:var(--b1)"></i>1着</span><span><i style="background:var(--b2)"></i>2着</span><span><i style="background:var(--b3)"></i>3着</span><span><i style="background:var(--b4)"></i>4着以下</span><button class="openall" id="openall">${S.open.size >= R.length ? "全員閉じる" : `${R.length}車とも開く`}</button></div>
+    ${rows}<details class="note" style="margin-top:10px"><summary>グラフと判断材料の見方</summary>バーは1着・2着・3着になる確率（合計が3着以内）。白い線が50%。開くと、コメント・記者の展開・前走までの着順（今＝今場所、前＝前場所）が出ます。</details></div>`;
+}
+
+/* ---- 並び・周回の図 ---- */
+function naraHTML(r) {
+  const R = new Map(r.riders.map(x => [x.car, x]));
+  const mae = r.start?.lines?.[0]?.[0]?.join("-");
+  const lp = new Map((r.start?.lines || []).map(([c, p]) => [c.join("-"), p]));
+  const boxes = r.lines.map(l => `<div class="ln${l.cars.join("-") === mae ? " mae" : ""}"><div class="cs">${l.cars.map(c => car(c, "md")).join("")}</div>
+    <div class="tac">${l.cars.map(c => esc((R.get(c)?.tactic || R.get(c)?.style || "").slice(0, 3))).join("・")}</div>
+    <div class="lp">1着 ${pct(l.p, 0)}${lp.has(l.cars.join("-")) ? `<span class="muted">・前受け ${pct(lp.get(l.cars.join("-")), 0)}</span>` : ""}</div></div>`).join('<span class="gap"></span>');
+  const bar = `<div class="lbar">${[...r.lines].sort((a, b) => b.p - a.p).map(l => `<span style="flex:${l.p.toFixed(3)};background:var(--c${l.cars[0]});color:var(--t${l.cars[0]});${l.cars[0] === 1 ? "border:1px solid #ccc;" : ""}">${l.p >= .12 ? l.cars.join("-") + " " + pct(l.p, 0) : ""}</span>`).join("")}</div>`;
+  const st = r.start ? `<p style="margin:8px 0 0;font-size:14px">S（スタート）予想：${r.start.riders.map(([c, p], i) => `${i ? "" : "<b>"}${c}番 ${pct(p, 0)}${i ? "" : "</b>"}`).join("　")}</p>` : "";
+  return `<div class="card"><div class="h2">並び・周回の図 <small>記者の並び予想・AIの見込み</small></div>
+    <div class="nara"><span class="yudo">誘導員</span>${boxes}</div>
+    ${st}<div style="font-weight:800;margin-top:10px">ライン別 1着の見込み</div>${bar}
+    <div class="note">左から並び予想の順。金色の枠は前受け（スタートで前を取る）の予想がいちばん高いライン。下の文字は記者の展開予想の戦法。</div></div>`;
+}
+
+/* ---- 条件別・位置別の成績表 ---- */
+function rateCell(o, k) {
+  if (!o || !o.n) return null;
+  const v = k === "w" ? o.f / o.n : k === "r" ? (o.f + o.s) / o.n : (o.f + o.s + o.t) / o.n;
+  return { v, n: o.n };
+}
+function gridHTML(r) {
+  const R = [...r.riders].sort((a, b) => a.car - b.car), k = S.tbl;
+  const rows = [];
+  // 今回の条件（ネット競輪）
+  for (const cat of Object.keys(NK)) {
+    const per = r.nk?.[cat]; if (!per) continue;
+    const cells = R.map(x => {
+      const lst = per[String(x.car)] || [];
+      const o = cat === "position" ? lst.find(y => y.item === (x.lsize === 1 ? "単騎" : POSN[Math.min(x.pos, 3)])) : lst.find(y => y.main) || lst[0];
+      const c = rateCell(o, k); return c ? { ...c, item: o.item } : null; });
+    if (cells.every(c => !c)) continue;
+    rows.push({ label: NK[cat], cells });
+  }
+  // 出走表の成績（直近4か月）
+  const base = [["勝率", x => x.win != null ? { v: x.win / 100 } : null, "w"], ["2連対率", x => x.ren != null ? { v: x.ren / 100 } : null, "r"], ["3連対率", x => x.san != null ? { v: x.san / 100 } : null, "t"]];
+  const bk = base.find(b => b[2] === k);
+  if (bk) rows.unshift({ label: bk[0] + "（直近）", cells: R.map(bk[1]) });
+  if (!rows.length) return "";
+  const hl = cells => { const vs = cells.map(c => c?.v ?? -1), s = [...new Set(vs)].sort((a, b) => b - a); return vs.map(v => v < 0 ? "" : v === s[0] ? "g1" : v === s[1] ? "g2" : ""); };
+  const body = rows.map(row => { const h = hl(row.cells);
+    return `<tr><td>${esc(row.label)}</td>${row.cells.map((c, i) => `<td class="${h[i]}">${c ? `<b>${pct(c.v, 0)}</b>${c.n ? `<small>${c.n}走</small>` : ""}${c.item && row.label === "今回の位置" ? `<span class="it">${esc(c.item.replace("ラインの", ""))}</span>` : ""}` : "—"}</td>`).join("")}</tr>`; }).join("");
+  return `<div class="card"><div class="h2">条件別・位置別の成績表 <small>今回と同じ条件での成績</small></div>
+    <div class="seg"><button data-tbl="w" aria-pressed="${k === "w"}">1着率</button><button data-tbl="r" aria-pressed="${k === "r"}">2着内率</button><button data-tbl="t" aria-pressed="${k === "t"}">3着内率</button></div>
+    <div class="tw2"><table class="gt"><thead><tr><th>条件</th>${R.map(x => `<th>${car(x.car)}<br><span style="font-size:11px">${esc(x.name.slice(0, 3))}</span></th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>
+    <div class="note">各項目で高い率は<b style="background:var(--gr)">緑</b>、次点は<b style="background:var(--ye)">黄</b>。ネット競輪のデータ分析（過去3年）から、今回の条件（この場・周長・時間帯・日程・グレード・今回の位置など）に当たる行だけを出しています。走数が少ない率はぶれやすいので注意。</div></div>`;
+}
+
+/* ---- 決まり手の表 ---- */
+function kimaHTML(r) {
+  const R = [...r.riders].sort((a, b) => a.car - b.car);
+  const tot = x => (x.nige || 0) + (x.makuri || 0) + (x.sashi || 0) + (x.mark || 0);
+  const rows = [["逃げ", "nige"], ["まくり", "makuri"], ["差し", "sashi"], ["マーク", "mark"], ["S（スタート）", "s"], ["B（バック先頭）", "b"]];
+  const hl = vals => { const s = [...new Set(vals.filter(v => v > 0))].sort((a, b) => b - a); return vals.map(v => v > 0 && v === s[0] ? "g1" : v > 0 && v === s[1] ? "g2" : ""); };
+  const body = rows.map(([l, k]) => { const vs = R.map(x => x[k] || 0), h = hl(vs);
+    return `<tr><td>${l}</td>${R.map((x, i) => `<td class="${h[i]}"><b>${x[k] ?? "—"}</b>${["s", "b"].includes(k) ? "" : `<small>${tot(x) ? pct((x[k] || 0) / tot(x), 0) : "—"}</small>`}</td>`).join("")}</tr>`; }).join("");
+  return `<div class="card"><div class="h2">決まり手の表 <small>直近4か月の回数（下は決まり手の中の割合）</small></div>
+    <div class="tw2"><table class="gt"><thead><tr><th>決まり手</th>${R.map(x => `<th>${car(x.car)}<br><span style="font-size:11px">${esc(x.style || "")}</span></th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>
+    <div class="note">逃げ・まくり・差し・マークは、1着・2着になったときの決まり手の回数。S＝スタートで誘導員の後ろを取った回数、B＝最終バックを先頭で通った回数。</div></div>`;
+}
+
+/* ---- 見立て ---- */
+function mitateHTML(r) {
+  const R = r.riders, by = [...R].sort((a, b) => b.p[0] - a.p[0]);
+  const pick = by[0], line = r.lines.find(l => l.cars.includes(pick.car));
+  const rk = (k, lo) => [...R].filter(x => x[k] != null).sort((a, b) => lo ? a[k] - b[k] : b[k] - a[k]).findIndex(x => x.car === pick.car) + 1;
+  const lastAg = pick.hist?.length ? pick.hist[pick.hist.length - 1].ag : null;
+  const why = [`1着率${pct(pick.p[0], 1)}`, line && line.cars.length > 1 ? `${line.cars.join("-")}ラインの${["先頭", "番手", "3番手"][pick.pos - 1] || "後ろ"}` : "単騎", pick.tip ? `記者の印は${pick.tip}` : "", by[1] ? `対抗の${by[1].car}番とは${((pick.p[0] - by[1].p[0]) * 100).toFixed(0)}ポイント差` : ""].filter(Boolean).join("。");
+  const tile = (i, l, v) => `<div class="tile"><div class="tl"><i>${i}</i>${l}</div><div class="tv">${v}</div></div>`;
+  return `<div class="card mitate"><div class="ttl">EV BANK の見立て</div>
+    <div style="font-weight:800;font-size:17px">${pick.car}番・${esc(pick.name)}　<span class="cl">${esc(pick.cls || "")}</span></div>
+    <h3>${pick.car}番を本命として推したい</h3>
+    <div style="font-size:14px"><b>理由</b>　${esc(why)}。</div>
+    <div class="tiles">
+      ${tile(1, "脚質", `${esc(pick.style || "—")}<br><small>${esc(pick.tactic || "")}</small>`)}
+      ${tile(2, "得点", `${pick.score ?? "—"}<small><br>${rk("score") || "—"}位</small>`)}
+      ${tile(3, "前走の上がり", `${lastAg ?? "—"}<small>秒</small>`)}
+      ${tile(4, "B・S", `B${pick.b ?? "—"}<small>回</small><br>S${pick.s ?? "—"}<small>回</small>`)}
+      ${tile(5, "1着率", `${(pick.p[0] * 100).toFixed(1)}<small>%</small>`)}
+      ${tile(6, "勝率", `${pick.win ?? "—"}<small>%<br>${rk("win") || "—"}位</small>`)}
+    </div></div>`;
+}
+
 function renderRace() {
-  const vs = venuesToday();
-  if (!S.venue || !vs.includes(S.venue)) return renderAll();
+  if (!S.venue || !venuesOf().includes(S.venue)) return renderAll();
   const r = raceOf(S.venue, S.rno);
   if (!r) return `<div class="empty">レースが見つかりません</div>`;
-  if (!r.fc?.riders?.length) {
-    const n = nowJST(), j = mins(r.deadline) - 6, left = D.board.date === n.date ? j - mins(n.hm) : null;
-    const jt = `${String(Math.floor(j / 60)).padStart(2, "0")}:${String(j % 60).padStart(2, "0")}`;
-    return `<div class="card"><div class="h2">${esc(r.venue)} ${r.race_no}R <small>締切 ${esc(r.deadline)}</small></div>
-      <div class="big">${left != null && left > 0 ? `判定まであと <b>${left}</b> 分` : left != null && mins(r.deadline) > mins(n.hm) ? "<b style='font-size:22px'>判定中</b>" : "<b style='font-size:20px'>分析なし</b>"}</div>
-      <p>締切6分前（${jt}）にオッズを取り直して、決着の傾向・買い目・着順の見込み・見立てがここに出ます。画面は開いたままで自動で更新されます。</p></div>`;
-  }
-  return trendHTML(r) + buyHTML(r) + checkHTML(r) + ridersHTML(r) + mitateHTML(r) + semeHTML(r);
+  return trendHTML(r) + buyHTML(r) + checkHTML(r) + ridersHTML(r) + naraHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r);
 }
 
 /* ---- 攻略 ---- */
 const TIPS = [
   "オッズで3着内の見込みが<b>85%以上</b>の本命は、実際は<b>92.6%</b>来ている（見込み＋2.5ポイント）。ガチガチの本命は、オッズより信用してよい。",
-  "見込み<b>55〜75%</b>の本命は、ほぼ見込みどおり。つまり<b>10回に3〜4回は3着を外す</b>。軸が飛ぶのは、この帯ではふつうのこと。",
-  "三連複の外れの<b>8割以上は「3人中2人は合っていた」</b>外れ。腹は立つが、この券種でいちばん多い負け方。",
+  "見込み<b>55〜75%</b>の本命は、ほぼ見込みどおり。つまり<b>10回に3〜4回は3着を外す</b>。",
   "前走（同じ開催）で<b>Bを取ったのに4着以下</b>だった選手は、次走の3着内がオッズの見積もりより<b>＋2.8ポイント</b>多い。",
-  "前走で<b>上がりが上位2位なのに4着以下</b>だった選手も、次走は<b>＋1.2ポイント</b>。脚はあるのに展開負けした選手は狙い目。",
+  "前走で<b>上がりが上位2位なのに4着以下</b>だった選手も、次走は<b>＋1.2ポイント</b>。",
   "<b>先行1車</b>のレースは、逃げ型ラインの番手・3番手がオッズより<b>＋2.2〜2.3ポイント</b>来やすい。",
   "<b>単騎の穴</b>は、オッズの見積もりより来ない（−1.3ポイント）。",
-  "<b>風が2m以上</b>の日は、逃げ型の先頭がオッズより<b>＋3〜4ポイント</b>残る（風が弱い日は＋0.8）。",
-  "<b>3着に別ラインの3番手が突っ込む</b>形はオッズより＋2.0ポイント多い。",
+  "<b>風が2m以上</b>の日は、逃げ型の先頭がオッズより<b>＋3〜4ポイント</b>残る。",
   "直近3か月の「好調・不調」は、<b>次の1か月には続かない</b>。調子の波より、レースごとの並びを見るほうが大事。"];
 function renderGuide() {
-  const I = D.insight, M = D.market;
-  const pos = I?.position?.length ? `<div class="card nav2"><div class="h2">ラインの位置ごとの成績 <small>${esc(I.period || "")}</small></div>
-    <table><thead><tr><th>位置</th><th>1着<br><small>実際/オッズ</small></th><th>3着内<br><small>実際/オッズ</small></th></tr></thead><tbody>
-    ${I.position.map(p => `<tr><td><b>${esc(p.pos)}</b></td><td>${pct(p.win, 1)} / ${pct(p.mkt_win, 1)}</td><td>${pct(p.top3, 1)} / ${pct(p.mkt_top3, 1)}</td></tr>`).join("")}</tbody></table>
-    <div class="note">${(I.n_races || 0).toLocaleString()}レースの確定データ。「オッズ」はオッズから出した確率の平均です。</div></div>` : "";
-  const mk = M?.popularity?.length ? `<div class="card"><div class="h2">人気別の回収率 <small>3連単を全部100円ずつ</small></div>
-    ${M.popularity.map(x => `<div class="mbar"><span>${esc(x.band)}番人気</span><span class="t"><i style="width:${Math.min(100, x.roi * 100)}%"></i><b style="left:75%"></b></span><b>${Math.round(x.roi * 100)}%</b></div>`).join("")}
-    <div class="note">赤い線が75%（控除後の平均）。人気薄ほど回収率が下がる＝大穴はオッズほど来ない。</div></div>` : "";
-  return `<div class="card"><div class="h2">🗺️ 攻略：覚えておきたいこと <small>過去2年・約5万レース</small></div><ol class="tips">${TIPS.map(t => `<li>${t}</li>`).join("")}</ol></div>${pos}${mk}`;
+  const T = Y?.table, names = Y?.strat_names || {};
+  const tbl = T ? `<div class="card"><div class="h2">型 × 作戦の過去の成績 <small>${esc(Y.model?.check_period || "")}・3連単100円ずつ</small></div>
+    <div class="tw2"><table class="gt"><thead><tr><th>作戦</th>${TYPES.map(t => `<th>${t}<br><span style="font-size:11px">${T[t] ? Math.round(T[t].share * 100) + "%" : ""}</span></th>`).join("")}</tr></thead><tbody>
+    ${STRAT_ORDER.map(k => `<tr><td>${esc(names[k]?.[0] || k)}</td>${TYPES.map(t => { const v = T[t]?.strats?.[k]; const m = marksOf(t)[k];
+      return `<td class="${m === "◎" ? "g1" : m === "○" ? "g2" : ""}">${v ? `<b>${m || ""}${Math.round(v.roi * 100)}%</b><small>的中${pct(v.hit, 0)}</small>` : "—"}</td>`; }).join("")}</tr>`).join("")}
+    </tbody></table></div><div class="note">AIの予想（オッズなし）で、学習に使っていない期間のレースを確定オッズで採点。◎がその型のおすすめ。どれも100%未満で、控除（約25%）を超えるほどではありません。</div></div>` : "";
+  return tbl + `<div class="card"><div class="h2">🗺️ 覚えておきたいこと <small>過去2年・約5万レース</small></div><ol class="tips">${TIPS.map(t => `<li>${t}</li>`).join("")}</ol></div>`;
 }
 
-/* ---- 過去の予想 ---- */
-function renderPast() {
-  if (!H?.days?.length) return `<div class="empty">読み込み中…</div>`;
-  const ds = H.days.slice(0, 30);
-  if (!S.pastDate || !ds.find(d => d.date === S.pastDate)) S.pastDate = ds[0].date;
-  const day = ds.find(d => d.date === S.pastDate), s = day.summary?.rec;
-  const rows = (day.races || []).filter(x => x.rec && (x[x.rec] || []).length).map(x => {
-    const bs = x[x.rec], hit = bs.some(b => b.hit), res = x.rec === "trio" ? x.trio_result : x.rec === "qn" ? x.qn_result : x.result;
-    const pay = res ? sum(bs, b => b.hit ? b.stake / 100 * (res.payout || 0) : 0) : 0;
-    return `<div class="hr${hit ? " hit" : ""}"><span class="r">${esc(x.venue)}${x.race_no}R</span>
-      <span><span class="p">${TYPE[x.rec]} ${esc(fmText(bs, x.rec))}</span><br><span class="p">結果 ${esc(x.result?.combo || "—")}</span></span>
-      <span class="y">${hit ? "的中<br>" + yen(pay) : x.result ? "外れ" : "—"}</span></div>`; }).join("");
-  return `<div class="dates">${ds.map(d => `<button data-date="${d.date}" aria-pressed="${d.date === S.pastDate}">${fmtDate(d.date)}</button>`).join("")}</div>
-    ${s ? `<div class="rec4" style="margin-bottom:12px"><div class="rc"><div class="n">◎おすすめ 的中</div><div class="roi">${s.race_hits}/${s.settled}R</div></div>
-      <div class="rc"><div class="n">回収率</div><div class="roi ${s.payout >= s.settled_stake ? "up" : "dn"}">${s.settled_stake ? Math.round(s.payout / s.settled_stake * 100) : 0}%</div><div class="s">${yen(s.settled_stake)} → ${yen(s.payout)}</div></div></div>` : ""}
-    <div class="card">${rows || '<div class="empty">この日のおすすめはありません</div>'}</div>`;
-}
-
-/* ---- 収支 ---- */
-function spark(daily) {
-  if (!daily?.length) return "";
-  let c = 0; const pts = daily.map(d => (c += (d.payout - d.stake)));
-  const mn = Math.min(0, ...pts), mx = Math.max(0, ...pts), h = 40, w = 160, sx = i => i / Math.max(1, pts.length - 1) * w, sy = v => h - (v - mn) / ((mx - mn) || 1) * h;
-  return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="40" preserveAspectRatio="none"><line x1="0" x2="${w}" y1="${sy(0)}" y2="${sy(0)}" stroke="#ccc"/><polyline fill="none" stroke="${pts[pts.length - 1] >= 0 ? "#1f9a5a" : "#c23b4b"}" stroke-width="2" points="${pts.map((v, i) => `${sx(i)},${sy(v)}`).join(" ")}"/></svg>`;
+/* ---- 収支（◎おすすめを100円ずつ買っていたら） ---- */
+let MONEY = null;
+async function loadMoney() {
+  if (MONEY) return;
+  MONEY = { loading: true, days: [] };
+  const n = nowJST();
+  for (const d of IDX.filter(d => d <= n.date)) {
+    try {
+      const y = await getJSON(`site/yoshu/${d}.json`), rs = await getResults(d);
+      let st = 0, pay = 0, hit = 0, cnt = 0;
+      for (const r of y.races) { const x = rs[r.race_id]; if (!x) continue; cnt++;
+        const cs = r.strats[r.rec] || [], w = `${x.first}-${x.second}-${x.third}`; st += cs.length * 100;
+        if (cs.some(c => c.c === w)) { hit++; pay += +x.tri_payout || 0; } }
+      if (cnt) MONEY.days.push({ d, st, pay, hit, cnt });
+    } catch (e) {}
+  }
+  MONEY.loading = false;
+  if (S.v === "money") render();
 }
 function renderMoney() {
-  const P = D.paper || {};
-  const L = [["rec", "◎おすすめ（予想）"], ["evr", "期待値狙い"], ["trio", "3連複"], ["qn", "2車複"], ["hit", "的中重視（別枠）"], ["evk", "期待値（厳しめ）"]].filter(([k]) => P[k]?.total);
-  if (!L.length) return `<div class="empty">集計待ち</div>`;
-  const cards = L.map(([k, l]) => { const t = P[k].total;
-    return `<div class="rc"><div class="n">${l}</div><div class="roi ${t.roi >= 1 ? "up" : "dn"}">${Math.round(t.roi * 100)}%</div>
-      <div class="s">的中 ${t.race_hits}/${t.races}R（${pct(t.race_hits / t.races, 0)}）・${t.days}日</div><div class="s">${yen(t.stake)} → ${yen(t.payout)}</div>${spark(P[k].daily)}</div>`; }).join("");
-  const dl = (P.rec?.daily || []).slice().reverse().map(d => `<div class="hr"><span class="r">${fmtDate(d.date)}</span><span class="p">的中 ${d.race_hits}/${d.races}R</span><span class="y" style="color:${d.payout >= d.stake ? "var(--good)" : "var(--bad)"}">${Math.round(d.roi * 100)}%</span></div>`).join("");
-  return `<p class="lede">締切前に出した買い目を、確定した結果と払戻で採点した紙上運用の記録です（実際には購入していません）。</p>
-    <div class="rec4">${cards}</div>
-    ${dl ? `<div class="card" style="margin-top:14px"><div class="h2">◎おすすめ 日別</div>${dl}</div>` : ""}`;
+  loadMoney();
+  if (!MONEY || MONEY.loading) return `<div class="empty">集計中…</div>`;
+  const ds = MONEY.days;
+  if (!ds.length) return `<div class="empty">まだ結果の出たレースがありません。レースが終わると、◎おすすめを100円ずつ買っていた場合の成績がここに出ます。</div>`;
+  const st = sum(ds, d => d.st), pay = sum(ds, d => d.pay), hit = sum(ds, d => d.hit), cnt = sum(ds, d => d.cnt);
+  return `<p class="lede">予習の◎おすすめ（3連単）を、全レース100円ずつ買っていた場合の成績です（実際には購入していません）。</p>
+    <div class="rec4"><div class="rc"><div class="n">回収率</div><div class="roi" style="color:${pay >= st ? "var(--good)" : "var(--bad)"}">${Math.round(pay / st * 100)}%</div><div class="s">${yen(st)} → ${yen(pay)}</div></div>
+    <div class="rc"><div class="n">的中</div><div class="roi">${hit}/${cnt}R</div><div class="s">的中率 ${pct(hit / cnt, 1)}・${ds.length}日</div></div></div>
+    <div class="card" style="margin-top:14px"><div class="h2">日別</div>${ds.map(d => `<div class="hr"><span class="r">${fmtDate(d.d)}</span><span class="p">的中 ${d.hit}/${d.cnt}R</span><span class="y" style="color:${d.pay >= d.st ? "var(--good)" : "var(--bad)"}">${Math.round(d.pay / d.st * 100)}%</span></div>`).join("")}</div>`;
 }
 
-/* ---- 全体の描画 ---- */
+/* ---- 描画 ---- */
 function render() {
   renderHead();
   let h = "";
-  try { h = S.v === "race" ? renderRace() : S.v === "guide" ? renderGuide() : S.v === "past" ? renderPast() : S.v === "money" ? renderMoney() : renderAll(); }
+  try { h = S.v === "race" ? renderRace() : S.v === "guide" ? renderGuide() : S.v === "money" ? renderMoney() : renderAll(); }
   catch (e) { console.error(e); h = `<div class="empty">表示でエラーが出ました</div>`; }
-  $("#main").innerHTML = h + `<div class="foot">データ更新 ${esc(D.updated_at || "—")}　／　このページは期待値の研究記録です。購入の推奨ではありません。</div>`;
-  const r = S.v === "race" && S.venue ? raceOf(S.venue, S.rno) : null, t = r && typeOf(r);
-  $("#fabType").hidden = !t;
-  if (t) $("#fabType").innerHTML = `<span class="ic">📖</span>${t.fab}`;
+  $("#main").innerHTML = h + `<div class="foot">予習 ${esc(Y?.updated_at || "—")}・直前 ${esc(D.updated_at || "—")}　／　このページは予想の参考です。購入の推奨ではありません。</div>`;
+  const r = S.v === "race" && S.venue ? raceOf(S.venue, S.rno) : null;
+  $("#fabType").hidden = !r;
+  if (r) $("#fabType").innerHTML = `<span class="ic">📖</span>${r.type}`;
 }
 function go(v, opt = {}) {
   S.v = v; Object.assign(S, opt);
-  const h = v === "race" && S.venue ? `#race/${encodeURIComponent(S.venue)}/${S.rno}` : "#" + v;
+  const h = v === "race" && S.venue ? `#race/${Y?.date}/${encodeURIComponent(S.venue)}/${S.rno}` : "#" + v;
   if (location.hash !== h) history.replaceState(null, "", h);
   render(); window.scrollTo(0, 0);
 }
 function openVenue(v) {
   const n = nowJST(), vr = races().filter(r => r.venue === v).sort((a, c) => a.race_no - c.race_no);
-  const up = D.board.date === n.date ? vr.find(r => r.deadline > n.hm) : null;
-  go("race", { venue: v, rno: (up || vr[vr.length - 1] || vr[0])?.race_no, strat: null, open: new Set() });
-}
-function fromHash() {
-  const m = location.hash.match(/^#race\/([^/]+)\/(\d+)/);
-  if (m) { S.v = "race"; S.venue = decodeURIComponent(m[1]); S.rno = +m[2]; return; }
-  const v = location.hash.slice(1); if (["all", "guide", "race", "past", "money"].includes(v)) S.v = v;
+  const up = vr.find(r => !isDone(r) && (Y.date !== n.date || !r.deadline || r.deadline > n.hm));
+  go("race", { venue: v, rno: (up || vr[0])?.race_no, strat: null, open: new Set() });
 }
 
 /* ---- 操作 ---- */
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-v],[data-venue],[data-strat],[data-nota],[data-date],#openall,#back,#menu,#mClose,#mReload,#mAbout,#fabUp,#fabType,#prev,#nextR");
+  const t = e.target.closest("[data-v],[data-venue],[data-strat],[data-nota],[data-tbl],#openall,#back,#menu,#mClose,#mReload,#mAbout,#fabUp,#fabType,#prev,#nextR");
   if (!t) { if (e.target.id === "sheet") $("#sheet").hidden = true; return; }
-  if (t.dataset.v) { if (t.dataset.v === "race" && !S.venue) { const n = nowJST(), nx = races().filter(r => r.deadline > n.hm && D.board.date === n.date).sort((a, c) => a.deadline.localeCompare(c.deadline))[0] || races()[0]; if (nx) return openVenue(nx.venue); } return go(t.dataset.v); }
+  if (t.dataset.v) { if (t.dataset.v === "race" && !S.venue && venuesOf().length) return openVenue(venuesOf()[0]); return go(t.dataset.v); }
   if (t.dataset.venue) return openVenue(t.dataset.venue);
   if (t.dataset.strat) { S.strat = t.dataset.strat; render(); if (t.classList.contains("seebtn")) document.querySelector(".panel")?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
   if (t.dataset.nota) { S.nota = t.dataset.nota; saveP(); return render(); }
-  if (t.dataset.date) { S.pastDate = t.dataset.date; return render(); }
-  if (t.id === "openall") { const r = raceOf(S.venue, S.rno), cs = (r?.fc?.rank || []).map(x => x.car); S.open = S.open.size >= cs.length ? new Set() : new Set(cs); return render(); }
+  if (t.dataset.tbl) { S.tbl = t.dataset.tbl; saveP(); return render(); }
+  if (t.id === "openall") { const r = raceOf(S.venue, S.rno), cs = r.riders.map(x => x.car); S.open = S.open.size >= cs.length ? new Set() : new Set(cs); return render(); }
   if (t.id === "back") return go("all");
   if (t.id === "menu") return $("#sheet").hidden = false;
   if (t.id === "mClose") return $("#sheet").hidden = true;
@@ -717,44 +691,64 @@ document.addEventListener("click", e => {
   if (t.id === "mReload") { $("#sheet").hidden = true; return load(true); }
   if (t.id === "fabUp") return window.scrollTo({ top: 0, behavior: "smooth" });
   if (t.id === "fabType") {
-    const r = raceOf(S.venue, S.rno), ty = r && typeOf(r); if (!ty) return;
-    const to = $("#toast"); to.innerHTML = `このレースは<b>${ty.k}</b>。${ty.d}`; to.hidden = false;
+    const r = raceOf(S.venue, S.rno); if (!r) return;
+    const to = $("#toast"); to.innerHTML = `このレースは<b>${r.type}</b>。${TDESC[r.type]}`; to.hidden = false;
     clearTimeout(S.toast); S.toast = setTimeout(() => to.hidden = true, 4500); return;
   }
   if (t.id === "prev" || t.id === "nextR") {
     const vr = races().filter(r => r.venue === S.venue).sort((a, c) => a.race_no - c.race_no), i = vr.findIndex(r => r.race_no === S.rno);
-    const nr = vr[i + (t.id === "prev" ? -1 : 1)]; if (nr) go("race", { rno: nr.race_no, open: new Set() }); return;
+    const nr = vr[i + (t.id === "prev" ? -1 : 1)]; if (nr) go("race", { rno: nr.race_no, strat: null, open: new Set() }); return;
   }
 });
 document.addEventListener("toggle", e => { const d = e.target; if (d.dataset?.car) { const c = +d.dataset.car; d.open ? S.open.add(c) : S.open.delete(c); } }, true);
-$("#selV").addEventListener("change", e => openVenue(e.target.value));
-$("#selR").addEventListener("change", e => go("race", { rno: +e.target.value, open: new Set() }));
-addEventListener("hashchange", () => { fromHash(); render(); });
+document.addEventListener("change", async e => {
+  if (e.target.id === "selV") return openVenue(e.target.value);
+  if (e.target.id === "selR") return go("race", { rno: +e.target.value, strat: null, open: new Set() });
+  if (e.target.id === "selD") { await loadDate(e.target.value); const vs = venuesOf(); if (S.v === "race") { if (vs.includes(S.venue)) openVenue(S.venue); else go("all"); } else render(); }
+});
 
 /* ---- 読み込み（リポジトリから直接。だめなら公開ページのコピー） ---- */
 const RAW = "https://raw.githubusercontent.com/basebull120809-boop/keirin-ev/main/";
+async function fetchOne(base, path, text) {
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 8000);
+  try { const r = await fetch(base + path + "?t=" + Date.now(), { cache: "no-store", signal: ctl.signal }); return r.ok ? (text ? await r.text() : await r.json()) : null; }
+  catch (e) { return null; } finally { clearTimeout(tm); }
+}
 async function getJSON(path) {
-  const one = async base => { const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 8000);
-    try { const r = await fetch(base + path + "?t=" + Date.now(), { cache: "no-store", signal: ctl.signal }); return r.ok ? await r.json() : null; }
-    catch (e) { return null; } finally { clearTimeout(tm); } };
-  const got = (await Promise.all([one(RAW), one("../")])).filter(Boolean);
+  const got = (await Promise.all([fetchOne(RAW, path), fetchOne("../", path)])).filter(Boolean);
   if (!got.length) throw new Error("load failed");
   return got.sort((a, b) => String(b.updated_at || "").localeCompare(String(a.updated_at || "")))[0];
 }
+/* 結果：当日は判定の仕組みが取り込む data/live/日付/results.csv、翌日以降は data/daily の results */
+async function getResults(d) {
+  const out = {};
+  const parse = t => { if (!t) return; const [h, ...ls] = t.trim().split("\n"), H = h.split(",");
+    for (const l of ls) { const v = l.split(","), o = Object.fromEntries(H.map((k, i) => [k, v[i]])); if (o.race_id && o.first) out[o.race_id] = o; } };
+  parse(await fetchOne(RAW, `data/live/${d}/results.csv`, true) || await fetchOne("../", `data/live/${d}/results.csv`, true));
+  return out;
+}
+async function loadDate(d) {
+  try { Y = await getJSON(`site/yoshu/${d}.json`); } catch (e) { Y = null; }
+  RES = Y ? await getResults(Y.date) : {};
+}
 async function load(force) {
-  try {
-    const nd = await getJSON("site/dashboard.json");
-    if (!force && D.updated_at && nd.updated_at && nd.updated_at < D.updated_at) return;
-    D = nd;
-  } catch (e) { if (!D.updated_at) $("#main").innerHTML = `<div class="empty">データを読み込めませんでした。メニューの「最新のデータを読み込む」を試してください。</div>`; return; }
-  try { H = await getJSON("site/history.json"); } catch (e) {}
-  // 開いているレースの見た目（開いた選手・選んだ作戦）は残したまま描き直す
+  try { IDX = (await getJSON("site/yoshu/index.json")).dates || []; } catch (e) { IDX = []; }
+  const n = nowJST();
+  const want = S.date || (IDX.includes(n.date) ? n.date : IDX.filter(d => d <= n.date)[0] || IDX[IDX.length - 1]);
+  if (want && (force || !Y || Y.date !== want || true)) await loadDate(want);
+  try { D = await getJSON("site/dashboard.json"); } catch (e) {}
+  S.date = null;
   const y = window.scrollY; render(); window.scrollTo(0, y);
 }
+function fromHash() {
+  const m = location.hash.match(/^#race\/([\d-]+)\/([^/]+)\/(\d+)/);
+  if (m) { S.v = "race"; S.date = m[1]; S.venue = decodeURIComponent(m[2]); S.rno = +m[3]; return; }
+  const v = location.hash.slice(1); if (["all", "guide", "race", "money"].includes(v)) S.v = v;
+}
+addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !== Y?.date) await loadDate(S.date); S.date = null; render(); });
 fromHash();
 load();
-setInterval(() => { if (!document.hidden && !document.querySelector("select:focus")) load(); }, 30000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+setInterval(() => { if (!document.hidden && !document.querySelector("select:focus")) { S.date = Y?.date; load(); } }, 60000);
 </script>
 </body>
 </html>
