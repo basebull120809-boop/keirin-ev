@@ -660,7 +660,7 @@ function renderRace() {
   if (!S.venue || !venuesOf().includes(S.venue)) return renderAll();
   const r = raceOf(S.venue, S.rno);
   if (!r) return `<div class="empty">レースが見つかりません</div>`;
-  return trendHTML(r) + buyHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + naraHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r);
+  return trendHTML(r) + naraHTML(r) + buyHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r);
 }
 
 /* ---- 攻略 ---- */
