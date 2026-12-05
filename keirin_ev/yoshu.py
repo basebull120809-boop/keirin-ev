@@ -1,0 +1,550 @@
+"""予習（オッズを使わない予想）。
+
+出走表・並び・記者の印・前走までの成績・ネット競輪の条件別成績だけで、各車の1着・2着・3着の確率を出す。
+オッズを使わないので、前日の夜に予想・レースの型・3連単の作戦ごとの買い目まで決められる。
+
+- train()      : 過去データで学習 → models/yoshu_*.txt, models/yoshu_meta.json（作戦×型の過去の回収率も入れる）
+- build(date)  : その日の出走表を取って予想 → site/yoshu/{date}.json（ページが読む）
+"""
+import json
+import math
+import re
+from itertools import permutations
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from . import store
+
+MODEL_DIR = Path("models")
+OUT_DIR = Path("site/yoshu")
+CLASS_ORD = {"SS": 6, "S1": 5, "S2": 4, "A1": 3, "A2": 2, "A3": 1, "L1": 0}
+STYLE_ORD = {"逃": 0, "両": 1, "追": 2}
+TAC_ORD = {"先行": 0, "押え先": 1, "自在": 2, "まくり": 3, "捲り": 3, "追込": 4, "差し": 5, "マーク": 6}
+TIP_SCORE = {"◎": 3.0, "○": 2.0, "▲": 1.5, "△": 1.0, "注": 1.0, "×": 0.5}
+NK_CATS = ["class", "perimeter", "deemed", "jyo", "position", "time", "schedule", "grade", "samepref"]
+NK_JA = dict(class_="レース種目", perimeter="周長", deemed="見なし直線", jyo="この場", position="位置",
+             time="時間帯", schedule="日程", grade="グレード", samepref="同県")
+SPLIT = "2026-07-01"          # これより前で学習・後で確かめる（確認用）
+
+
+# ---------------- 特徴量 ----------------
+def _num(s):
+    return pd.to_numeric(s, errors="coerce")
+
+
+def features(ent, races, hist=None, nk=None):
+    """ent: 出走表（並び・記者の予想つき）, races: race_id ごとの n_riders/bank_len/venue, hist: 前走まで, nk: 条件別成績"""
+    e = ent.copy()
+    e["race_id"] = e["race_id"].astype(str)
+    for c in ["score", "win_rate", "ren_rate", "san_rate", "gear", "age", "term", "s_cnt", "back_cnt",
+              "nige", "makuri", "sashi", "mark", "n1", "n2", "n3", "nout", "line_pos", "line_size", "evaluation", "kiai"]:
+        e[c] = _num(e[c]) if c in e else np.nan
+    r = races[["race_id", "n_riders", "bank_len", "venue"]].copy()
+    r["race_id"] = r["race_id"].astype(str)
+    e = e.merge(r, on="race_id", how="left")
+    g = e.groupby("race_id")
+    X = pd.DataFrame(index=e.index)
+    X["n_riders"] = e["n_riders"].fillna(g["car"].transform("count"))
+    X["bank_len"] = e["bank_len"]
+    X["cls"] = e["class"].map(CLASS_ORD)
+    X["cls_rel"] = X["cls"] - X.groupby(e["race_id"])["cls"].transform("mean")
+    X["score"] = e["score"]
+    X["score_rel"] = e["score"] - g["score"].transform("mean")
+    X["score_rank"] = g["score"].rank(ascending=False, method="min")
+    X["score_gap1"] = e["score"] - g["score"].transform("max")
+    for c in ["win_rate", "ren_rate", "san_rate", "gear", "age", "term", "s_cnt", "back_cnt", "evaluation", "kiai"]:
+        X[c] = e[c]
+    X["win_rel"] = e["win_rate"] - g["win_rate"].transform("mean")
+    X["san_rel"] = e["san_rate"] - g["san_rate"].transform("mean")
+    X["b_rank"] = g["back_cnt"].rank(ascending=False, method="min")
+    X["s_rank"] = g["s_cnt"].rank(ascending=False, method="min")
+    kt = e[["nige", "makuri", "sashi", "mark"]].sum(axis=1)
+    for c in ["nige", "makuri", "sashi", "mark"]:
+        X[c] = e[c]; X[c + "_sh"] = e[c] / kt.replace(0, np.nan)
+    nt = e[["n1", "n2", "n3", "nout"]].sum(axis=1).replace(0, np.nan)
+    X["r1"] = e["n1"] / nt; X["r3"] = (e["n1"] + e["n2"] + e["n3"]) / nt
+    X["style"] = e["style"].map(STYLE_ORD)
+    tac = e.get("tactic", pd.Series(index=e.index, dtype=object)).fillna("")
+    X["tactic"] = tac.map(lambda t: next((v for k, v in TAC_ORD.items() if k in t), np.nan))
+    X["tip"] = e.get("tip", pd.Series(index=e.index, dtype=object)).map(TIP_SCORE).fillna(0)
+    X["tip_rank"] = X.groupby(e["race_id"])["tip"].rank(ascending=False, method="min")
+    # 並び
+    X["line_pos"] = e["line_pos"]; X["line_size"] = e["line_size"]
+    X["tanki"] = (e["line_size"] == 1).astype(float)
+    key = e["race_id"] + "_" + e["line_id"].astype(str)
+    X["line_score"] = e.groupby(key)["score"].transform("sum")
+    X["line_max"] = e.groupby(key)["score"].transform("max")
+    X["line_rank"] = X.groupby(e["race_id"])["line_max"].rank(ascending=False, method="min")
+    X["n_lines"] = e.groupby("race_id")["line_id"].transform("nunique")
+    head = e[e["line_pos"] == 1].set_index(key[e["line_pos"] == 1])
+    X["head_score"] = key.map(head["score"]).values
+    X["head_style"] = key.map(head["style"].map(STYLE_ORD)).values
+    X["head_b"] = key.map(head["back_cnt"]).values
+    prev = e.assign(line_pos=e["line_pos"] + 1)
+    pk = prev["race_id"] + "_" + prev["line_id"].astype(str) + "_" + prev["line_pos"].astype(str)
+    me = e["race_id"] + "_" + e["line_id"].astype(str) + "_" + e["line_pos"].astype(str)
+    front = pd.Series(prev["score"].values, index=pk.values)
+    front = front[~front.index.duplicated()]
+    X["front_score"] = me.map(front).values
+    jir = e["style"].isin(["逃", "両"]).astype(int)
+    X["n_jiriki"] = jir.groupby(e["race_id"]).transform("sum")
+    X["head_jiriki_lines"] = (jir * (e["line_pos"] == 1)).groupby(e["race_id"]).transform("sum")
+    # 前走まで（今場所・前場所）
+    if hist is not None and len(hist):
+        h = hist.copy(); h["race_id"] = h["race_id"].astype(str)
+        h["rank"] = _num(h["rank"]); h["agari"] = _num(h["agari"])
+        k = h.groupby(["race_id", "car"])
+        agg = pd.DataFrame({"h_rank": k["rank"].mean(), "h_n": k["rank"].count(),
+                            "h_agari": k["agari"].mean(),
+                            "h_now": h[h["which"] == "今"].groupby(["race_id", "car"])["rank"].mean(),
+                            "h_last": h.sort_values("date").groupby(["race_id", "car"])["rank"].last()}).reset_index()
+        m = e[["race_id", "car"]].merge(agg, on=["race_id", "car"], how="left")
+        for c in ["h_rank", "h_n", "h_agari", "h_now", "h_last"]:
+            X[c] = m[c].values
+        X["h_agari_rel"] = X["h_agari"] - X.groupby(e["race_id"])["h_agari"].transform("mean")
+    else:
+        for c in ["h_rank", "h_n", "h_agari", "h_now", "h_last", "h_agari_rel"]:
+            X[c] = np.nan
+    # ネット競輪の条件別成績（今回の条件の行）
+    if nk is not None and len(nk):
+        n = nk[nk["main"].astype(str) == "True"].copy()
+        n["race_id"] = n["race_id"].astype(str)
+        for c in ["first", "second", "third", "n"]:
+            n[c] = _num(n[c])
+        n["w"] = n["first"] / n["n"].replace(0, np.nan)
+        n["t3"] = (n["first"] + n["second"] + n["third"]) / n["n"].replace(0, np.nan)
+        pv = n.pivot_table(index=["race_id", "car"], columns="category", values=["w", "t3"], aggfunc="first")
+        pv.columns = [f"nk_{a}_{b}" for a, b in pv.columns]
+        m = e[["race_id", "car"]].merge(pv.reset_index(), on=["race_id", "car"], how="left")
+        for c in NK_CATS:
+            for a in ["w", "t3"]:
+                col = f"nk_{a}_{c}"
+                X[col] = m[col].values if col in m else np.nan
+    else:
+        for c in NK_CATS:
+            X[f"nk_w_{c}"] = np.nan; X[f"nk_t3_{c}"] = np.nan
+    return X
+
+
+# ---------------- データの読み込み ----------------
+def load_days(days, with_odds=False, log=print):
+    E, R, RES, H, N, O = [], [], [], [], [], []
+    for i, d in enumerate(days):
+        ent = store.read(d, "entries")
+        if ent.empty:
+            continue
+        E.append(ent); R.append(store.read(d, "races")); RES.append(store.read(d, "results"))
+        H.append(store.read(d, "history"))
+        try:
+            N.append(pd.read_csv(store.day_dir(d) / "nk_data.csv.gz", dtype={"race_id": str}))
+        except (FileNotFoundError, pd.errors.EmptyDataError):
+            pass
+        if with_odds:
+            O.append(store.read(d, "odds_trifecta"))
+        if i % 100 == 0:
+            log(f"  読み込み {d}")
+    cat = lambda xs: pd.concat([x for x in xs if len(x)], ignore_index=True) if xs else pd.DataFrame()
+    E, R, RES = cat(E), cat(R), cat(RES)
+    for d in (E, R, RES):
+        d["race_id"] = d["race_id"].astype(str)
+    return (E.drop_duplicates(["race_id", "car"]).reset_index(drop=True), R.drop_duplicates("race_id"),
+            RES.drop_duplicates("race_id"), cat(H), cat(N), cat(O))
+
+
+def labels(ent, res):
+    r = res[["race_id", "first", "second", "third"]].copy(); r["race_id"] = r["race_id"].astype(str)
+    m = ent[["race_id", "car"]].astype({"race_id": str}).merge(r, on="race_id", how="left")
+    rank = np.where(m["car"] == m["first"], 1, np.where(m["car"] == m["second"], 2, np.where(m["car"] == m["third"], 3, 9)))
+    return pd.Series(rank, index=ent.index), m["first"].notna().values
+
+
+# ---------------- 確率 ----------------
+def race_probs(rids, raw):
+    """raw: 各車の [1着, 2着内, 3着内] の素の確率 → レース内で合計1・2・3にそろえて、1着・2着・3着の確率に直す"""
+    df = pd.DataFrame(raw, columns=["a", "b", "c"]); df["rid"] = np.asarray(rids)
+    out = np.zeros((len(df), 3))
+    for rid, idx in df.groupby("rid").indices.items():
+        x = df.iloc[idx]
+        p1 = x["a"].values / x["a"].sum()
+        p2 = np.clip(x["b"].values / x["b"].sum() * 2, 0, .999); p2 = np.maximum(p2, p1)
+        p3 = np.clip(x["c"].values / x["c"].sum() * 3, 0, .999); p3 = np.maximum(p3, p2)
+        out[idx, 0] = p1; out[idx, 1] = p2 - p1; out[idx, 2] = p3 - p2
+    return out
+
+
+def trifecta(cars, P, lines=None, adj=None):
+    """各車の1着・2着・3着の確率 P（cars と同じ順）→ 3連単すべての並びの確率。
+    2着は「1着以外での2着の確率」、3着は「残りでの3着の確率」の比で配る。adj：同じラインの連動の補正"""
+    idx = {c: i for i, c in enumerate(cars)}
+    q1, q2, q3 = P[:, 0], np.maximum(P[:, 1], 1e-6), np.maximum(P[:, 2], 1e-6)
+    out = {}
+    for a, b, c in permutations(cars, 3):
+        i, j, k = idx[a], idx[b], idx[c]
+        s2 = q2.sum() - q2[i]; s3 = q3.sum() - q3[i] - q3[j]
+        p = q1[i] * q2[j] / s2 * q3[k] / s3
+        if adj and lines:
+            p *= adj.get(_pair_kind(lines, a, b), 1.0)
+        out[f"{a}-{b}-{c}"] = p
+    t = sum(out.values())
+    return {k: v / t for k, v in out.items()}
+
+
+def _pair_kind(lines, a, b):
+    la, lb = lines.get(a), lines.get(b)
+    if not la or not lb or la[0] != lb[0] or la[2] == 1:
+        return "other"
+    return "same_next" if lb[1] == la[1] + 1 else "same_line"
+
+
+# ---------------- レースの型・作戦 ----------------
+TYPES = ["固い", "普通", "荒れ", "大荒れ"]
+STRATS = [  # id, 表示名, 説明
+    ("honmei", "本命勝負", "AIの1番手の並び1点"),
+    ("jishin", "自信レース", "1着をAIの本命に固定して、2着・3着を上位から6点"),
+    ("hit", "的中重視", "確率の高い順に、当たる見込み50%まで（最大30点）"),
+    ("balance", "バランス", "確率の高い順に12点"),
+    ("genkaku", "点数厳選", "確率の高い順に6点"),
+    ("honsen", "本線", "1着候補2人から、確率の高い順に10点"),
+    ("ana", "穴狙い", "AIの上位3人だけで決まる並びを外して18点"),
+    ("man", "万車券狙い", "AIの上位3人のうち2人以上が絡まない並びから18点"),
+]
+
+
+def race_type(top_p1, th):
+    """AIの本命の1着確率で4段階"""
+    return 0 if top_p1 >= th[0] else 1 if top_p1 >= th[1] else 2 if top_p1 >= th[2] else 3
+
+
+def strategies(probs, rank_cars):
+    """probs: {並び: 確率}, rank_cars: AIの1着確率の高い順の車番 → {作戦: [並び]}"""
+    srt = sorted(probs.items(), key=lambda x: -x[1])
+    top3 = set(rank_cars[:3]); fav = rank_cars[0]
+    out = {"honmei": [srt[0][0]]}
+    out["jishin"] = [k for k, _ in srt if k.startswith(f"{fav}-")][:6]
+    hit, cum = [], 0
+    for k, p in srt:
+        if cum >= .5 or len(hit) >= 30:
+            break
+        hit.append(k); cum += p
+    out["hit"] = hit
+    out["balance"] = [k for k, _ in srt[:12]]
+    out["genkaku"] = [k for k, _ in srt[:6]]
+    heads = set(rank_cars[:2])
+    out["honsen"] = [k for k, _ in srt if int(k.split("-")[0]) in heads][:10]
+    out["ana"] = [k for k, _ in srt if not set(map(int, k.split("-"))) <= top3][:18]
+    out["man"] = [k for k, _ in srt if len(set(map(int, k.split("-"))) & top3) <= 1][:18]
+    return out
+
+
+MARKS = [(1.0, "◎"), (.9, "○"), (.8, "△"), (0, "×")]
+
+
+def mark_of(roi, best):
+    if roi is None:
+        return ""
+    if best:
+        return "◎"
+    return "○" if roi >= .9 else "△" if roi >= .8 else "×"
+
+
+# ---------------- 学習 ----------------
+FEATS = None
+PARAMS = dict(objective="binary", learning_rate=.05, num_leaves=31, min_data_in_leaf=200,
+              feature_fraction=.8, bagging_fraction=.8, bagging_freq=1, lambda_l2=1.0, verbose=-1)
+
+
+def _fit(X, y, rounds):
+    import lightgbm as lgb
+    return lgb.train(PARAMS, lgb.Dataset(X, y), num_boost_round=rounds)
+
+
+def train(split=None, log=print):
+    """split を渡すと「その日より前で学習・後で確認」。渡さなければ全期間で学習して保存"""
+    days = store.collected_dates()
+    log(f"{len(days)}日分を読み込み中")
+    ent, races, res, hist, nk, odds = load_days(days, with_odds=True, log=log)
+    ent = ent[ent["class"] != "L1"].reset_index(drop=True)            # ガールズは除く
+    y, ok = labels(ent, res)
+    ent, y = ent[ok].reset_index(drop=True), y[ok].reset_index(drop=True)
+    X = features(ent, races, hist, nk)
+    date = ent["race_id"].astype(str).map(dict(zip(races["race_id"].astype(str), races["date"])))
+    cut = split or SPLIT
+    tr = (date < cut).values
+    te = ~tr
+    log(f"学習 {tr.sum()}行 / 確認 {te.sum()}行（{cut} で区切り）")
+    ms = [_fit(X[tr], (y[tr] <= k).astype(int), 400) for k in (1, 2, 3)]
+    raw = np.column_stack([m.predict(X) for m in ms])
+    P = race_probs(ent["race_id"].astype(str), raw)
+    # 同じラインの連動の補正（学習期間で、実際の並びの出方 ÷ 補正なしの見込み）
+    lines = {rid: {int(c): (li, lp, ls) for c, li, lp, ls in g[["car", "line_id", "line_pos", "line_size"]].values}
+             for rid, g in ent.groupby(ent["race_id"].astype(str))}
+    rr = res.astype({"race_id": str}).set_index("race_id")
+    adj = _fit_adj(ent[tr], P[tr], lines, rr)
+    log(f"ラインの連動の補正: {adj}")
+    meta = dict(adj=adj)
+    # 確認期間で：型の区切り・作戦×型の回収率
+    ev = _evaluate(ent[te], P[te], lines, rr, odds, adj, log)
+    meta.update(ev)
+    meta["check_period"] = f"{date[te].min()}〜{date[te].max()}"     # レースの日付（race_id の日付は開催初日なので使わない）
+    if split is None:                                  # 全期間で学習し直して保存
+        ms = [_fit(X, (y <= k).astype(int), 400) for k in (1, 2, 3)]
+        MODEL_DIR.mkdir(exist_ok=True)
+        for k, m in zip((1, 2, 3), ms):
+            m.save_model(str(MODEL_DIR / f"yoshu_{k}.txt"))
+        meta["features"] = list(X.columns)
+        meta["trained_at"] = pd.Timestamp.now(tz="Asia/Tokyo").strftime("%Y-%m-%d %H:%M")
+        meta["period"] = f"{days[0]}〜{days[-1]}"
+        (MODEL_DIR / "yoshu_meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1))
+    return meta
+
+
+def _fit_adj(ent, P, lines, rr):
+    from collections import defaultdict
+    exp, act = defaultdict(float), defaultdict(float)
+    groups = list(ent.groupby(ent["race_id"].astype(str)).indices.items())
+    groups = groups[-8000:]                                # 直近8,000レースで十分（時間短縮）
+    for rid, idx in groups:
+        if rid not in rr.index:
+            continue
+        cars = ent["car"].values[idx].astype(int).tolist()
+        pr = trifecta(cars, P[idx], lines.get(rid), None)
+        L = lines.get(rid)
+        for k, p in pr.items():
+            a, b, _ = map(int, k.split("-")); exp[_pair_kind(L, a, b)] += p
+        x = rr.loc[rid]
+        act[_pair_kind(L, int(x["first"]), int(x["second"]))] += 1
+    return {k: round(act[k] / exp[k], 3) for k in exp if exp[k] > 0}
+
+
+def _evaluate(ent, P, lines, rr, odds, adj, log):
+    """確認期間の各レースで、型と作戦ごとの買い目を作り、確定オッズで100円ずつ買ったときの成績を出す"""
+    od = odds[odds["snapshot"] == "final"].astype({"race_id": str}) if len(odds) else odds
+    od_by = {rid: dict(zip(g["combo"], g["odds"])) for rid, g in od.groupby("race_id")} if len(od) else {}
+    recs = []
+    for rid, idx in ent.groupby(ent["race_id"].astype(str)).indices.items():
+        if rid not in rr.index or rid not in od_by:
+            continue
+        cars = ent["car"].values[idx].astype(int).tolist()
+        pr = trifecta(cars, P[idx], lines.get(rid), adj)
+        order = [cars[i] for i in np.argsort(-P[idx, 0])]
+        x = rr.loc[rid]; win = f"{int(x['first'])}-{int(x['second'])}-{int(x['third'])}"
+        o = od_by[rid]
+        rec = dict(rid=rid, top=float(P[idx, 0].max()), ll=math.log(max(pr.get(win, 1e-9), 1e-9)),
+                   mll=math.log(max(.75 / o[win], 1e-9)) if o.get(win) else None)
+        for s, ks in strategies(pr, order).items():
+            rec[s + "_n"] = len(ks)
+            rec[s + "_pay"] = o.get(win, 0) * 100 if win in ks else 0
+            rec[s + "_hit"] = int(win in ks)
+        recs.append(rec)
+    df = pd.DataFrame(recs)
+    q = df["top"].quantile([.8, .5, .15]).values             # 上位20%を固い、…下位15%を大荒れ
+    th = [round(float(v), 4) for v in q]
+    df["type"] = df["top"].map(lambda v: race_type(v, th))
+    log(f"確認 {len(df)}レース  型の区切り（本命の1着確率）: {th}")
+    m = df.dropna(subset=["mll"])
+    log(f"当たった並びの平均対数確率  AI {m['ll'].mean():.3f} ／ オッズ {m['mll'].mean():.3f}（大きいほど良い）")
+    table = {}
+    for t in range(4):
+        d = df[df["type"] == t]
+        row = {}
+        for s, _, _ in STRATS:
+            st = (d[s + "_n"] * 100).sum()
+            row[s] = dict(races=int(len(d)), hit=round(float(d[s + "_hit"].mean()), 4) if len(d) else None,
+                          roi=round(float(d[s + "_pay"].sum() / st), 4) if st else None, pts=round(float(d[s + "_n"].mean()), 1) if len(d) else None)
+        best = max((s for s in row if row[s]["roi"] is not None), key=lambda s: row[s]["roi"])
+        for s in row:
+            row[s]["mark"] = mark_of(row[s]["roi"], s == best)
+        table[TYPES[t]] = dict(rec=best, strats=row, share=round(len(d) / len(df), 3))
+        log(f"  {TYPES[t]}（{len(d)}R）: " + "　".join(f"{s} {row[s]['roi']:.0%}/{row[s]['hit']:.0%}" for s in row if row[s]['roi'] is not None) + f"　→ おすすめ {best}")
+    allrow = {}
+    for s, _, _ in STRATS:
+        st = (df[s + "_n"] * 100).sum(); allrow[s] = dict(roi=round(float(df[s + "_pay"].sum() / st), 4), hit=round(float(df[s + "_hit"].mean()), 4))
+    dates = sorted(ent["race_id"].astype(str).str[2:10].unique())
+    return dict(thresholds=th, table=table, overall=allrow, check_period=f"{dates[0][:4]}-{dates[0][4:6]}-{dates[0][6:]}〜{dates[-1][:4]}-{dates[-1][4:6]}-{dates[-1][6:]}",
+                check_races=int(len(df)), ll_ai=round(float(m["ll"].mean()), 4), ll_mkt=round(float(m["mll"].mean()), 4))
+
+
+# ---------------- 予習の作成（前日の夜・当日の朝） ----------------
+_MODELS = None
+
+
+def _load():
+    global _MODELS
+    if _MODELS is None:
+        import lightgbm as lgb
+        meta = json.loads((MODEL_DIR / "yoshu_meta.json").read_text(encoding="utf-8"))
+        _MODELS = ([lgb.Booster(model_file=str(MODEL_DIR / f"yoshu_{k}.txt")) for k in (1, 2, 3)], meta)
+    return _MODELS
+
+
+def predict(ent, races, hist=None, nk=None):
+    ms, meta = _load()
+    X = features(ent, races, hist, nk)[meta["features"]]
+    raw = np.column_stack([m.predict(X) for m in ms])
+    return race_probs(ent["race_id"].astype(str), raw)
+
+
+def _f(v, d=None):
+    try:
+        v = float(v)
+        return None if math.isnan(v) else (round(v, d) if d is not None else v)
+    except (TypeError, ValueError):
+        return None
+
+
+def race_json(rid, venue, deadline, ent, P, hist, nk, meta, st=None):
+    """1レース分の予習データ（ページが読む形）"""
+    from .kdreams import VENUE_JA
+    cars = ent["car"].astype(int).tolist()
+    lines = {int(c): (li, lp, ls) for c, li, lp, ls in ent[["car", "line_id", "line_pos", "line_size"]].values}
+    pr = trifecta(cars, P, lines, meta.get("adj"))
+    order = [cars[i] for i in np.argsort(-P[:, 0])]
+    t = race_type(float(P[:, 0].max()), meta["thresholds"])
+    S = strategies(pr, order)
+    tb = meta["table"][TYPES[t]]
+    riders = []
+    for i, r in enumerate(ent.itertuples()):
+        h = hist[hist["car"] == r.car] if hist is not None and len(hist) else pd.DataFrame()
+        riders.append(dict(
+            car=int(r.car), name=r.name, pref=getattr(r, "pref", None), age=_f(getattr(r, "age", None), 0), term=_f(getattr(r, "term", None), 0),
+            cls=ent.iloc[i]["class"], style=r.style, gear=_f(r.gear, 2), score=_f(r.score, 2),
+            s=_f(r.s_cnt, 0), b=_f(r.back_cnt, 0), nige=_f(r.nige, 0), makuri=_f(r.makuri, 0), sashi=_f(r.sashi, 0), mark=_f(r.mark, 0),
+            n1=_f(r.n1, 0), n2=_f(r.n2, 0), n3=_f(r.n3, 0), nout=_f(r.nout, 0),
+            win=_f(r.win_rate, 1), ren=_f(r.ren_rate, 1), san=_f(r.san_rate, 1),
+            line=int(r.line_id), pos=int(r.line_pos), lsize=int(r.line_size),
+            tip=getattr(r, "tip", None) if isinstance(getattr(r, "tip", None), str) else None,
+            ev=_f(getattr(r, "evaluation", None), 1), kiai=_f(getattr(r, "kiai", None), 0),
+            tactic=getattr(r, "tactic", None) if isinstance(getattr(r, "tactic", None), str) else None,
+            comment=getattr(r, "comment", None) if isinstance(getattr(r, "comment", None), str) else None,
+            hist=[dict(w=x.which, d=str(x.date)[5:], ev=x.event, r=x.rank_txt, ag=_f(x.agari, 1)) for x in h.sort_values("date").itertuples()][-6:] if len(h) else [],
+            p=[round(float(v), 4) for v in P[i]]))
+    nkt = {}
+    if nk is not None and len(nk):
+        for x in nk.itertuples():
+            if str(x.main) != "True" and x.category != "position":
+                continue
+            if int(x.n) == 0:
+                continue
+            nkt.setdefault(x.category, {}).setdefault(str(int(x.car)), []).append(
+                dict(item=x.item, f=int(x.first), s=int(x.second), t=int(x.third), n=int(x.n), main=str(x.main) == "True"))
+    L = []
+    for li, g in ent.sort_values(["line_id", "line_pos"]).groupby("line_id", sort=False):
+        L.append(dict(cars=g["car"].astype(int).tolist(), p=round(float(P[[cars.index(int(c)) for c in g["car"]], 0].sum()), 4)))
+    srt = sorted(pr.items(), key=lambda x: -x[1])
+    return dict(
+        venue=VENUE_JA.get(venue, venue), slug=venue, race_no=int(rid[-4:]), race_id=rid, deadline=deadline,
+        type=TYPES[t], top_p1=round(float(P[:, 0].max()), 4), rec=tb["rec"],
+        riders=riders, lines=L, start=st, nk=nkt,
+        top=[dict(c=k, p=round(v, 5)) for k, v in srt[:20]],
+        strats={s: [dict(c=k, p=round(pr[k], 5)) for k in ks] for s, ks in S.items()})
+
+
+def build(date, refresh_nk=False, log=print):
+    """その日の全レースの予習を作る → site/yoshu/{date}.json。条件別成績は data/yoshu/{date}/nk.csv.gz に取っておき、朝は使い回す"""
+    from . import kdreams, netkeirin
+    from .kdreams import soup, parse_entries, parse_lines, parse_yosou, parse_deadline, parse_history
+    try:
+        from . import start as startmod
+        smodel = startmod.load()
+    except Exception as e:
+        startmod, smodel = None, None
+        log(f"スタート予想なし: {e}")
+    _, meta = _load()
+    kdreams.SLEEP_SEC = 1.5
+    netkeirin.SLEEP_SEC = 1.0
+    nkf = Path("data/yoshu") / date / "nk.csv.gz"
+    nk_old = pd.read_csv(nkf, dtype={"race_id": str}) if nkf.exists() and not refresh_nk else pd.DataFrame()
+    ids = kdreams.race_ids_of_day(date)
+    log(f"{date}: {len(ids)}レース")
+    out, NK = [], []
+    for venue, rid in ids:
+        try:
+            html = kdreams.fetch(f"/{venue}/racedetail/{rid}/", refresh=True)
+            s = soup(html)
+            ent = parse_entries(s, rid)
+            if (ent["class"] == "L1").all():
+                continue                                       # ガールズは出さない
+            ent = ent.merge(parse_lines(s, ent), on=["race_id", "car"], how="left")
+            try:
+                ent = ent.merge(parse_yosou(s, rid).drop(columns="race_id"), on="car", how="left")
+            except Exception:
+                pass
+            dl = parse_deadline(s)
+            dl = f"{dl[0]:02d}:{dl[1]:02d}" if dl else None
+            his = parse_history(s, rid)
+            nk = nk_old[nk_old["race_id"] == rid] if len(nk_old) else pd.DataFrame()
+            if nk.empty:
+                try:
+                    nk = netkeirin.fetch_race(rid, int(rid[-4:]), date, log=log)
+                    nk["race_id"] = rid
+                except Exception as e:
+                    log(f"  {rid} 条件別成績なし: {e}"); nk = pd.DataFrame()
+            if len(nk):
+                NK.append(nk)
+            races = pd.DataFrame([dict(race_id=rid, n_riders=len(ent), bank_len=kdreams.BANK.get(venue, 400), venue=venue)])
+            P = predict(ent, races, his, nk if len(nk) else None)
+            st = None
+            if startmod and smodel:
+                try:
+                    r = startmod.race_start(ent, smodel)
+                    st = dict(riders=[[c, round(p, 3)] for c, p in r["riders"][:3]], lines=[[c, round(p, 3)] for c, p in r["lines"]])
+                except Exception as e:
+                    log(f"  {rid} スタート予想失敗: {e}")
+            out.append(race_json(rid, venue, dl, ent, P, his, nk, meta, st))
+        except Exception as e:
+            log(f"  ! {venue} {rid}: {e}")
+    if NK:
+        nkf.parent.mkdir(parents=True, exist_ok=True)
+        pd.concat(NK, ignore_index=True).drop(columns=["name"], errors="ignore").to_csv(nkf, index=False, compression="gzip")
+    write(date, out, meta)
+    log(f"{date}: 予習 {len(out)}レースを書き出し")
+    return len(out)
+
+
+def write(date, races, meta):
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    doc = dict(date=date, updated_at=pd.Timestamp.now(tz="Asia/Tokyo").strftime("%Y-%m-%d %H:%M"),
+               model=dict(trained_at=meta.get("trained_at"), period=meta.get("period"), check_period=meta.get("check_period"),
+                          check_races=meta.get("check_races"), thresholds=meta.get("thresholds")),
+               table=meta["table"], strat_names={s: [n, d] for s, n, d in STRATS},
+               races=sorted(races, key=lambda r: (r["deadline"] or "99:99", r["venue"])))
+    (OUT_DIR / f"{date}.json").write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    idx = sorted({p.stem for p in OUT_DIR.glob("20*.json")}, reverse=True)[:14]
+    for old in sorted(OUT_DIR.glob("20*.json")):
+        if old.stem not in idx:
+            old.unlink()
+    (OUT_DIR / "index.json").write_text(json.dumps(dict(dates=idx), ensure_ascii=False), encoding="utf-8")
+
+
+def build_past(date, log=print):
+    """取得済みの日（data/daily）から予習を作り直す（画面の確認・復習用。通信なし）"""
+    from .kdreams import VENUE_JA  # noqa: F401
+    _, meta = _load()
+    if store.read(date, "entries").empty:
+        return 0
+    ent, races, res, hist, nk, _ = load_days([date], log=lambda *a: None)
+    ent = ent[ent["class"] != "L1"]
+    try:
+        from . import start as startmod
+        smodel = startmod.load()
+    except Exception:
+        startmod, smodel = None, None
+    out = []
+    rc = races.set_index("race_id")
+    for rid, g in ent.groupby("race_id"):
+        g = g.sort_values("car").reset_index(drop=True)
+        h = hist[hist["race_id"].astype(str) == rid] if len(hist) else hist
+        n = nk[nk["race_id"].astype(str) == rid] if len(nk) else nk
+        P = predict(g, races[races["race_id"] == rid], h, n if len(n) else None)
+        st = None
+        if smodel:
+            try:
+                r = startmod.race_start(g, smodel)
+                st = dict(riders=[[c, round(p, 3)] for c, p in r["riders"][:3]], lines=[[c, round(p, 3)] for c, p in r["lines"]])
+            except Exception:
+                pass
+        out.append(race_json(rid, rc.loc[rid, "venue"], None, g, P, h, n, meta, st))
+    write(date, out, meta)
+    return len(out)

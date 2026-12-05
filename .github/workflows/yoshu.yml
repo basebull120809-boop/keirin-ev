@@ -1,0 +1,39 @@
+name: yoshu（予習：前日の夜・当日の朝）
+# 出走表・並び・記者の予想・ネット競輪の条件別成績だけで（オッズは使わない）予想・レースの型・3連単の作戦を作る → site/yoshu/日付.json
+# 夜：翌日分（条件別成績も取る。1日 約25分）／朝：当日分（出走表だけ取り直して欠車を反映。条件別成績は夜の分を使い回す）
+# GitHub の定時起動は抜けやすいので、夜・朝とも2回起動する（2回目は取り直しになるだけ）
+on:
+  schedule:
+    - { cron: "13 11,12 * * *" }    # 20:13 / 21:13 JST … 翌日分
+    - { cron: "43 20,21 * * *" }    # 05:43 / 06:43 JST … 当日分
+  workflow_dispatch:
+    inputs:
+      date: { description: "日付 YYYY-MM-DD（空なら時刻で自動：夕方以降は明日、それ以外は今日）", required: false }
+concurrency: { group: yoshu, cancel-in-progress: false }
+permissions: { contents: write }
+jobs:
+  yoshu:
+    if: ${{ github.event_name == 'workflow_dispatch' || !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env: { TZ: Asia/Tokyo, PYTHONUNBUFFERED: "1", KEIRIN_CACHE: /tmp/html, NETKEIRIN_CACHE: /tmp/html_nk }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: 予習を作る
+        run: |
+          D="${{ inputs.date }}"
+          if [ -z "$D" ]; then
+            if [ "$(date +%H)" -ge 15 ]; then D=$(date -d tomorrow +%F); else D=$(date +%F); fi
+          fi
+          echo "対象日: $D"
+          python main.py yoshu "$D" 2>&1 | grep -v "^  " | tail -40
+      - name: 保存
+        run: |
+          git config user.name "keirin-bot"; git config user.email "bot@users.noreply.github.com"
+          git add site/yoshu data/yoshu
+          git commit -qm "yoshu $(date +%F_%H%M)" || exit 0
+          for i in 1 2 3 4 5; do git pull -q --rebase -X theirs && git push -q && break; sleep 5; done
