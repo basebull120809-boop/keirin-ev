@@ -353,6 +353,13 @@ table.bkt td{white-space:normal;font-size:12px}table.bkt td:first-child{width:44
 .bpb.o{background:#e3f5ea;color:var(--good)}.bpb.x{background:var(--red2);color:var(--red)}.bpb.m{background:var(--card2);color:var(--sub)}.bpb.n{background:#eef1f5;color:var(--mute)}
 .wxn{background:#eef5ff;border-left:4px solid var(--blue);border-radius:8px;padding:8px 12px;font-size:13.5px;margin-bottom:10px}.wxn b{font-family:var(--num);font-size:20px}.wxn small{display:block;font-size:11px;color:var(--mute)}
 .trio{background:#fff;border-radius:10px;padding:10px 12px;margin-top:12px}.trr{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;padding:6px 0;font-size:13px;border-bottom:1px solid var(--line)}.trr span:first-child{grid-column:1/-1;font-weight:700}.trr .cs{display:inline-flex;gap:2px;align-items:center}.trr b{font-size:13px;white-space:nowrap}
+.bkq{background:var(--card2);border-radius:10px;padding:8px 10px;margin-top:6px}
+.bkh{font-size:12.5px;font-weight:700}.bkh b{font-family:var(--num);font-size:18px;color:var(--red)}
+.bkt{display:flex;align-items:center;gap:4px;overflow-x:auto;padding:6px 0 2px}
+.bkt .arw{flex:none;font-size:10px;color:var(--mute);writing-mode:vertical-rl}
+.bq{flex:none;display:inline-flex;gap:2px;padding:4px;border-radius:8px;background:#fff}
+.bq.lead{box-shadow:inset 0 0 0 2px var(--red)}
+.bgap{flex:none;width:8px;border-top:2px dotted var(--line)}
 </style>
 </head>
 <body>
@@ -791,6 +798,14 @@ function aiHTML(r) {
 }
 
 /* ---- 展開シナリオ（独自モデル） ---- */
+function backHTML(r, T) {
+  // 最終バックの並び（予想）：主導権ラインを先頭に、残りのラインは主導権の見込みが高い順（＝主導権を争って近くにいる）に後ろへ
+  const rows = T.filter(t => t.p >= .15).slice(0, 2).map(t => {
+    const rest = T.filter(u => u !== t).sort((a, b) => b.p - a.p);
+    const q = [t, ...rest].map((u, i) => `<span class="bq${i === 0 ? " lead" : ""}">${u.line.map(c => car(c, "md")).join("")}</span>`).join('<span class="bgap"></span>');
+    return `<div class="bkq"><div class="bkh"><b>${pct(t.p, 0)}</b> ${t.line.join("-")}${t.line.length > 1 ? "ライン" : "（単騎）"}が主導権のとき</div><div class="bkt"><span class="arw">◀ 進む向き</span>${q}</div></div>`; }).join("");
+  return rows ? `<div class="fl" style="margin-top:12px">最終バックの並び（予想・左が先頭）</div>${rows}<div class="note" style="margin-top:2px">主導権ラインを先頭に、ほかのラインは主導権の見込みが高い順に後ろへ並べた目安です（実際の位置取りは記録がないため、隊列の細かい順番は予想していません）。</div>` : "";
+}
 function tenkaiHTML(r) {
   const T = r.tenkai; if (!T || !T.length || r.noNara) return "";
   const R = new Map(r.riders.map(x => [x.car, x])), nm = c => c == null ? "" : `${c}番${esc((R.get(c)?.name || "").slice(0, 4))}`;
@@ -808,6 +823,7 @@ function tenkaiHTML(r) {
   return `<div class="card"><div class="h2">展開シナリオ <small>EV BANK 独自モデル</small></div>
     <div class="aiw">${lead}</div>
     <div class="fl">主導権（最終バック先頭）を取るライン</div>${bars}
+    ${backHTML(r, T)}
     <div class="fl" style="margin-top:12px">決まり方の筋書き（確率の高い順）</div>${rows}
     <div class="note">過去2年の出走表・記者の並びと戦法・B（最終バック先頭）・決まり手から学習。${M ? `後半の${M.races.toLocaleString()}レースで確かめると、いちばん高いラインが実際に主導権を取ったのは${pct(M.top_acc, 1)}（記者の戦法だけで選ぶと${pct(M.base_acc, 1)}）。確率は実際の割合とほぼ一致。` : ""}場の特性（その場で主導権ラインがどう決まりやすいか）も加味。筋書きの確率＝主導権の確率×その時の決まり方の確率。誰が勝つかは、決まり方ごとにいちばん来やすい選手を当てています。</div></div>`;
 }
