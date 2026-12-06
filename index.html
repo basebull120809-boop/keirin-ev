@@ -797,23 +797,12 @@ function tenkaiHTML(r) {
     <div class="fl" style="margin-top:12px">決まり方の筋書き（確率の高い順）</div>${rows}
     <div class="note">過去2年の出走表・記者の並びと戦法・B（最終バック先頭）・決まり手から学習。${M ? `後半の${M.races.toLocaleString()}レースで確かめると、いちばん高いラインが実際に主導権を取ったのは${pct(M.top_acc, 1)}（記者の戦法だけで選ぶと${pct(M.base_acc, 1)}）。確率は実際の割合とほぼ一致。` : ""}場の特性（その場で主導権ラインがどう決まりやすいか）も加味。筋書きの確率＝主導権の確率×その時の決まり方の確率。誰が勝つかは、決まり方ごとにいちばん来やすい選手を当てています。</div></div>`;
 }
-/* ---- 大荒れ限定：本命1着固定の期待値買い（検証済みの作戦） ---- */
-const FIXEV = 1.6;
-function fixevHTML(r, O) {
-  if (r.type !== "大荒れ") return "";
-  const head = `<div class="fl" style="margin-top:12px">大荒れ限定・本命1着固定の期待値買い</div>`;
-  const note = `<div class="note">「大荒れ」のレースだけ、本命を1着に固定し、2・3着は流した並びのうち、期待値（AIの確率×オッズ）が${FIXEV}以上のものを買う作戦。学習に使っていない後半1,631レースの確定オッズで、前半・後半とも回収率100%超（111%・107%、的中は約3%と少なめ）。締切前のオッズは確定までに動くので、参考として見てください。</div>`;
-  if (!r.fixp) return head + `<div class="note" style="margin:0">このレースはまだ対象外です（12月7日の予想から計算）。</div>`;
-  if (!O) return head + `<div class="note" style="margin:0">締切前のオッズが出たら、対象の買い目がここに出ます。</div>` + note;
-  const L = Object.entries(r.fixp).map(([c, p]) => ({ c, p, o: O.o.get(c) })).filter(x => x.o && x.p * x.o >= FIXEV).sort((a, b) => b.p * b.o - a.p * a.o);
-  return head + (L.length ? L.map(x => `<div class="orow"><span class="no"></span><span class="cs">${x.c.split("-").map(n => car(n)).join("<i>▶</i>")}</span><span class="od">${x.o.toFixed(1)}<small>倍</small></span><span class="ev good">AI ${pct(x.p, 1)}<br>期待値 ${(x.p * x.o).toFixed(2)}</span></div>`).join("") + `<div class="note" style="margin-top:4px">${L.length}点・100円ずつで${L.length * 100}円</div>` : `<div class="note" style="margin:0">このオッズでは対象の買い目はありません（期待値${FIXEV}以上なし）。</div>`) + note;
-}
 /* ---- 締切前オッズ ---- */
 function aiProb(r) { const m = new Map(); for (const t of r.top || []) m.set(t.c, t.p); for (const k in r.strats) for (const c of r.strats[k]) m.set(c.c, c.p); return m; }
 function oddsHTML(r) {
   const O = oddsOf(r);
   const today = Y.date === nowJST().date;
-  if (!O || !O.o.size) return `<div class="card"><div class="h2">締切前オッズ <small>3連単</small></div><div class="note" style="margin:0">${today && !isDone(r) ? `締切6分前${r.deadline ? `（${String(Math.floor((mins(r.deadline) - 6) / 60)).padStart(2, "0")}:${String((mins(r.deadline) - 6) % 60).padStart(2, "0")}ごろ）` : ""}に取ったオッズが出ます。締切1分前にもう一度取り直します。` : "このレースのオッズは取れていません。"}</div>${fixevHTML(r, null)}</div>`;
+  if (!O || !O.o.size) return `<div class="card"><div class="h2">締切前オッズ <small>3連単</small></div><div class="note" style="margin:0">${today && !isDone(r) ? `締切6分前${r.deadline ? `（${String(Math.floor((mins(r.deadline) - 6) / 60)).padStart(2, "0")}:${String((mins(r.deadline) - 6) % 60).padStart(2, "0")}ごろ）` : ""}に取ったオッズが出ます。締切1分前にもう一度取り直します。` : "このレースのオッズは取れていません。"}</div></div>`;
   let Z = 0; for (const o of O.o.values()) Z += 1 / o;
   const q = new Map([...O.o].map(([c, o]) => [c, 1 / o / Z]));
   const P = aiProb(r), R = r.riders;
@@ -832,7 +821,6 @@ function oddsHTML(r) {
     <div class="fl">AIとオッズの見方（%：AI／オッズ）</div>
     <div class="tw2"><table class="ot"><thead><tr><th>印・選手</th><th>1着</th><th>3着内</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
     <div class="fl" style="margin-top:12px">AI本線のオッズ</div>${tops.map((t, i) => ln(t.c, O.o.get(t.c), i + 1)).join("") || '<div class="note">—</div>'}
-    ${fixevHTML(r, O)}
     <div class="fl" style="margin-top:12px">人気の3連単（オッズの低い順）</div>${pop.map(([c, o], i) => ln(c, o, i + 1 + "番人気")).join("")}
     <div class="note">オッズの%は3連単オッズから計算した見込み（控除分を除いて合計100%にしたもの）。AIのほうが5ポイント以上高い選手を「割安」、低い選手を「割高」。期待値＝AIの確率×オッズで、1.00以上（緑）ならAIの見方では払戻が確率に見合う買い目。オッズは締切まで動きます。</div></div>`;
 }
