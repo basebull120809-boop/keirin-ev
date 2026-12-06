@@ -133,7 +133,49 @@ def features(ent, races, hist=None, nk=None):
     X["v_role_w"] = [d.get(f"r{int(r)}", np.nan) if r == r else np.nan for d, r in zip(vr, role)]
     st = X["style"].fillna(0)
     X["v_style_fit"] = np.where(st >= 3, X["v_nige"], np.where(st == 2, X["v_makuri"], X["v_sashi"]))
+    if COMBO is not None or ROLL is not None:          # 独自データ：番手の仕事・連携実績
+        nm = e["name"].astype(str)
+        if ROLL is not None:                             # 学習：そのレースより前だけで数えた値
+            bwr, prr = ROLL
+            mm = e[["race_id", "name"]].astype(str).merge(bwr.astype({"race_id": str, "name": str}).drop_duplicates(["race_id", "name"]), on=["race_id", "name"], how="left")
+            for c in ["bw_d", "bw_own3", "bw_ot", "bw_n"]:
+                X[c] = mm[c].values
+            X["bw_n"] = X["bw_n"].fillna(0)
+            PRK = {(r, a, b): (n, o) for r, a, b, n, o in prr.astype({"race_id": str}).itertuples(index=False)}
+        else:                                            # 予想：今までの全部
+            BW = COMBO["bw"]
+            bw = nm.map(lambda n: BW.get(n))
+            X["bw_d"] = [b[3] if b and b[0] >= 5 else np.nan for b in bw]
+            X["bw_own3"] = [b[4] if b and b[0] >= 5 else np.nan for b in bw]
+            X["bw_ot"] = [b[5] if b and b[0] >= 5 else np.nan for b in bw]
+            X["bw_n"] = [b[0] if b else 0 for b in bw]
+            PRK = None
+        # 自分の後ろ（番手）の選手の bw_d：先頭の選手にとって、番手が前を残すタイプか
+        key2 = e["race_id"] + "_" + e["line_id"].astype(str) + "_" + (e["line_pos"] + 1).astype(str)
+        mek = e["race_id"] + "_" + e["line_id"].astype(str) + "_" + e["line_pos"].astype(str)
+        dmap = pd.Series(X["bw_d"].values, index=mek.values); dmap = dmap[~dmap.index.duplicated()]
+        X["behind_bw_d"] = key2.map(dmap).values
+        # 連携実績：前の選手との、後ろの選手とのワンツー率（回数で寄せる）
+        nmap = pd.Series(nm.values, index=mek.values); nmap = nmap[~nmap.index.duplicated()]
+        keyp = e["race_id"] + "_" + e["line_id"].astype(str) + "_" + (e["line_pos"] - 1).astype(str)
+        fr, bh = keyp.map(nmap).values, key2.map(nmap).values
+        rids = e["race_id"].astype(str).values
+        def rate(rid, a, b):
+            if not (isinstance(a, str) and isinstance(b, str)):
+                return (np.nan, 0)
+            if PRK is not None:
+                v = PRK.get((rid, a, b)); v = (v[0], v[1]) if v else None
+            else:
+                v = COMBO["pairs"].get(f"{a}|{b}"); v = (v[0], v[1]) if v else None
+            return (np.nan, 0) if not v or v[0] == 0 else ((v[1] + .14 * 5) / (v[0] + 5), v[0])
+        f2 = [rate(r, a, b) for r, a, b in zip(rids, fr, nm)]; b2 = [rate(r, a, b) for r, a, b in zip(rids, nm, bh)]
+        X["pair_front_ot"] = [x[0] for x in f2]; X["pair_front_n"] = [x[1] for x in f2]
+        X["pair_back_ot"] = [x[0] for x in b2]; X["pair_back_n"] = [x[1] for x in b2]
     return X
+
+
+COMBO = None             # 独自データ（番手の仕事・連携実績）の全期間の集計。予想のときに使う
+ROLL = None              # 同じく、レースごとに「それより前だけ」で数えたもの。学習のときに使う
 
 
 VENUE_RATES = None       # 場の特性（models/yoshu_venue.json）。学習・予想のときに読み込む
@@ -286,8 +328,10 @@ def train(split=None, log=print):
     ent = ent[ent["class"] != "L1"].reset_index(drop=True)            # ガールズは除く
     y, ok = labels(ent, res)
     ent, y = ent[ok].reset_index(drop=True), y[ok].reset_index(drop=True)
-    global VENUE_RATES
+    global VENUE_RATES, ROLL
     from .bank import venue_rates
+    from . import combo
+    ROLL = combo.rolling()                               # 番手の仕事・連携実績（レースごとに、それより前だけで数えた値）
     cut = split or SPLIT
     VENUE_RATES = venue_rates(until=cut)                 # 確認用：学習期間のデータだけで場の特性を計算
     X = features(ent, races, hist, nk)
@@ -399,7 +443,10 @@ def _load():
     if _MODELS is None:
         import lightgbm as lgb
         meta = json.loads((MODEL_DIR / "yoshu_meta.json").read_text(encoding="utf-8"))
-        global VENUE_RATES
+        global VENUE_RATES, COMBO
+        if "bw_d" in meta.get("features", []):
+            from . import combo
+            COMBO = combo.table()                          # 番手の仕事・連携実績（今までの全部）
         if VENUE_FILE.exists():
             VENUE_RATES = json.loads(VENUE_FILE.read_text(encoding="utf-8"))
         _MODELS = ([lgb.Booster(model_file=str(MODEL_DIR / f"yoshu_{k}.txt")) for k in (1, 2, 3)], meta)

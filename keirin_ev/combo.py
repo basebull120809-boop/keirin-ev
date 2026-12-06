@@ -55,9 +55,12 @@ def _bw(e):
     return bt
 
 
-def build(days=730, write=True):
-    since = (date.today() - timedelta(days=days)).isoformat()
+def build(days=730, write=True, until=None):
+    """until を渡すと、その日より前のデータだけで集計（予想モデルの確認用。答えを混ぜない）"""
+    since = ((date.fromisoformat(until) if until else date.today()) - timedelta(days=days)).isoformat()
     e = _load(since)
+    if until:
+        e = e[e.date.astype(str) < until]
     e = e.sort_values(["race_id", "line_id", "line_pos"])
     # 連携実績：同じラインで隣り合う2人
     a = e[e.line_size >= 2][["race_id", "date", "line_id", "line_pos", "name", "rank", "in3"]]
@@ -149,3 +152,53 @@ def attach(races, log=print):
                     x["rp"]["mm"] = [m for m in x["rp"].get("mm", []) if "内容は良いのに" not in m]
     return dict(period=T["period"], races=T["races"], base=T["base"], check=T["check"],
                 rp_period=RPD.get("period"), rp_base=RPD.get("base"), nf=RPD.get("nf"))
+
+
+def rolling():
+    """予想モデルの学習用：レースごとに「そのレースより前だけ」で数えた番手の仕事・連携実績（答えを混ぜない）
+    戻り値 (bwr, prr)
+      bwr: race_id, name, bw_n, bw_d, bw_own3, bw_ot   … この選手が番手だった過去のレースの集計
+      prr: race_id, name_f, name_b, pn, pot            … 同じ2人が前後に並んだ過去の回数・ワンツー回数"""
+    e = _load("2000-01-01")
+    e["date"] = e.date.astype(str)
+    e = e.sort_values(["date", "race_id"])
+    order = {r: i for i, r in enumerate(e.race_id.drop_duplicates())}
+    e["ord"] = e.race_id.map(order)
+    # 先頭の「ふだん」：その日より前の、先頭で走ったときの3着内率
+    hd = e[(e.line_pos == 1) & (e.line_size >= 2)][["race_id", "ord", "line_id", "name", "in3", "rank"]].sort_values("ord")
+    hd = hd.rename(columns={"name": "h_name", "in3": "h_in3", "rank": "h_rank"})
+    g = hd.groupby("h_name").h_in3
+    hd["h_cnt"] = g.cumcount(); hd["h_cum"] = g.cumsum() - hd.h_in3
+    hd["h_base"] = np.where(hd.h_cnt >= 5, hd.h_cum / hd.h_cnt.clip(lower=1), np.nan)
+    bt = e[(e.line_pos == 2) & (e.line_size >= 2)][["race_id", "ord", "line_id", "name", "in3", "rank"]].merge(
+        hd[["race_id", "line_id", "h_in3", "h_rank", "h_base"]], on=["race_id", "line_id"]).sort_values("ord")
+    bt["d"] = (bt.h_in3.astype(float) - bt.h_base).fillna(0); bt["dn"] = bt.h_base.notna().astype(int)
+    bt["ot"] = ((bt["rank"] <= 2) & (bt.h_rank <= 2)).astype(int); bt["i3"] = bt.in3.astype(int)
+    gb = bt.groupby("name")
+    for c in ["d", "dn", "ot", "i3"]:
+        bt["c_" + c] = gb[c].cumsum() - bt[c]
+    bt["c_n"] = gb.cumcount()
+    # 各レースの各選手に「そのレースより前」の値を付ける（番手でないレースにも直前までの値を引き継ぐ）
+    allr = e[["race_id", "ord", "name"]].copy()
+    last = bt[["ord", "name", "c_n", "c_d", "c_dn", "c_ot", "c_i3", "d", "dn", "ot", "i3"]].copy()
+    # 番手で走ったレースの「後」の累計（次のレースから使える値）
+    last["n_after"] = last.c_n + 1; last["d_after"] = last.c_d + last.d; last["dn_after"] = last.c_dn + last.dn
+    last["ot_after"] = last.c_ot + last.ot; last["i3_after"] = last.c_i3 + last.i3
+    last = last.sort_values("ord")
+    allr = allr.sort_values("ord")
+    m = pd.merge_asof(allr, last[["ord", "name", "n_after", "d_after", "dn_after", "ot_after", "i3_after"]],
+                      on="ord", by="name", allow_exact_matches=False)
+    n = m.n_after.fillna(0)
+    m["bw_n"] = n; m["bw_d"] = np.where(n >= 5, m.d_after / (m.dn_after.fillna(0) + SHRINK) * 100, np.nan)
+    m["bw_own3"] = np.where(n >= 5, m.i3_after / n.clip(lower=1) * 100, np.nan)
+    m["bw_ot"] = np.where(n >= 5, m.ot_after / n.clip(lower=1) * 100, np.nan)
+    bwr = m[["race_id", "name", "bw_n", "bw_d", "bw_own3", "bw_ot"]]
+    # 連携実績
+    a = e[e.line_size >= 2][["race_id", "ord", "line_id", "line_pos", "name", "rank"]]
+    b = a.drop(columns="ord").copy(); b["line_pos"] -= 1
+    p = a.merge(b, on=["race_id", "line_id", "line_pos"], suffixes=("_f", "_b")).sort_values("ord")
+    p["ot"] = ((p.rank_f <= 2) & (p.rank_b <= 2)).astype(int)
+    gp = p.groupby(["name_f", "name_b"])
+    p["pn"] = gp.cumcount(); p["pot"] = gp.ot.cumsum() - p.ot
+    prr = p[["race_id", "name_f", "name_b", "pn", "pot"]]
+    return bwr, prr
