@@ -360,6 +360,7 @@ table.bkt td{white-space:normal;font-size:12px}table.bkt td:first-child{width:44
 .bq{flex:none;display:inline-flex;gap:2px;padding:4px;border-radius:8px;background:#fff}
 .bq.lead{box-shadow:inset 0 0 0 2px var(--red)}
 .bgap{flex:none;width:8px;border-top:2px dotted var(--line)}
+.pro{border-top:5px solid var(--gold)}.sei{display:inline-flex;gap:1px;align-items:center;border:2px dashed var(--red);border-radius:6px;padding:1px}.sei small{font-size:9px;color:var(--red);writing-mode:vertical-rl}
 </style>
 </head>
 <body>
@@ -806,6 +807,18 @@ function backHTML(r, T) {
     return `<div class="bkq"><div class="bkh"><b>${pct(t.p, 0)}</b> ${t.line.join("-")}${t.line.length > 1 ? "ライン" : "（単騎）"}が主導権のとき</div><div class="bkt"><span class="arw">◀ 進む向き</span>${q}</div></div>`; }).join("");
   return rows ? `<div class="fl" style="margin-top:12px">最終バックの並び（予想・左が先頭）</div>${rows}<div class="note" style="margin-top:2px">主導権ラインを先頭に、ほかのラインは主導権の見込みが高い順に後ろへ並べた目安です（実際の位置取りは記録がないため、隊列の細かい順番は予想していません）。</div>` : "";
 }
+/* ---- EV BANK プロ予想（初手・最終バックの並び。人の読み） ---- */
+let PRO = {};
+function proHTML(r) {
+  const p = (PRO[Y?.date] || []).find(x => x.venue === r.venue && x.race_no === r.race_no); if (!p) return "";
+  const cc = c => typeof c === "number" ? car(c, "md") : `<span class="sei">${String(c).split("・").map(n => car(+n, "md")).join("")}<small>競り</small></span>`;
+  const row = (lab, L) => `<div class="bkq"><div class="bkh">${lab}</div><div class="bkt"><span class="arw">◀ 進む向き</span>${L.map((l, i) => `<span class="bq${lab.includes("最終") && i === 0 ? " lead" : ""}">${l.map(cc).join("")}</span>`).join('<span class="bgap"></span>')}</div></div>`;
+  const xr = resOf(r), bl = p.back[0].flatMap(c => String(c).split("・").map(Number));
+  const chk = xr ? `<div class="note" style="margin-top:6px">結果 ${xr.first}-${xr.second}-${xr.third}：1着は${bl.includes(+xr.first) ? "読みの主導権ライン" : "ほかのライン"}から。</div>` : "";
+  return `<div class="card pro"><div class="h2">EV BANK プロ予想 <small>初手と最終バックの並び（人の読み）</small></div>
+    <div class="aiw">${esc(p.note)}</div>${row("初手（周回中・左が先頭）", p.start)}${row("最終バック（左が先頭・赤枠が主導権）", p.back)}${chk}
+    <div class="note">記者の展開予想ではなく、ラインの組み合わせと各選手のS・B回数、脚質、得点、バンクの長さからの読みです。下の展開シナリオ（モデル）とは別物です。</div></div>`;
+}
 function tenkaiHTML(r) {
   const T = r.tenkai; if (!T || !T.length || r.noNara) return "";
   const R = new Map(r.riders.map(x => [x.car, x])), nm = c => c == null ? "" : `${c}番${esc((R.get(c)?.name || "").slice(0, 4))}`;
@@ -923,7 +936,7 @@ function renderRace() {
   if (!S.venue || !venuesOf().includes(S.venue)) return renderAll();
   const r = raceOf(S.venue, S.rno);
   if (!r) return `<div class="empty">レースが見つかりません</div>`;
-  return trendHTML(r) + aiHTML(r) + tenkaiHTML(r) + oddsHTML(r) + naraHTML(r) + bankHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
+  return trendHTML(r) + aiHTML(r) + proHTML(r) + tenkaiHTML(r) + oddsHTML(r) + naraHTML(r) + bankHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
 }
 
 /* ---- 攻略 ---- */
@@ -1204,6 +1217,7 @@ async function loadDate(d) {
   }
   for (const r of Y?.races || []) if (r.lines.every(l => l.cars.length === 1) && r.riders.every(x => !x.tactic)) { r.noNara = true; for (const x of r.riders) { x.lsize = null; x.pos = null; } }
   RES = Y ? await getResults(Y.date) : {};
+  if (Y && !PRO[Y.date]) { try { PRO[Y.date] = (await getJSON(`site/pro/${Y.date}.json`)).races || []; } catch (e) { PRO[Y.date] = []; } }
   WX = {};
   if (Y) { const t = await fetchOne(RAW, `data/live/${Y.date}/weather.csv`, true) || await fetchOne("./", `data/live/${Y.date}/weather.csv`, true);
     if (t) { const [h, ...ls] = t.trim().split("\n"), H = h.split(",");
