@@ -410,7 +410,7 @@ const TYPES = ["固い", "普通", "荒れ", "大荒れ"], TCLS = { "固い": "t
 const TDESC = { "固い": "AIの本命の1着の見込みが高く、上位で決まりやすいレース。", "普通": "本命はいるが、相手は広め。", "荒れ": "本命の1着の見込みが低め。2〜3番手の台頭もある。", "大荒れ": "本命不在の混戦。人気薄の絡む決着も多い。" };
 const NK = { class: "レース種目", perimeter: "周長", deemed: "見なし直線", jyo: "この場", position: "今回の位置", time: "時間帯", schedule: "日程", grade: "グレード", samepref: "同県との同乗" };
 const POSN = { 1: "ラインの先頭", 2: "番手", 3: "3番手以降" };
-const STRAT_ORDER = ["honmei", "jishin", "hit", "balance", "genkaku", "honsen", "box3", "ana", "man"];
+const STRAT_ORDER = ["honmei", "jishin", "hit", "balance", "genkaku", "honsen", "form", "ana", "man"];
 
 function nowJST() {
   const n = new Date();
@@ -452,6 +452,11 @@ function marksOf(type) {
 
 /* ---- まとめ表記（3連単のフォーメーション：1着ごとに、同じ3着の組をまとめる） ---- */
 function fmRows(cs) {
+  // 1行のフォーメーション（1着の組 × 2着の組 × 3着の組）でちょうど表せるなら、それで出す
+  const sp = cs.map(b => b.c.split("-").map(Number)), A = [...new Set(sp.map(x => x[0]))].sort((p, q) => p - q),
+        B = [...new Set(sp.map(x => x[1]))].sort((p, q) => p - q), C = [...new Set(sp.map(x => x[2]))].sort((p, q) => p - q);
+  let nn = 0; for (const a of A) for (const b of B) for (const c of C) if (a !== b && b !== c && a !== c) nn++;
+  if (cs.length > 1 && nn === new Set(cs.map(b => b.c)).size) return [{ f: [A, B, C], n: nn }];
   const by = new Map(), w = new Map();
   for (const b of cs) { const [a, x, y] = b.c.split("-").map(Number);
     if (!by.has(a)) by.set(a, new Map()); const m = by.get(a); if (!m.has(x)) m.set(x, new Set()); m.get(x).add(y); w.set(a, (w.get(a) || 0) + b.p); }
@@ -471,12 +476,6 @@ function fmHTML(cs, win) {
   return `<div class="fm"><div class="fmh"><span></span><span>1着</span><span>2着</span><span>3着</span><span>点数</span></div>${rs.map((r, i) => { const hit = win && r.f[0].includes(+win.split("-")[0]) && r.f[1].includes(+win.split("-")[1]) && r.f[2].includes(+win.split("-")[2]);
     return `<div class="fmr${hit ? " hit" : ""}"><span class="no">${hit ? "的中" : i + 1}</span>${r.f.map(c => `<span class="col">${c.map(n => car(n)).join("")}</span>`).join("")}<span class="n">${r.n}<small>点</small></span></div>`; }).join("")}
     <div class="fmt2">合計 <b>${sum(rs, r => r.n)}</b>点・フォーメーション${rs.length}通り</div></div>`;
-}
-function boxHTML(cs, win) {
-  const cars = [...new Set(cs.flatMap(c => c.c.split("-").map(Number)))].sort((a, b) => a - b), hit = win && cs.some(c => c.c === win);
-  return `<div class="fm"><div class="fmh" style="grid-template-columns:1fr 60px"><span>3連単 ボックス</span><span>点数</span></div>
-    <div class="fmr${hit ? " hit" : ""}" style="grid-template-columns:1fr 60px"><span class="col" style="justify-content:flex-start;gap:6px">${hit ? '<b class="hitm" style="margin-right:6px">的中</b>' : ""}${cars.map(n => car(n, "md")).join("")}</span><span class="n">${cs.length}<small>点</small></span></div>
-    <div class="fmt2">この3人で1〜3着が決まれば、順番は問わず的中</div></div>`;
 }
 function oneHTML(cs, win, O) {
   const mx = Math.max(...cs.map(b => b.p), .001);
@@ -597,7 +596,7 @@ function buyHTML(r) {
   const body = cs.length ? `<div class="panel"><div class="kv"><div><span>点数</span><b>${cs.length}点</b></div><div><span>当たる見込み</span><b>${pct(sum(cs, c => c.p), 0)}</b></div>
       ${(() => { const O = oddsOf(r); if (!O) return ""; const os = cs.map(c => O.o.get(c.c)).filter(Boolean); if (os.length < cs.length) return ""; const g = 1 / sum(os, o => 1 / o); return `<div><span>合成オッズ</span><b>${g.toFixed(1)}倍</b></div><div><span>払戻の幅（100円）</span><b style="font-size:14px">${yen(Math.min(...os) * 100)}〜${yen(Math.max(...os) * 100)}</b></div>`; })()}<div><span>過去の的中・回収</span><b style="font-size:14px">${v ? `${pct(v.hit, 0)}・${Math.round(v.roi * 100)}%` : "—"}</b></div></div>
       <div class="note" style="margin:0 0 6px">${esc(names[S.strat]?.[1] || "")}</div>
-      ${S.strat === "box3" && S.nota === "fm" ? boxHTML(cs, win) : S.nota === "fm" ? fmHTML(cs, win) : oneHTML(cs, win, oddsOf(r))}</div>` : "";
+      ${S.nota === "fm" ? fmHTML(cs, win) : oneHTML(cs, win, oddsOf(r))}</div>` : "";
   const t4 = [...r.riders].sort((a, b) => b.p[0] - a.p[0]).slice(0, 4).map(x => x.car), t3s = t4.slice(0, 3).sort((a, b) => a - b);
   const xr = resOf(r), w3 = xr ? [+xr.first, +xr.second, +xr.third] : null;
   const h3 = w3 && w3.every(c => t3s.includes(c)), h4 = w3 && w3.every(c => t4.includes(c));
@@ -1180,12 +1179,12 @@ async function getResults(d) {
 async function loadDate(d) {
   try { Y = await getJSON(`site/yoshu/${d}.json`); } catch (e) { Y = null; }
   /* 記者の並び予想がまだ出ていないレース（全員単騎・戦法なし）は、並びを「未定」として扱う */
-  if (Y) { Y.strat_names = Y.strat_names || {}; Y.strat_names.box3 ||= ["上位3人ボックス", "AIの上位3人の3連単ボックス6点（順番を問わず3人で決まれば的中）"]; }
-  for (const r of Y?.races || []) if (!r.strats.box3) {
+  if (Y) { Y.strat_names = Y.strat_names || {}; Y.strat_names.form ||= ["印フォーメーション", "1着◎○▲・2着◎○▲・3着◎○▲△の12点（上位3人が順番違いで来ても拾う）"]; }
+  for (const r of Y?.races || []) if (!r.strats.form) {          // 12/6までの予習にはないので、印の順からページで作る
     const pm = new Map([...(r.top || []), ...Object.values(r.strats).flat()].map(c => [c.c, c.p]));
-    const t3 = [...r.riders].sort((a, b) => b.p[0] - a.p[0]).slice(0, 3).map(x => x.car), out = [];
-    for (const a of t3) for (const b of t3) for (const c of t3) if (new Set([a, b, c]).size === 3) out.push({ c: `${a}-${b}-${c}`, p: pm.get(`${a}-${b}-${c}`) ?? 0 });
-    r.strats.box3 = out.sort((x, y) => y.p - x.p);
+    const sc = x => x.p[0] + .5 * x.p[1] + .25 * x.p[2], o = [...r.riders].sort((a, b) => sc(b) - sc(a)).map(x => x.car), out = [];
+    for (const a of o.slice(0, 3)) for (const b of o.slice(0, 3)) for (const c of o.slice(0, 4)) if (new Set([a, b, c]).size === 3) out.push({ c: `${a}-${b}-${c}`, p: pm.get(`${a}-${b}-${c}`) ?? 0 });
+    r.strats.form = out.sort((x, y) => y.p - x.p);
   }
   for (const r of Y?.races || []) if (r.lines.every(l => l.cars.length === 1) && r.riders.every(x => !x.tactic)) { r.noNara = true; for (const x of r.riders) { x.lsize = null; x.pos = null; } }
   RES = Y ? await getResults(Y.date) : {};

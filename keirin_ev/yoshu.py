@@ -220,7 +220,7 @@ STRATS = [  # id, 表示名, 説明
     ("honsen", "本線", "1着候補2人から、確率の高い順に10点"),
     ("ana", "穴狙い", "AIの上位3人だけで決まる並びを外して18点"),
     ("man", "万車券狙い", "AIの上位3人のうち2人以上が絡まない並びから18点"),
-    ("box3", "上位3人ボックス", "AIの上位3人の3連単ボックス6点（順番を問わず3人で決まれば的中）"),
+    ("form", "印フォーメーション", "1着◎○▲・2着◎○▲・3着◎○▲△の12点（上位3人が順番違いで来ても拾う）"),
 ]
 
 
@@ -247,8 +247,12 @@ def strategies(probs, rank_cars):
     out["honsen"] = [k for k, _ in srt if int(k.split("-")[0]) in heads][:10]
     out["ana"] = [k for k, _ in srt if not set(map(int, k.split("-"))) <= top3][:18]
     out["man"] = [k for k, _ in srt if len(set(map(int, k.split("-"))) & top3) <= 1][:18]
-    t3 = rank_cars[:3]                                   # 上位3人の3連単ボックス（順番を問わず3人で決まれば的中）
-    out["box3"] = sorted([f"{a}-{b}-{c}" for a in t3 for b in t3 for c in t3 if len({a, b, c}) == 3], key=lambda k: -probs.get(k, 0))
+    # 印のフォーメーション：1着◎○▲・2着◎○▲・3着◎○▲△（印＝1着を重く2,3着を軽く足した見込みの順。ページの印と同じ）
+    m = {}
+    for k, p in probs.items():
+        a, b, c = map(int, k.split("-")); m[a] = m.get(a, 0) + p; m[b] = m.get(b, 0) + .5 * p; m[c] = m.get(c, 0) + .25 * p
+    o = sorted(m, key=lambda x: -m[x])
+    out["form"] = sorted([f"{a}-{b}-{c}" for a in o[:3] for b in o[:3] for c in o[:4] if len({a, b, c}) == 3], key=lambda k: -probs.get(k, 0))
     return out
 
 
