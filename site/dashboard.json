@@ -211,7 +211,7 @@
    }
   ]
  },
- "updated_at": "2026-12-06 13:03",
+ "updated_at": "2026-12-06 13:07",
  "picks": {
   "date": "2026-12-06",
   "races": [
@@ -7643,7 +7643,10 @@
     "race_no": 5,
     "deadline": "12:54",
     "judged_at": "12:48:26",
-    "result": null,
+    "result": {
+     "combo": "1-9-6",
+     "payout": 2670
+    },
     "bets": [],
     "invest": [],
     "ex": [],
@@ -7654,7 +7657,7 @@
       "odds": 8.4,
       "p": 0.1192,
       "ev": 0.861,
-      "hit": null
+      "hit": false
      },
      {
       "combo": "1=3=5",
@@ -7662,7 +7665,7 @@
       "odds": 8.8,
       "p": 0.1046,
       "ev": 0.792,
-      "hit": null
+      "hit": false
      },
      {
       "combo": "2=3=5",
@@ -7670,7 +7673,7 @@
       "odds": 9.1,
       "p": 0.1043,
       "ev": 0.816,
-      "hit": null
+      "hit": false
      },
      {
       "combo": "1=5=9",
@@ -7678,7 +7681,7 @@
       "odds": 12.1,
       "p": 0.0726,
       "ev": 0.756,
-      "hit": null
+      "hit": false
      },
      {
       "combo": "2=5=8",
@@ -7686,7 +7689,7 @@
       "odds": 21.1,
       "p": 0.0428,
       "ev": 0.777,
-      "hit": null
+      "hit": false
      },
      {
       "combo": "3=5=7",
@@ -7694,12 +7697,16 @@
       "odds": 23.5,
       "p": 0.0368,
       "ev": 0.744,
-      "hit": null
+      "hit": false
      }
     ],
     "qn": [],
     "wide": [],
-    "wide_result": null,
+    "wide_result": {
+     "combo": "1=6",
+     "payout": 720,
+     "all": "1=6・1=9・6=9"
+    },
     "tenkai": [],
     "pool": [],
     "hit4": [],
@@ -7712,9 +7719,18 @@
     "evk2": [],
     "hit_side": [],
     "hit_side_kind": null,
-    "qn_result": null,
-    "ex_result": null,
-    "trio_result": null,
+    "qn_result": {
+     "combo": "1=9",
+     "payout": 600
+    },
+    "ex_result": {
+     "combo": "1-9",
+     "payout": 1280
+    },
+    "trio_result": {
+     "combo": "1=6=9",
+     "payout": 1090
+    },
     "notes": [
      "1着が出るライン：5-3 が 57%",
      "上がり最速：2 小川三士郎（直近平均 11.0秒、2位と0.2秒差）",
@@ -17259,12 +17275,12 @@
   },
   "trio": {
    "total": {
-    "stake": 1026000,
+    "stake": 1027400,
     "payout": 742060.0,
-    "roi": 0.7233,
-    "points": 2280,
+    "roi": 0.7223,
+    "points": 2286,
     "hits": 285,
-    "races": 638,
+    "races": 639,
     "race_hits": 285,
     "days": 24
    },
@@ -17524,14 +17540,14 @@
     },
     {
      "date": "2026-12-06",
-     "stake": 22400,
+     "stake": 23800,
      "payout": 15190.0,
-     "points": 74,
+     "points": 80,
      "hits": 8,
-     "races": 18,
+     "races": 19,
      "race_hits": 8,
-     "roi": 0.6781,
-     "cum": -283940.0
+     "roi": 0.6382,
+     "cum": -285340.0
     }
    ]
   },
@@ -17587,12 +17603,12 @@
   },
   "rec": {
    "total": {
-    "stake": 717300,
+    "stake": 718700,
     "payout": 537640.0,
-    "roi": 0.7495,
-    "points": 2066,
+    "roi": 0.7481,
+    "points": 2072,
     "hits": 325,
-    "races": 594,
+    "races": 595,
     "race_hits": 308,
     "days": 13
    },
@@ -17731,14 +17747,14 @@
     },
     {
      "date": "2026-12-06",
-     "stake": 25400,
+     "stake": 26800,
      "payout": 16150.0,
-     "points": 80,
+     "points": 86,
      "hits": 9,
-     "races": 21,
+     "races": 22,
      "race_hits": 9,
-     "roi": 0.6358,
-     "cum": -179660.0
+     "roi": 0.6026,
+     "cum": -181060.0
     }
    ]
   },
