@@ -407,6 +407,21 @@ def fill_weather(date, venue, rid, info):
                 return info
         except Exception as e:
             print("当日の風速が読めず", e, flush=True)
+    # 結果を取り込んだ直後のページには風速がまだ載っていないことがあるので、同じ場の直前のレースのページを取り直して読む
+    try:
+        sc = pd.read_csv(LIVE / date / "schedule.csv", dtype={"race_id": str})
+        prev = sc[(sc.venue == venue) & (sc.race_no < int(rid[-4:]))].sort_values("race_no", ascending=False)
+        for pr in prev.head(2).itertuples():
+            pi = kdreams.parse_race_info(kdreams.soup(kdreams.fetch(f"/{venue}/racedetail/{pr.race_id}/", refresh=True)))
+            if pi.get("wind") is not None:
+                _append(LIVE / date / "weather.csv", pd.DataFrame([dict(race_id=pr.race_id, venue=venue, race_no=int(pr.race_no), wind=pi["wind"],
+                                                                     weather=pi.get("weather"), taken_at=now().strftime("%H:%M:%S"))]))
+                info["wind"] = float(pi["wind"]); info["wind_src"] = f"{int(pr.race_no)}R後の計測"
+                if not info.get("weather") and pi.get("weather"):
+                    info["weather"] = pi["weather"]
+                return info
+    except Exception as e:
+        print("直前のレースの風速が読めず", rid, e, flush=True)
     info["wind"] = venue_wind(venue); info["wind_src"] = "場のふだんの風速"
     return info
 
