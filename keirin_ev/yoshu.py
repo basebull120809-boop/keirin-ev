@@ -125,8 +125,19 @@ def features(ent, races, hist=None, nk=None):
     else:
         for c in NK_CATS:
             X[f"nk_w_{c}"] = np.nan; X[f"nk_t3_{c}"] = np.nan
+    # 場の特性（バンクごとの傾向）：逃げ・まくり・差しの割合、S/B を取った選手の3着内率、この選手の位置での1着率
+    vr = e["venue"].map(lambda v: (VENUE_RATES or {}).get(v) or {})
+    for a in ["nige", "makuri", "sashi", "s3", "b3"]:
+        X[f"v_{a}"] = vr.map(lambda d: d.get(a, np.nan)).values
+    role = np.where(e["line_size"] <= 1, 0, e["line_pos"].clip(upper=3)).astype(float)
+    X["v_role_w"] = [d.get(f"r{int(r)}", np.nan) if r == r else np.nan for d, r in zip(vr, role)]
+    st = X["style"].fillna(0)
+    X["v_style_fit"] = np.where(st >= 3, X["v_nige"], np.where(st == 2, X["v_makuri"], X["v_sashi"]))
     return X
 
+
+VENUE_RATES = None       # 場の特性（models/yoshu_venue.json）。学習・予想のときに読み込む
+VENUE_FILE = MODEL_DIR / "yoshu_venue.json"
 
 # ---------------- データの読み込み ----------------
 def load_days(days, with_odds=False, log=print):
@@ -268,9 +279,12 @@ def train(split=None, log=print):
     ent = ent[ent["class"] != "L1"].reset_index(drop=True)            # ガールズは除く
     y, ok = labels(ent, res)
     ent, y = ent[ok].reset_index(drop=True), y[ok].reset_index(drop=True)
+    global VENUE_RATES
+    from .bank import venue_rates
+    cut = split or SPLIT
+    VENUE_RATES = venue_rates(until=cut)                 # 確認用：学習期間のデータだけで場の特性を計算
     X = features(ent, races, hist, nk)
     date = ent["race_id"].astype(str).map(dict(zip(races["race_id"].astype(str), races["date"])))
-    cut = split or SPLIT
     tr = (date < cut).values
     te = ~tr
     log(f"学習 {tr.sum()}行 / 確認 {te.sum()}行（{cut} で区切り）")
@@ -288,8 +302,11 @@ def train(split=None, log=print):
     ev = _evaluate(ent[te], P[te], lines, rr, odds, adj, log)
     meta.update(ev)
     meta["check_period"] = f"{date[te].min()}〜{date[te].max()}"     # レースの日付（race_id の日付は開催初日なので使わない）
-    if split is None:                                  # 全期間で学習し直して保存
+    if split is None:                                  # 全期間で学習し直して保存（場の特性も全期間で）
+        VENUE_RATES = venue_rates()
+        X = features(ent, races, hist, nk)
         ms = [_fit(X, (y <= k).astype(int), 400) for k in (1, 2, 3)]
+        VENUE_FILE.write_text(json.dumps(VENUE_RATES, ensure_ascii=False), encoding="utf-8")
         MODEL_DIR.mkdir(exist_ok=True)
         for k, m in zip((1, 2, 3), ms):
             m.save_model(str(MODEL_DIR / f"yoshu_{k}.txt"))
@@ -375,6 +392,9 @@ def _load():
     if _MODELS is None:
         import lightgbm as lgb
         meta = json.loads((MODEL_DIR / "yoshu_meta.json").read_text(encoding="utf-8"))
+        global VENUE_RATES
+        if VENUE_FILE.exists():
+            VENUE_RATES = json.loads(VENUE_FILE.read_text(encoding="utf-8"))
         _MODELS = ([lgb.Booster(model_file=str(MODEL_DIR / f"yoshu_{k}.txt")) for k in (1, 2, 3)], meta)
     return _MODELS
 

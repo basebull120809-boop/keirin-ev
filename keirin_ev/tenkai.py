@@ -1,4 +1,4 @@
-"""EV BANK 独自データ：展開シナリオ（どのラインが主導権を取り、どう決まるか）
+"""EV BANK 独自データ：展開シナリオ（どのラインが主導権を取り、どう決まるか）。場の特性（venue_table）も使う
 
 過去の確定データ（出走表・記者の並びと展開予想の戦法・着順・B・決まり手）から、2つのモデルを学習する。
 
@@ -63,16 +63,41 @@ def line_table(ent, races=None):
         L[f"{c}_d"] = L[c] - L[f"{c}_oth"]
     L["n_sen"] = g.tac.transform(lambda s: (s >= 4).sum())
     if races is not None:
-        L = L.join(races.set_index("race_id")[["n_riders", "bank_len", "grade"]], on="race_id")
+        L = L.join(races.set_index("race_id")[[c for c in ["n_riders", "bank_len", "grade", "venue"] if c in races]], on="race_id")
     L["gr"] = L.get("grade").map(GR) if "grade" in L else np.nan
     L = L.drop(columns=[c for c in L.columns if c.endswith("_mx_o")])
+    return L
+
+
+VFEATS = ["v_nige", "v_bante", "v_makuri", "v_sashi", "v_bhead"]
+
+
+def venue_table(L):
+    """場の特性：主導権ラインの決まり方の割合と、主導権を取るのが記者の戦法でいちばん前向きなラインだった割合（少ない場は全体へ寄せる）"""
+    b = L[L.y_b]
+    k = 100
+    allr = np.bincount(b.y_o, minlength=4) / len(b)
+    out = {}
+    for v, g in b.groupby("venue"):
+        c = np.bincount(g.y_o, minlength=4)
+        out[v] = dict(zip(VFEATS[:4], map(float, (c + k * allr) / (len(g) + k))))
+    t = L.assign(mx=L.groupby("race_id").tac.transform("max"))
+    t = t[t.y_b]; hb = (t.tac == t.mx).groupby(t.venue).agg(["sum", "size"]); base = float((t.tac == t.mx).mean())
+    for v, r in hb.iterrows():
+        out.setdefault(v, {})["v_bhead"] = float((r["sum"] + k * base) / (r["size"] + k))
+    return out
+
+
+def add_venue(L, vt):
+    for f in VFEATS:
+        L[f] = L["venue"].map(lambda v: (vt.get(v) or {}).get(f, np.nan)) if "venue" in L else np.nan
     return L
 
 
 FEATS = ["line_size", "order", "n_lines", "n_sen", "score", "s_cnt", "back_cnt", "nige", "makuri", "sashi", "mark", "tac", "sty",
          "b_score", "b_sashi", "b_mark", "l_score", "score_rk", "back_cnt_rk", "s_cnt_rk", "nige_rk", "makuri_rk", "tac_rk",
          "score_oth", "score_d", "back_cnt_oth", "back_cnt_d", "nige_oth", "nige_d", "makuri_oth", "makuri_d", "tac_oth", "tac_d",
-         "l_score_oth", "l_score_d", "n_riders", "bank_len", "gr"]
+         "l_score_oth", "l_score_d", "n_riders", "bank_len", "gr"] + VFEATS
 
 
 def _read(pattern, cols):
@@ -91,7 +116,7 @@ def dataset():
     E = _read("entries.csv.gz", ["race_id", "car", "name", "style", "score", "s_cnt", "back_cnt", "nige", "makuri", "sashi", "mark",
                                  "line_id", "line_pos", "line_size", "tactic"]).drop_duplicates(["race_id", "car"])
     F = _read("finish.csv.gz", ["race_id", "car", "rank", "kimarite", "sb"]).drop_duplicates(["race_id", "car"])
-    G = _read("races.csv.gz", ["race_id", "date", "n_riders", "bank_len", "grade"]).drop_duplicates("race_id")
+    G = _read("races.csv.gz", ["race_id", "date", "n_riders", "bank_len", "grade", "venue"]).drop_duplicates("race_id")
     F["B"] = F.sb.fillna("").str.contains("B")
     b = F[F.B].drop_duplicates("race_id")[["race_id", "car"]].rename(columns={"car": "b_rider"})
     w = F[F["rank"] == 1].drop_duplicates("race_id")[["race_id", "car", "kimarite"]].rename(columns={"car": "winner"})
@@ -117,7 +142,8 @@ def train(log=print):
     import lightgbm as lgb
     L = dataset()
     ds = sorted(L.date.unique()); cut = ds[2 * len(ds) // 3]
-    tr, te = L[L.date < cut], L[L.date >= cut]
+    tr, te = L[L.date < cut].copy(), L[L.date >= cut].copy()
+    vt = venue_table(tr); tr = add_venue(tr, vt); te = add_venue(te, vt)
     pa = dict(objective="binary", learning_rate=.05, num_leaves=31, min_data_in_leaf=80, feature_fraction=.8, bagging_fraction=.8,
               bagging_freq=1, lambda_l2=1.0, verbose=-1, seed=1)
     pb = dict(objective="multiclass", num_class=4, learning_rate=.05, num_leaves=31, min_data_in_leaf=80, feature_fraction=.8,
@@ -144,7 +170,10 @@ def train(log=print):
     # 確率の当てはまり（主導権：予測を10段に分けて実際の割合）
     ma_te["bin"] = pd.cut(ma_te.p, [0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1.0])
     cal = ma_te.groupby("bin", observed=True).agg(p=("p", "mean"), y=("y_b", "mean"), n=("p", "size")).round(3)
-    # 全期間で学習し直して保存
+    # 全期間で学習し直して保存（場の特性も全期間で）
+    vt = venue_table(L); L = add_venue(L, vt)
+    with open(os.path.join(MODEL_DIR, "tenkai_venue.json"), "w", encoding="utf-8") as fp:
+        json.dump(vt, fp, ensure_ascii=False)
     ma = lgb.train(pa, lgb.Dataset(L[FEATS], L.y_b.astype(int)), NA)
     lb = L[L.y_b]; mb = lgb.train(pb, lgb.Dataset(lb[FEATS], lb.y_o), NB)
     os.makedirs(MODEL_DIR, exist_ok=True)
@@ -167,8 +196,9 @@ def _models():
     global _M
     if _M is None:
         import lightgbm as lgb
+        vf = os.path.join(MODEL_DIR, "tenkai_venue.json")
         _M = (lgb.Booster(model_file=os.path.join(MODEL_DIR, "tenkai_b.txt")), lgb.Booster(model_file=os.path.join(MODEL_DIR, "tenkai_o.txt")),
-              json.load(open(META, encoding="utf-8")))
+              json.load(open(META, encoding="utf-8")), json.load(open(vf, encoding="utf-8")) if os.path.exists(vf) else {})
     return _M
 
 
@@ -176,9 +206,10 @@ def race(ent, race_info):
     """1レースの出走表（並び・記者の戦法つき）→ 展開シナリオ。並びが無ければ None"""
     if ent.line_pos.isna().all() or ("tactic" in ent and ent.tactic.isna().all()):
         return None
-    ma, mb, _ = _models()
+    ma, mb, _, vt = _models()
     e = ent.copy(); e["race_id"] = e["race_id"].astype(str)
     L = line_table(e, race_info)
+    L = add_venue(L, vt)
     for c in FEATS:
         if c not in L:
             L[c] = np.nan
@@ -210,6 +241,6 @@ def from_json(r):
     ent = pd.DataFrame(rows)
     cls = pd.Series([x.get("cls") for x in r["riders"]]).dropna()
     from .kdreams import BANK
-    info = pd.DataFrame([dict(race_id=str(r["race_id"]), n_riders=len(rows), bank_len=BANK.get(r.get("slug"), 400),
+    info = pd.DataFrame([dict(race_id=str(r["race_id"]), n_riders=len(rows), bank_len=BANK.get(r.get("slug"), 400), venue=r.get("slug"),
                               grade=cls.mode().iloc[0] if len(cls) else None)])
     return race(ent, info)

@@ -61,3 +61,27 @@ def build(days=730):
         json.dump(doc, fp, ensure_ascii=False, separators=(",", ":"))
     print(f"バンクの傾向：{len(v)}場・{doc['races']}レース（{doc['period']}）→ {OUT}")
     return doc
+
+
+def venue_rates(until=None):
+    """予想モデル用：場（slug）ごとの傾向（逃げ・まくり・差しの割合、S/Bを取った選手の3着内率、位置ごとの1着率）。
+    until より前のデータだけで計算。レース数が少ない場は全体の値へ寄せる（200レース分）"""
+    E = _read("entries.csv.gz", ["race_id", "car", "line_id", "line_pos", "line_size"]).drop_duplicates(["race_id", "car"])
+    F = _read("finish.csv.gz", ["race_id", "car", "rank", "kimarite", "sb"]).drop_duplicates(["race_id", "car"])
+    G = _read("races.csv.gz", ["race_id", "date", "venue"]).drop_duplicates("race_id")
+    G["date"] = G.date.astype(str)
+    if until:
+        G = G[G.date < until]
+    X = F.merge(E, on=["race_id", "car"], how="left").merge(G, on="race_id")
+    sb = X.sb.fillna("")
+    X["S"] = sb.str.contains("S"); X["B"] = sb.str.contains("B"); X["in3"] = X["rank"] <= 3; X["w"] = X["rank"] == 1
+    X["role"] = np.where(X.line_size <= 1, 0, X.line_pos.clip(upper=3))
+    W = X[X.w].drop_duplicates("race_id")
+    def rates(w, x):
+        return dict(nige=(w.kimarite == "逃").mean(), makuri=(w.kimarite == "捲").mean(), sashi=(w.kimarite == "差").mean(),
+                    s3=x[x.S].in3.mean(), b3=x[x.B].in3.mean(), **{f"r{i}": (w.role == i).mean() for i in range(4)})
+    allw, k, out = rates(W, X), 200, {}
+    for ven, g in W.groupby("venue"):
+        n, raw = len(g), rates(g, X[X.venue == ven])
+        out[ven] = {a: round(float((raw[a] * n + allw[a] * k) / (n + k)), 4) for a in raw}
+    return out
