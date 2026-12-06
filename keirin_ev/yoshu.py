@@ -458,7 +458,8 @@ def race_json(rid, venue, deadline, ent, P, hist, nk, meta, st=None):
         type=TYPES[t], top_p1=round(float(P[:, 0].max()), 4), rec=tb["rec"],
         riders=riders, lines=L, start=st, nk=nkt,
         top=[dict(c=k, p=round(v, 5)) for k, v in srt[:20]],
-        strats={s: [dict(c=k, p=round(pr[k], 5)) for k in ks] for s, ks in S.items()})
+        strats={s: [dict(c=k, p=round(pr[k], 5)) for k in ks] for s, ks in S.items()},
+        fixp={k: round(v, 5) for k, v in pr.items() if k.startswith(f"{order[0]}-")})   # 本命1着固定の全並びの確率（大荒れの期待値買い用）
 
 
 def build(date, refresh_nk=False, log=print, fill=False):
