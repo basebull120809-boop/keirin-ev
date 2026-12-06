@@ -320,6 +320,9 @@ def main():
     elif a.cmd == "riderprofile":                # 選手の中長期評価（攻めの姿勢・番手の仕事・内容◎着順×・振り返りメモ）→ site/rider_profile.json
         from keirin_ev.riderprofile import build as rp_build
         rp_build(int(a.args[0]) if a.args else 365)
+    elif a.cmd == "bank":                        # バンク（競輪場）ごとの傾向（決まり手・S/B・位置・風）→ site/bank.json
+        from keirin_ev.bank import build as bank_build
+        bank_build()
     elif a.cmd == "tenkai-train":                # 展開シナリオ（主導権ライン・決着）のモデルを学習 → models/tenkai_*.txt
         from keirin_ev import tenkai
         tenkai.train()

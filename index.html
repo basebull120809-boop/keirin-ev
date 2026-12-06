@@ -342,6 +342,11 @@ table.ot td b{color:var(--ink);font-size:18px}
 .tks .no{font-family:var(--num);font-weight:800;color:var(--mute)}
 .tks b{font-family:var(--num);font-size:22px;text-align:right}
 .tks .tx b{font-family:inherit;font-size:inherit;color:var(--red)}
+.bkr{display:grid;grid-template-columns:48px 1fr 40px 56px;gap:8px;align-items:center;padding:4px 0}
+.bkr .bkl{font-size:12px;font-weight:700}.bkr .pb{height:10px;position:relative;overflow:visible}.bkr .pb i{border-radius:5px}
+.bkr .pb u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.bkr b{font-family:var(--num);font-size:18px;text-align:right}.bkr small{font-size:11px;color:var(--mute)}
+table.bkt td{white-space:normal;font-size:12px}table.bkt td:first-child{width:44%;font-size:12px}table.bkt td b{font-size:15px}
 </style>
 </head>
 <body>
@@ -884,7 +889,7 @@ function renderRace() {
   if (!S.venue || !venuesOf().includes(S.venue)) return renderAll();
   const r = raceOf(S.venue, S.rno);
   if (!r) return `<div class="empty">レースが見つかりません</div>`;
-  return trendHTML(r) + aiHTML(r) + tenkaiHTML(r) + oddsHTML(r) + naraHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
+  return trendHTML(r) + aiHTML(r) + tenkaiHTML(r) + oddsHTML(r) + naraHTML(r) + bankHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
 }
 
 /* ---- 攻略 ---- */
@@ -897,6 +902,51 @@ const TIPS = [
   "<b>単騎の穴</b>は、オッズの見積もりより来ない（−1.3ポイント）。",
   "<b>風が2m以上</b>の日は、逃げ型の先頭がオッズより<b>＋3〜4ポイント</b>残る。",
   "直近3か月の「好調・不調」は、<b>次の1か月には続かない</b>。調子の波より、レースごとの並びを見るほうが大事。"];
+/* ---- バンクの傾向（独自データ） ---- */
+let BK = null;
+function bankWords(v, a) {
+  const P = x => Math.round(x * 100), out = [];
+  const cmp = (k, lab, th, good, bad) => { if (v[k] == null || a[k] == null) return; const d = v[k] - a[k];
+    if (d >= th) out.push({ d: d / th, t: `${good}（${lab}${P(v[k])}%・平均${P(a[k])}%）` }); else if (d <= -th) out.push({ d: -d / th, t: `${bad}（${lab}${P(v[k])}%・平均${P(a[k])}%）` }); };
+  cmp("nige", "逃げ", .03, "逃げが決まりやすい", "逃げ切りは難しい");
+  cmp("makuri", "まくり", .03, "まくりがよく決まる", "まくりは決まりにくい");
+  cmp("sashi", "差し", .03, "差し・追い込みが強い", "差しは届きにくい");
+  cmp("b3", "Bを取った選手の3着内", .04, "主導権（B）を取れば残れる", "Bを取っても残りにくい");
+  cmp("s3", "Sを取った選手の3着内", .03, "前受け（S）が有利", "前受け（S）は不利");
+  cmp("bn", "番手1着・先頭2着", .02, "番手差し・先行残りの形が多い", "番手差し・先行残りは少なめ");
+  cmp("single", "単騎の1着", .025, "単騎の一発がある", "単騎は厳しい");
+  return out.sort((x, y) => y.d - x.d).slice(0, 3).map(x => x.t);
+}
+function bankHTML(r) {
+  const v = BK?.v?.[r.venue]; if (!v) return "";
+  const a = BK.avg[String(v.bank)] || BK.all, P = x => x == null ? "—" : Math.round(x * 100) + "%";
+  const w = bankWords(v, a);
+  const kb = (lab, k, col) => `<div class="bkr"><span class="bkl">${lab}</span><span class="pb"><i style="width:${(v[k] * 100).toFixed(0)}%;background:${col}"></i><u style="left:${(a[k] * 100).toFixed(0)}%"></u></span><b>${P(v[k])}</b><small>平均${P(a[k])}</small></div>`;
+  const row = (lab, x, y) => `<tr><td>${lab}</td><td><b>${x}</b></td><td>${y}</td></tr>`;
+  return `<div class="card"><div class="h2">${esc(r.venue)}バンクの傾向 <small>${v.bank}m・過去2年${v.races.toLocaleString()}レース</small></div>
+    <div class="aiw">${w.length ? w.map(t => "・" + esc(t)).join("<br>") : "同じ周長のバンクの平均に近く、目立つ癖は少ない。"}</div>
+    <div class="fl">1着の決まり手（縦線は${v.bank}mバンクの平均）</div>
+    ${kb("逃げ", "nige", "var(--red)")}${kb("まくり", "makuri", "var(--navy)")}${kb("差し", "sashi", "var(--gold)")}
+    <div class="tw2" style="margin-top:10px"><table class="ot bkt"><thead><tr><th>項目</th><th>この場</th><th>平均</th></tr></thead><tbody>
+      ${row("Sを取った選手の1着／3着内", `${P(v.s1)}／${P(v.s3)}`, `${P(a.s1)}／${P(a.s3)}`)}
+      ${row("Bを取った選手の1着／3着内", `${P(v.b1)}／${P(v.b3)}`, `${P(a.b1)}／${P(a.b3)}`)}
+      ${row("1・2着が同じライン", P(v.l12), P(a.l12))}
+      ${row("番手1着・先頭2着", P(v.bn), P(a.bn))}
+      ${row("1着の位置 先頭／番手／単騎", `${P(v.head)}／${P(v.bante)}／${P(v.single)}`, `${P(a.head)}／${P(a.bante)}／${P(a.single)}`)}
+      ${v.wind_n >= 30 ? row(`風3m以上の日の逃げ（${v.wind_n}R）`, `${P(v.nige_w)}`, `ふだん${P(v.nige_c)}`) : ""}
+    </tbody></table></div>
+    <div class="note">EV BANK 独自集計（${esc(BK.period)}の確定データ）。S＝スタートで誘導員の後ろを取った選手、B＝最終バックを先頭で通過した選手。平均は同じ周長（${v.bank}m）の全場。</div></div>`;
+}
+function bankListHTML() {
+  if (!BK) return "";
+  const P = x => x == null ? "—" : Math.round(x * 100);
+  const vs = Object.entries(BK.v).sort((x, y) => x[1].bank - y[1].bank || y[1].nige - x[1].nige);
+  return `<div class="card"><div class="h2">全バンクの傾向 <small>EV BANK 独自集計・過去2年</small></div>
+    <div class="tw2"><table class="gt"><thead><tr><th>場</th><th>周長</th><th>逃げ</th><th>まくり</th><th>差し</th><th>B→3着内</th><th>S→3着内</th></tr></thead><tbody>
+    ${vs.map(([n, v]) => { const a = BK.avg[String(v.bank)] || BK.all, c = (k, th) => v[k] - a[k] >= th ? "g1" : v[k] - a[k] <= -th ? "g2" : "";
+      return `<tr><td>${esc(n)}</td><td>${v.bank}</td><td class="${c("nige", .03)}"><b>${P(v.nige)}</b></td><td class="${c("makuri", .03)}"><b>${P(v.makuri)}</b></td><td class="${c("sashi", .03)}"><b>${P(v.sashi)}</b></td><td class="${c("b3", .04)}"><b>${P(v.b3)}</b></td><td class="${c("s3", .03)}"><b>${P(v.s3)}</b></td></tr>`; }).join("")}
+    </tbody></table></div><div class="note">%。緑＝同じ周長の平均より高い、黄＝低い。全国平均：逃げ${P(BK.all.nige)}・まくり${P(BK.all.makuri)}・差し${P(BK.all.sashi)}。</div></div>`;
+}
 function renderGuide() {
   const T = Y?.table, names = Y?.strat_names || {};
   const tbl = T ? `<div class="card"><div class="h2">型 × 作戦の過去の成績 <small>${esc(Y.model?.check_period || "")}・3連単100円ずつ</small></div>
@@ -904,7 +954,7 @@ function renderGuide() {
     ${STRAT_ORDER.map(k => `<tr><td>${esc(names[k]?.[0] || k)}</td>${TYPES.map(t => { const v = T[t]?.strats?.[k]; const m = marksOf(t)[k];
       return `<td class="${m === "◎" ? "g1" : m === "○" ? "g2" : ""}">${v ? `<b>${m || ""}${Math.round(v.roi * 100)}%</b><small>的中${pct(v.hit, 0)}</small>` : "—"}</td>`; }).join("")}</tr>`).join("")}
     </tbody></table></div><div class="note">AIの予想（オッズなし）で、学習に使っていない期間のレースを確定オッズで採点。◎がその型のおすすめ。どれも100%未満で、控除（約25%）を超えるほどではありません。</div></div>` : "";
-  return tbl + `<div class="card"><div class="h2">覚えておきたいこと <small>過去2年・約5万レース</small></div><ol class="tips">${TIPS.map(t => `<li>${t}</li>`).join("")}</ol></div>`;
+  return tbl + bankListHTML() + `<div class="card"><div class="h2">覚えておきたいこと <small>過去2年・約5万レース</small></div><ol class="tips">${TIPS.map(t => `<li>${t}</li>`).join("")}</ol></div>`;
 }
 
 /* ---- 収支（◎おすすめを100円ずつ買っていたら） ---- */
@@ -1132,6 +1182,7 @@ async function load(force) {
   const want = S.date || (IDX.includes(n.date) ? n.date : IDX.filter(d => d <= n.date)[0] || IDX[IDX.length - 1]);
   if (want && (force || !Y || Y.date !== want || true)) await loadDate(want);
   try { D = await getJSON("site/dashboard.json"); } catch (e) {}
+  if (!BK) { try { BK = await getJSON("site/bank.json"); } catch (e) {} }
   if (Y) { try { await loadOdds(Y.date); } catch (e) {} }
   S.date = null;
   const y = window.scrollY; render(); window.scrollTo(0, y);
