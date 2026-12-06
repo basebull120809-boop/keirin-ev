@@ -370,9 +370,51 @@ def _judge_hit(date, venue, rid, dl, t, day, html, ent, od, his, X, P_res):
     return [b for b in bets if b["kind"] not in ("evr2", "evr3", "evk2", "evk3")], ent, notes
 
 
+_VWIND = None
+
+
+def venue_wind(venue):
+    """場のふだんの風速（過去1年の確定データの中央値）。当日の計測がまだ無いときに使う"""
+    global _VWIND
+    if _VWIND is None:
+        try:
+            from .tenkai import _read
+            g = _read("races.csv.gz", ["race_id", "date", "venue", "wind"]).drop_duplicates("race_id")
+            g = g[g.date.astype(str) >= (now() - pd.Timedelta(days=365)).strftime("%Y-%m-%d")]
+            _VWIND = g.groupby("venue").wind.median().dropna().to_dict(); _VWIND["_all"] = float(g.wind.median())
+        except Exception as e:
+            print("場の風速が読めず", e, flush=True); _VWIND = {"_all": 1.0}
+    return float(_VWIND.get(venue, _VWIND.get("_all", 1.0)))
+
+
+def fill_weather(date, venue, rid, info):
+    """締切前のページには風速・天候が出ないので、同じ場の直前に終わったレースで計測された値を使う。
+    その日まだ終わったレースが無ければ、場のふだんの風速。info に wind / weather / wind_src を入れて返す"""
+    info = dict(info or {})
+    if info.get("wind") is not None:
+        info["wind_src"] = "このレース"; return info
+    f = LIVE / date / "weather.csv"
+    if f.exists():
+        try:
+            w = pd.read_csv(f, dtype={"race_id": str})
+            w = w[(w.venue == venue) & (w.race_no < int(rid[-4:]))].sort_values("race_no")
+            ww = w.dropna(subset=["wind"])
+            if len(ww):
+                x = ww.iloc[-1]
+                info["wind"] = float(x.wind); info["wind_src"] = f"{int(x.race_no)}R後の計測"
+                if not info.get("weather") and isinstance(x.weather, str):
+                    info["weather"] = x.weather
+                return info
+        except Exception as e:
+            print("当日の風速が読めず", e, flush=True)
+    info["wind"] = venue_wind(venue); info["wind_src"] = "場のふだんの風速"
+    return info
+
+
 def judge(date, venue, rid, model, rules, bank, dl=None, inv_rules=None):
     html = kdreams.fetch(f"/{venue}/racedetail/{rid}/", refresh=True)
     ent, od, _, info, _, his = kdreams.parse_race(html, rid, extra=True)
+    info = fill_weather(date, venue, rid, info)
     t = now()
     day = LIVE / date
     day.mkdir(parents=True, exist_ok=True)
@@ -947,12 +989,15 @@ def run(max_minutes=340):
 def fetch_result(date, venue, rid):
     """締切後のレースページから結果を読み、data/live/日付/ に追記する。取れたら True"""
     html = kdreams.fetch(f"/{venue}/racedetail/{rid}/", refresh=True)
-    ent, _, res, _, fin, _ = kdreams.parse_race(html, rid, extra=True)
+    ent, _, res, info, fin, _ = kdreams.parse_race(html, rid, extra=True)
     if not res:
         return False
     day = LIVE / date
     day.mkdir(parents=True, exist_ok=True)
     _append(day / "results.csv", pd.DataFrame([res]))
+    if info and (info.get("wind") is not None or info.get("weather")):      # 終わったレースで計測された風速・天候（次のレースの判定に使う）
+        _append(day / "weather.csv", pd.DataFrame([dict(race_id=rid, venue=venue, race_no=int(rid[-4:]), wind=info.get("wind"),
+                                                         weather=info.get("weather"), taken_at=now().strftime("%H:%M:%S"))]))
     # 今日のバンク傾向（perspectives.today_bias）用：勝者のライン位置
     w = ent[ent["car"] == res["first"]]
     if len(w):

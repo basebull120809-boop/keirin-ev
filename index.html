@@ -351,6 +351,7 @@ table.bkt td{white-space:normal;font-size:12px}table.bkt td:first-child{width:44
 .bpr small{display:block;font-size:11px;color:var(--mute)}
 .bpb{border-radius:4px;padding:1px 6px;font-size:11px;font-weight:900;text-align:center;margin-top:2px}
 .bpb.o{background:#e3f5ea;color:var(--good)}.bpb.x{background:var(--red2);color:var(--red)}.bpb.m{background:var(--card2);color:var(--sub)}.bpb.n{background:#eef1f5;color:var(--mute)}
+.wxn{background:#eef5ff;border-left:4px solid var(--blue);border-radius:8px;padding:8px 12px;font-size:13.5px;margin-bottom:10px}.wxn b{font-family:var(--num);font-size:20px}.wxn small{display:block;font-size:11px;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -907,7 +908,7 @@ const TIPS = [
   "<b>風が2m以上</b>の日は、逃げ型の先頭がオッズより<b>＋3〜4ポイント</b>残る。",
   "直近3か月の「好調・不調」は、<b>次の1か月には続かない</b>。調子の波より、レースごとの並びを見るほうが大事。"];
 /* ---- バンクの傾向（独自データ） ---- */
-let BK = null;
+let BK = null, WX = {};
 function bankWords(v, a) {
   const P = x => Math.round(x * 100), out = [];
   const cmp = (k, lab, th, good, bad) => { if (v[k] == null || a[k] == null) return; const d = v[k] - a[k];
@@ -946,10 +947,12 @@ function bankHTML(r) {
   const v = BK?.v?.[r.venue]; if (!v) return "";
   const a = BK.avg[String(v.bank)] || BK.all, P = x => x == null ? "—" : Math.round(x * 100) + "%";
   const w = bankWords(v, a);
+  const wl = (WX[r.slug] || []).filter(o => +o.race_no < r.race_no && o.wind !== "").sort((x, y) => x.race_no - y.race_no).pop();
+  const wx = wl ? `<div class="wxn">今日の計測（${wl.race_no}R後）：風速 <b>${(+wl.wind).toFixed(1)}m</b>${wl.weather ? `・${esc(wl.weather)}` : ""}${+wl.wind >= 3 && v.wind_n >= 30 ? `<br>風3m以上の日、この場の逃げは${Math.round(v.nige_w * 100)}%（ふだん${Math.round(v.nige_c * 100)}%）` : ""}<small>締切前の判定は、この風速で計算しています（前のレースが終わる前は、この場のふだんの風速）。</small></div>` : "";
   const kb = (lab, k, col) => `<div class="bkr"><span class="bkl">${lab}</span><span class="pb"><i style="width:${(v[k] * 100).toFixed(0)}%;background:${col}"></i><u style="left:${(a[k] * 100).toFixed(0)}%"></u></span><b>${P(v[k])}</b><small>平均${P(a[k])}</small></div>`;
   const row = (lab, x, y) => `<tr><td>${lab}</td><td><b>${x}</b></td><td>${y}</td></tr>`;
   return `<div class="card"><div class="h2">${esc(r.venue)}バンクの傾向 <small>${v.bank}m・過去2年${v.races.toLocaleString()}レース</small></div>
-    <div class="aiw">${w.length ? w.map(t => "・" + esc(t)).join("<br>") : "同じ周長のバンクの平均に近く、目立つ癖は少ない。"}</div>
+    ${wx}<div class="aiw">${w.length ? w.map(t => "・" + esc(t)).join("<br>") : "同じ周長のバンクの平均に近く、目立つ癖は少ない。"}</div>
     <div class="fl">1着の決まり手（縦線は${v.bank}mバンクの平均）</div>
     ${kb("逃げ", "nige", "var(--red)")}${kb("まくり", "makuri", "var(--navy)")}${kb("差し", "sashi", "var(--gold)")}
     <div class="tw2" style="margin-top:10px"><table class="ot bkt"><thead><tr><th>項目</th><th>この場</th><th>平均</th></tr></thead><tbody>
@@ -1165,6 +1168,10 @@ async function loadDate(d) {
   /* 記者の並び予想がまだ出ていないレース（全員単騎・戦法なし）は、並びを「未定」として扱う */
   for (const r of Y?.races || []) if (r.lines.every(l => l.cars.length === 1) && r.riders.every(x => !x.tactic)) { r.noNara = true; for (const x of r.riders) { x.lsize = null; x.pos = null; } }
   RES = Y ? await getResults(Y.date) : {};
+  WX = {};
+  if (Y) { const t = await fetchOne(RAW, `data/live/${Y.date}/weather.csv`, true) || await fetchOne("./", `data/live/${Y.date}/weather.csv`, true);
+    if (t) { const [h, ...ls] = t.trim().split("\n"), H = h.split(",");
+      for (const l of ls) { const v = l.split(","), o = Object.fromEntries(H.map((k, i) => [k, v[i]])); (WX[o.venue] ||= []).push(o); } } }
   if (Y && ODDS.date !== Y.date) { try { await loadOdds(Y.date); } catch (e) {} }
 }
 /* 締切前オッズ（3連単）：締切1分前（late）があればそれ、なければ6分前（live） */
