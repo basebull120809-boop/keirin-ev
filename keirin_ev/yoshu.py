@@ -520,8 +520,9 @@ def race_json(rid, venue, deadline, ent, P, hist, nk, meta, st=None):
         strats={s: [dict(c=k, p=round(pr[k], 5)) for k in ks] for s, ks in S.items()})
 
 
-def build(date, refresh_nk=False, log=print, fill=False):
+def build(date, refresh_nk=False, log=print, fill=False, remain=False):
     """その日の全レースの予習を作る → site/yoshu/{date}.json。条件別成績は data/yoshu/{date}/nk.csv.gz に取っておき、朝は使い回す
+    remain=True：作成済みの予習のうち、締切10分以上前のレースだけを今のモデルで作り直す（終わったレースの予想は変えない）
     fill=True：作成済みの予習のうち、記者の並び予想がまだ無かったレース（全員単騎）で、締切10分以上前のものだけ取り直して差し替える。
     （ミッドナイトなどは朝の時点で並びが出ていないことがある。締切が近い・終わったレースの予想は変えない）"""
     from . import kdreams, netkeirin
@@ -539,6 +540,8 @@ def build(date, refresh_nk=False, log=print, fill=False):
     nk_old = pd.read_csv(nkf, dtype={"race_id": str}) if nkf.exists() and not refresh_nk else pd.DataFrame()
     ids = kdreams.race_ids_of_day(date)
     keep = []
+    if remain:
+        fill = True
     if fill:
         f = OUT_DIR / f"{date}.json"
         if not f.exists():
@@ -548,11 +551,13 @@ def build(date, refresh_nk=False, log=print, fill=False):
             now = pd.Timestamp.now(tz="Asia/Tokyo")
             soon = (now + pd.Timedelta(minutes=10)).strftime("%H:%M") if now.strftime("%Y-%m-%d") == date else "00:00"
             def need(r):
+                if remain:
+                    return (r.get("deadline") or "99:99") > soon
                 return all(len(l["cars"]) == 1 for l in r["lines"]) and (r.get("deadline") or "99:99") > soon
             want = {str(r["race_id"]) for r in old if need(r)}
             keep = [r for r in old if str(r["race_id"]) not in want]
             ids = [(v, rid) for v, rid in ids if rid in want]
-            log(f"{date}: 並びの無いレースを取り直し {len(ids)}レース")
+            log(f"{date}: {'締切前のレースを作り直し' if remain else '並びの無いレースを取り直し'} {len(ids)}レース")
             if not ids:
                 return 0
     else:

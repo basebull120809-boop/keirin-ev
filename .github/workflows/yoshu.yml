@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       date: { description: "日付 YYYY-MM-DD（空なら時刻で自動：夕方以降は明日、それ以外は今日）", required: false }
-      fill: { description: "並びの無いレースだけ取り直す（yes で有効）", required: false }
+      fill: { description: "yes＝並びの無いレースだけ取り直す／remain＝締切前のレースを今のモデルで作り直す", required: false }
 concurrency: { group: yoshu, cancel-in-progress: false }
 permissions: { contents: write }
 jobs:
@@ -29,6 +29,12 @@ jobs:
         run: |
           D="${{ inputs.date }}"
           # 定時起動は遅れることがあるので、時刻ではなく「どの定時か」で見分ける
+          if [ "${{ inputs.fill }}" = "remain" ]; then
+            [ -z "$D" ] && D=$(date +%F)
+            echo "締切前のレースを今のモデルで作り直し: $D"
+            python main.py yoshu "$D" remain 2>&1 | grep -v "^  " | tail -20
+            exit 0
+          fi
           if [ "${{ inputs.fill }}" = "yes" ] || [ "${{ github.event.schedule }}" = "13 2,5,8 * * *" ]; then
             [ -z "$D" ] && D=$(date +%F)
             echo "並びの無いレースを取り直し: $D"
