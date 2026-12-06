@@ -352,6 +352,7 @@ table.bkt td{white-space:normal;font-size:12px}table.bkt td:first-child{width:44
 .bpb{border-radius:4px;padding:1px 6px;font-size:11px;font-weight:900;text-align:center;margin-top:2px}
 .bpb.o{background:#e3f5ea;color:var(--good)}.bpb.x{background:var(--red2);color:var(--red)}.bpb.m{background:var(--card2);color:var(--sub)}.bpb.n{background:#eef1f5;color:var(--mute)}
 .wxn{background:#eef5ff;border-left:4px solid var(--blue);border-radius:8px;padding:8px 12px;font-size:13.5px;margin-bottom:10px}.wxn b{font-family:var(--num);font-size:20px}.wxn small{display:block;font-size:11px;color:var(--mute)}
+.trio{background:#fff;border-radius:10px;padding:10px 12px;margin-top:12px}.trr{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;padding:6px 0;font-size:13px;border-bottom:1px solid var(--line)}.trr span:first-child{grid-column:1/-1;font-weight:700}.trr .cs{display:inline-flex;gap:2px;align-items:center}.trr b{font-size:13px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -409,7 +410,7 @@ const TYPES = ["固い", "普通", "荒れ", "大荒れ"], TCLS = { "固い": "t
 const TDESC = { "固い": "AIの本命の1着の見込みが高く、上位で決まりやすいレース。", "普通": "本命はいるが、相手は広め。", "荒れ": "本命の1着の見込みが低め。2〜3番手の台頭もある。", "大荒れ": "本命不在の混戦。人気薄の絡む決着も多い。" };
 const NK = { class: "レース種目", perimeter: "周長", deemed: "見なし直線", jyo: "この場", position: "今回の位置", time: "時間帯", schedule: "日程", grade: "グレード", samepref: "同県との同乗" };
 const POSN = { 1: "ラインの先頭", 2: "番手", 3: "3番手以降" };
-const STRAT_ORDER = ["honmei", "jishin", "hit", "balance", "genkaku", "honsen", "ana", "man"];
+const STRAT_ORDER = ["honmei", "jishin", "hit", "balance", "genkaku", "honsen", "box3", "ana", "man"];
 
 function nowJST() {
   const n = new Date();
@@ -470,6 +471,12 @@ function fmHTML(cs, win) {
   return `<div class="fm"><div class="fmh"><span></span><span>1着</span><span>2着</span><span>3着</span><span>点数</span></div>${rs.map((r, i) => { const hit = win && r.f[0].includes(+win.split("-")[0]) && r.f[1].includes(+win.split("-")[1]) && r.f[2].includes(+win.split("-")[2]);
     return `<div class="fmr${hit ? " hit" : ""}"><span class="no">${hit ? "的中" : i + 1}</span>${r.f.map(c => `<span class="col">${c.map(n => car(n)).join("")}</span>`).join("")}<span class="n">${r.n}<small>点</small></span></div>`; }).join("")}
     <div class="fmt2">合計 <b>${sum(rs, r => r.n)}</b>点・フォーメーション${rs.length}通り</div></div>`;
+}
+function boxHTML(cs, win) {
+  const cars = [...new Set(cs.flatMap(c => c.c.split("-").map(Number)))].sort((a, b) => a - b), hit = win && cs.some(c => c.c === win);
+  return `<div class="fm"><div class="fmh" style="grid-template-columns:1fr 60px"><span>3連単 ボックス</span><span>点数</span></div>
+    <div class="fmr${hit ? " hit" : ""}" style="grid-template-columns:1fr 60px"><span class="col" style="justify-content:flex-start;gap:6px">${hit ? '<b class="hitm" style="margin-right:6px">的中</b>' : ""}${cars.map(n => car(n, "md")).join("")}</span><span class="n">${cs.length}<small>点</small></span></div>
+    <div class="fmt2">この3人で1〜3着が決まれば、順番は問わず的中</div></div>`;
 }
 function oneHTML(cs, win, O) {
   const mx = Math.max(...cs.map(b => b.p), .001);
@@ -590,13 +597,20 @@ function buyHTML(r) {
   const body = cs.length ? `<div class="panel"><div class="kv"><div><span>点数</span><b>${cs.length}点</b></div><div><span>当たる見込み</span><b>${pct(sum(cs, c => c.p), 0)}</b></div>
       ${(() => { const O = oddsOf(r); if (!O) return ""; const os = cs.map(c => O.o.get(c.c)).filter(Boolean); if (os.length < cs.length) return ""; const g = 1 / sum(os, o => 1 / o); return `<div><span>合成オッズ</span><b>${g.toFixed(1)}倍</b></div><div><span>払戻の幅（100円）</span><b style="font-size:14px">${yen(Math.min(...os) * 100)}〜${yen(Math.max(...os) * 100)}</b></div>`; })()}<div><span>過去の的中・回収</span><b style="font-size:14px">${v ? `${pct(v.hit, 0)}・${Math.round(v.roi * 100)}%` : "—"}</b></div></div>
       <div class="note" style="margin:0 0 6px">${esc(names[S.strat]?.[1] || "")}</div>
-      ${S.nota === "fm" ? fmHTML(cs, win) : oneHTML(cs, win, oddsOf(r))}</div>` : "";
+      ${S.strat === "box3" && S.nota === "fm" ? boxHTML(cs, win) : S.nota === "fm" ? fmHTML(cs, win) : oneHTML(cs, win, oddsOf(r))}</div>` : "";
+  const t4 = [...r.riders].sort((a, b) => b.p[0] - a.p[0]).slice(0, 4).map(x => x.car), t3s = t4.slice(0, 3).sort((a, b) => a - b);
+  const xr = resOf(r), w3 = xr ? [+xr.first, +xr.second, +xr.third] : null;
+  const h3 = w3 && w3.every(c => t3s.includes(c)), h4 = w3 && w3.every(c => t4.includes(c));
+  const trio = `<div class="trio"><div class="fl">3連複（参考）</div>
+    <div class="trr"><span>上位3人 1点</span><span class="cs">${t3s.map(c => car(c)).join("=")}</span>${w3 ? `<b class="${h3 ? "hitm" : "muted"}">${h3 ? "的中 " + yen(+xr.trio_payout) : "外れ"}</b>` : ""}</div>
+    <div class="trr"><span>上位4人 ボックス4点</span><span class="cs">${[...t4].sort((a, b) => a - b).map(c => car(c)).join("")}</span>${w3 ? `<b class="${h4 ? "hitm" : "muted"}">${h4 ? "的中 " + yen(+xr.trio_payout) : "外れ"}</b>` : ""}</div>
+    <div class="note">順番を問わず、AIの上位（1着の見込みの高い順）で3着までが決まれば的中。後半1万869レースの検証で、上位3人1点は的中15%・回収74%、上位4人ボックスは的中36%・回収71%（確定の払戻で計算）。</div></div>`;
   return `<div class="card" id="buybox" style="padding:12px"><div class="h2">買い目 <small>どのタブも同じAIの予想から</small></div>
     ${res}<div class="buy"><div class="buyh"><span>買い目（3連単）</span><small>AIの見込みで見た目安：<b>${r.type}</b></small></div>${head}
     <div class="strat">${tabs}</div>
     <div class="marks">タブの印：このレースは<b>${r.type}</b>。同じ型のレースで、過去の回収率が高い買い方ほど ◎→○→△、向かないものは ×。</div>
     <div class="nota"><b>表記</b><button data-nota="fm" aria-pressed="${S.nota === "fm"}">フォーメーション <small>1-23-234</small></button><button data-nota="one" aria-pressed="${S.nota === "one"}">1点ずつ <small>確率の高い順</small></button></div>
-    ${body}${liveHTML(r)}</div></div>`;
+    ${body}${trio}${liveHTML(r)}</div></div>`;
 }
 /* 直前：締切6分前のオッズとAI（予習）の見方の差 */
 function liveHTML(r) {
@@ -1166,6 +1180,13 @@ async function getResults(d) {
 async function loadDate(d) {
   try { Y = await getJSON(`site/yoshu/${d}.json`); } catch (e) { Y = null; }
   /* 記者の並び予想がまだ出ていないレース（全員単騎・戦法なし）は、並びを「未定」として扱う */
+  if (Y) { Y.strat_names = Y.strat_names || {}; Y.strat_names.box3 ||= ["上位3人ボックス", "AIの上位3人の3連単ボックス6点（順番を問わず3人で決まれば的中）"]; }
+  for (const r of Y?.races || []) if (!r.strats.box3) {
+    const pm = new Map([...(r.top || []), ...Object.values(r.strats).flat()].map(c => [c.c, c.p]));
+    const t3 = [...r.riders].sort((a, b) => b.p[0] - a.p[0]).slice(0, 3).map(x => x.car), out = [];
+    for (const a of t3) for (const b of t3) for (const c of t3) if (new Set([a, b, c]).size === 3) out.push({ c: `${a}-${b}-${c}`, p: pm.get(`${a}-${b}-${c}`) ?? 0 });
+    r.strats.box3 = out.sort((x, y) => y.p - x.p);
+  }
   for (const r of Y?.races || []) if (r.lines.every(l => l.cars.length === 1) && r.riders.every(x => !x.tactic)) { r.noNara = true; for (const x of r.riders) { x.lsize = null; x.pos = null; } }
   RES = Y ? await getResults(Y.date) : {};
   WX = {};

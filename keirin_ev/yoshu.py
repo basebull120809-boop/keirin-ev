@@ -220,6 +220,7 @@ STRATS = [  # id, 表示名, 説明
     ("honsen", "本線", "1着候補2人から、確率の高い順に10点"),
     ("ana", "穴狙い", "AIの上位3人だけで決まる並びを外して18点"),
     ("man", "万車券狙い", "AIの上位3人のうち2人以上が絡まない並びから18点"),
+    ("box3", "上位3人ボックス", "AIの上位3人の3連単ボックス6点（順番を問わず3人で決まれば的中）"),
 ]
 
 
@@ -246,6 +247,8 @@ def strategies(probs, rank_cars):
     out["honsen"] = [k for k, _ in srt if int(k.split("-")[0]) in heads][:10]
     out["ana"] = [k for k, _ in srt if not set(map(int, k.split("-"))) <= top3][:18]
     out["man"] = [k for k, _ in srt if len(set(map(int, k.split("-"))) & top3) <= 1][:18]
+    t3 = rank_cars[:3]                                   # 上位3人の3連単ボックス（順番を問わず3人で決まれば的中）
+    out["box3"] = sorted([f"{a}-{b}-{c}" for a in t3 for b in t3 for c in t3 if len({a, b, c}) == 3], key=lambda k: -probs.get(k, 0))
     return out
 
 
