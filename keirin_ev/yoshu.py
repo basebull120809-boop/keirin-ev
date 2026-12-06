@@ -88,6 +88,11 @@ def features(ent, races, hist=None, nk=None):
     front = pd.Series(prev["score"].values, index=pk.values)
     front = front[~front.index.duplicated()]
     X["front_score"] = me.map(front).values
+    # 番手の競り（記者の戦法が「競り」）：当事者は来にくく、そのラインの先頭は残りやすい（後半1万レースの確認より）
+    seri = tac.str.contains("競").astype(int)
+    X["is_seri"] = seri.values
+    X["line_seri"] = seri.groupby(key).transform("max").values
+    X["race_seri"] = seri.groupby(e["race_id"]).transform("max").values
     jir = e["style"].isin(["逃", "両"]).astype(int)
     X["n_jiriki"] = jir.groupby(e["race_id"]).transform("sum")
     X["head_jiriki_lines"] = (jir * (e["line_pos"] == 1)).groupby(e["race_id"]).transform("sum")
