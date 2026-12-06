@@ -347,6 +347,10 @@ table.ot td b{color:var(--ink);font-size:18px}
 .bkr .pb u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
 .bkr b{font-family:var(--num);font-size:18px;text-align:right}.bkr small{font-size:11px;color:var(--mute)}
 table.bkt td{white-space:normal;font-size:12px}table.bkt td:first-child{width:44%;font-size:12px}table.bkt td b{font-size:15px}
+.bpr{display:grid;grid-template-columns:84px 1fr;gap:8px;align-items:start;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px;line-height:1.6}
+.bpr small{display:block;font-size:11px;color:var(--mute)}
+.bpb{border-radius:4px;padding:1px 6px;font-size:11px;font-weight:900;text-align:center;margin-top:2px}
+.bpb.o{background:#e3f5ea;color:var(--good)}.bpb.x{background:var(--red2);color:var(--red)}.bpb.m{background:var(--card2);color:var(--sub)}.bpb.n{background:#eef1f5;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -917,6 +921,27 @@ function bankWords(v, a) {
   cmp("single", "単騎の1着", .025, "単騎の一発がある", "単騎は厳しい");
   return out.sort((x, y) => y.d - x.d).slice(0, 3).map(x => x.t);
 }
+let BP = null;
+const CHK = { nige_up: ["nige", 1, .02, "逃げ"], nige_down: ["nige", -1, .02, "逃げ"], makuri_up: ["makuri", 1, .02, "まくり"], makuri_down: ["makuri", -1, .02, "まくり"],
+  sashi_up: ["sashi", 1, .02, "差し"], sashi_down: ["sashi", -1, .02, "差し"], s_good: ["s3", 1, .02, "Sを取った選手の3着内"], s_bad: ["s3", -1, .02, "Sを取った選手の3着内"],
+  b_good: ["b3", 1, .03, "Bを取った選手の3着内"], b_bad: ["b3", -1, .03, "Bを取った選手の3着内"], line_good: ["l12", 1, .02, "1・2着が同じライン"],
+  bn_good: ["bn", 1, .01, "番手1着・先頭2着"], single_good: ["single", 1, .015, "単騎の1着"], single_bad: ["single", -1, .015, "単騎の1着"] };
+function pointCheck(c, v, a) {
+  const P = x => Math.round(x * 100) + "%";
+  if (c === "wind_nige_down" || c === "wind_nige_up") {
+    if (!v.wind_n || v.wind_n < 30 || v.nige_w == null) return ["n", "データ不足", `風3m以上のレースが${v.wind_n || 0}回しかない`];
+    const d = (v.nige_w - v.nige_c) * (c === "wind_nige_down" ? -1 : 1);
+    return [d >= .03 ? "o" : d <= -.03 ? "x" : "m", d >= .03 ? "データと合う" : d <= -.03 ? "データと逆" : "差は小さい", `風3m以上の日の逃げ${P(v.nige_w)}・ふだん${P(v.nige_c)}（${v.wind_n}R）`];
+  }
+  const k = CHK[c]; if (!k) return ["n", "経験則", ""];
+  const d = (v[k[0]] - a[k[0]]) * k[1];
+  return [d >= k[2] ? "o" : d <= -k[2] ? "x" : "m", d >= k[2] ? "データと合う" : d <= -k[2] ? "データと逆" : "平均並み", `${k[3]} ${P(v[k[0]])}・平均${P(a[k[0]])}`];
+}
+function pointsHTML(r, v, a) {
+  const ps = BP?.[r.venue]; if (!ps?.length) return "";
+  return `<div class="fl" style="margin-top:12px">攻略ポイント（よく言われる見方を、うちのデータで確認）</div>${ps.map(p => { const [cl, lab, why] = pointCheck(p.c, v, a);
+    return `<div class="bpr"><span class="bpb ${cl}">${lab}</span><div>${esc(p.t)}${why ? `<small>${esc(why)}</small>` : ""}</div></div>`; }).join("")}`;
+}
 function bankHTML(r) {
   const v = BK?.v?.[r.venue]; if (!v) return "";
   const a = BK.avg[String(v.bank)] || BK.all, P = x => x == null ? "—" : Math.round(x * 100) + "%";
@@ -935,7 +960,8 @@ function bankHTML(r) {
       ${row("1着の位置 先頭／番手／単騎", `${P(v.head)}／${P(v.bante)}／${P(v.single)}`, `${P(a.head)}／${P(a.bante)}／${P(a.single)}`)}
       ${v.wind_n >= 30 ? row(`風3m以上の日の逃げ（${v.wind_n}R）`, `${P(v.nige_w)}`, `ふだん${P(v.nige_c)}`) : ""}
     </tbody></table></div>
-    <div class="note">EV BANK 独自集計（${esc(BK.period)}の確定データ）。S＝スタートで誘導員の後ろを取った選手、B＝最終バックを先頭で通過した選手。平均は同じ周長（${v.bank}m）の全場。</div></div>`;
+    ${pointsHTML(r, v, a)}
+    <div class="note">EV BANK 独自集計（${esc(BK.period)}の確定データ）。攻略ポイントは、バンク攻略でよく言われる見方を要約し、確かめられるものはデータと照らし合わせたもの（「経験則」はデータでは確かめられない項目）。S＝スタートで誘導員の後ろを取った選手、B＝最終バックを先頭で通過した選手。平均は同じ周長（${v.bank}m）の全場。</div></div>`;
 }
 function bankListHTML() {
   if (!BK) return "";
@@ -1183,6 +1209,7 @@ async function load(force) {
   if (want && (force || !Y || Y.date !== want || true)) await loadDate(want);
   try { D = await getJSON("site/dashboard.json"); } catch (e) {}
   if (!BK) { try { BK = await getJSON("site/bank.json"); } catch (e) {} }
+  if (!BP) { try { BP = await getJSON("site/bank_points.json"); } catch (e) {} }
   if (Y) { try { await loadOdds(Y.date); } catch (e) {} }
   S.date = null;
   const y = window.scrollY; render(); window.scrollTo(0, y);
