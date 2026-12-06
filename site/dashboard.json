@@ -211,7 +211,7 @@
    }
   ]
  },
- "updated_at": "2026-12-06 21:43",
+ "updated_at": "2026-12-06 21:47",
  "picks": {
   "date": "2026-12-06",
   "races": [
@@ -22586,7 +22586,10 @@
     "race_no": 4,
     "deadline": "21:35",
     "judged_at": "21:29:01",
-    "result": null,
+    "result": {
+     "combo": "1-3-6",
+     "payout": 360
+    },
     "bets": [],
     "invest": [],
     "ex": [],
@@ -22597,7 +22600,7 @@
       "odds": 3.6,
       "p": 0.2666,
       "ev": 0.825,
-      "hit": null
+      "hit": true
      },
      {
       "combo": "1=2=3",
@@ -22605,12 +22608,16 @@
       "odds": 3.5,
       "p": 0.2569,
       "ev": 0.773,
-      "hit": null
+      "hit": false
      }
     ],
     "qn": [],
     "wide": [],
-    "wide_result": null,
+    "wide_result": {
+     "combo": "1=3",
+     "payout": 140,
+     "all": "1=3・1=6・3=6"
+    },
     "tenkai": [],
     "pool": [],
     "hit4": [],
@@ -22623,9 +22630,18 @@
     "evk2": [],
     "hit_side": [],
     "hit_side_kind": null,
-    "qn_result": null,
-    "ex_result": null,
-    "trio_result": null,
+    "qn_result": {
+     "combo": "1=3",
+     "payout": 140
+    },
+    "ex_result": {
+     "combo": "1-3",
+     "payout": 160
+    },
+    "trio_result": {
+     "combo": "1=3=6",
+     "payout": 260
+    },
     "notes": [
      "1着が出るライン：1-3-6 が 92%",
      "上がり最速：3 塚本貴雄（直近平均 11.1秒、2位と0.3秒差）",
@@ -43065,13 +43081,13 @@
   },
   "trio": {
    "total": {
-    "stake": 1061600,
-    "payout": 782450.0,
-    "roi": 0.737,
-    "points": 2387,
-    "hits": 305,
-    "races": 669,
-    "race_hits": 305,
+    "stake": 1062600,
+    "payout": 783750.0,
+    "roi": 0.7376,
+    "points": 2389,
+    "hits": 306,
+    "races": 670,
+    "race_hits": 306,
     "days": 24
    },
    "daily": [
@@ -43330,14 +43346,14 @@
     },
     {
      "date": "2026-12-06",
-     "stake": 58000,
-     "payout": 55580.0,
-     "points": 181,
-     "hits": 28,
-     "races": 49,
-     "race_hits": 28,
-     "roi": 0.9583,
-     "cum": -279150.0
+     "stake": 59000,
+     "payout": 56880.0,
+     "points": 183,
+     "hits": 29,
+     "races": 50,
+     "race_hits": 29,
+     "roi": 0.9641,
+     "cum": -278850.0
     }
    ]
   },
@@ -43393,13 +43409,13 @@
   },
   "rec": {
    "total": {
-    "stake": 764200,
-    "payout": 583330.0,
-    "roi": 0.7633,
-    "points": 2201,
-    "hits": 350,
-    "races": 636,
-    "race_hits": 333,
+    "stake": 765200,
+    "payout": 584630.0,
+    "roi": 0.764,
+    "points": 2203,
+    "hits": 351,
+    "races": 637,
+    "race_hits": 334,
     "days": 13
    },
    "daily": [
@@ -43537,14 +43553,14 @@
     },
     {
      "date": "2026-12-06",
-     "stake": 72300,
-     "payout": 61840.0,
-     "points": 215,
-     "hits": 34,
-     "races": 63,
-     "race_hits": 34,
-     "roi": 0.8553,
-     "cum": -180870.0
+     "stake": 73300,
+     "payout": 63140.0,
+     "points": 217,
+     "hits": 35,
+     "races": 64,
+     "race_hits": 35,
+     "roi": 0.8614,
+     "cum": -180570.0
     }
    ]
   },
