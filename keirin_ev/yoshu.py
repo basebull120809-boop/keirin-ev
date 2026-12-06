@@ -615,6 +615,14 @@ def build(date, refresh_nk=False, log=print, fill=False, remain=False):
 
 def write(date, races, meta):
     OUT_DIR.mkdir(parents=True, exist_ok=True)
+    f0 = OUT_DIR / f"{date}.json"
+    if not races and f0.exists():                       # 取得に失敗して0レースのときは、作成済みの予習を消さない
+        try:
+            if json.loads(f0.read_text(encoding="utf-8")).get("races"):
+                print(f"{date}: 0レースだったので、作成済みの予習を残す")
+                return
+        except Exception:
+            pass
     try:
         from . import tenkai
         for r in races:
