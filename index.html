@@ -861,12 +861,26 @@ function simHTML(r) {
     ${win ? `<div class="note">結果 ${win} は、${n}回中${hitc != null ? hitc + "回" : "上位12通りの外"}。</div>` : ""}
     <div class="note">1回ごとに、主導権を取るライン → 決まり方（逃げ切り・番手・別線まくり・別線差し）→ 1着 → 2着・3着の順にくじを引いて、${n}回走らせました。2・3着は、直前の着の選手と同じラインだと来やすくしています。</div></div>`;
 }
+/* ---- ライン3番手の押さえ（本命のラインで決まり、3番手が2・3着）：30倍未満だけ ---- */
+function line3HTML(r, O) {
+  if (r.noNara) return "";
+  const fav = [...r.riders].sort((a, b) => b.p[0] - a.p[0])[0];
+  if (!fav || !(fav.lsize >= 3)) return "";
+  const m = r.riders.filter(x => x.line === fav.line).sort((a, b) => a.pos - b.pos).map(x => x.car);
+  if (m.length < 3) return "";
+  const [h, b, t] = m, ks = [`${h}-${b}-${t}`, `${b}-${h}-${t}`, `${h}-${t}-${b}`, `${b}-${t}-${h}`];
+  const xr = resOf(r), win = xr ? `${xr.first}-${xr.second}-${xr.third}` : null;
+  const rows = ks.map(k => { const o = O?.o.get(k), ok = o != null && o < 30;
+    return `<div class="orow${k === win ? " hitbg" : ""}"><span class="no">${ok ? '<b class="hitm">対象</b>' : ""}</span><span class="cs">${k.split("-").map(c => car(c)).join("<i>▶</i>")}</span><span class="od">${o != null ? o.toFixed(1) + "<small>倍</small>" : "—"}</span><span class="ev">${o == null ? "オッズ待ち" : ok ? "30倍未満" : "30倍以上は見送り"}${k === win ? '<br><b class="hitm">的中</b>' : ""}</span></div>`; }).join("");
+  return `<div class="fl" style="margin-top:12px">ライン3番手の押さえ（${m.slice(0, 3).join("-")}で決まり、3番手が2・3着）</div>${rows}
+    <div class="note">本命のラインが3車以上のとき、3番手の${t}番を2着・3着に入れたライン決着の4点。オッズ30倍未満の並びだけ買う。過去2年の確定オッズで、30倍未満の並びのうち3番手が2・3着に入るライン決着は回収83.6%（それ以外74.3%）。AI予想の後半1万レースの検証でも、30倍未満だけ買うと的中25.8%・回収86.0%（前半88%・後半84%）。30倍以上や、3番手の1着は割に合いません。</div>`;
+}
 /* ---- 締切前オッズ ---- */
 function aiProb(r) { const m = new Map(); for (const t of r.top || []) m.set(t.c, t.p); for (const k in r.strats) for (const c of r.strats[k]) m.set(c.c, c.p); return m; }
 function oddsHTML(r) {
   const O = oddsOf(r);
   const today = Y.date === nowJST().date;
-  if (!O || !O.o.size) return `<div class="card"><div class="h2">締切前オッズ <small>3連単</small></div><div class="note" style="margin:0">${today && !isDone(r) ? `締切6分前${r.deadline ? `（${String(Math.floor((mins(r.deadline) - 6) / 60)).padStart(2, "0")}:${String((mins(r.deadline) - 6) % 60).padStart(2, "0")}ごろ）` : ""}に取ったオッズが出ます。締切1分前にもう一度取り直します。` : "このレースのオッズは取れていません。"}</div></div>`;
+  if (!O || !O.o.size) return `<div class="card"><div class="h2">締切前オッズ <small>3連単</small></div><div class="note" style="margin:0">${today && !isDone(r) ? `締切6分前${r.deadline ? `（${String(Math.floor((mins(r.deadline) - 6) / 60)).padStart(2, "0")}:${String((mins(r.deadline) - 6) % 60).padStart(2, "0")}ごろ）` : ""}に取ったオッズが出ます。締切1分前にもう一度取り直します。` : "このレースのオッズは取れていません。"}</div>${line3HTML(r, null)}</div>`;
   let Z = 0; for (const o of O.o.values()) Z += 1 / o;
   const q = new Map([...O.o].map(([c, o]) => [c, 1 / o / Z]));
   const P = aiProb(r), R = r.riders;
@@ -885,6 +899,7 @@ function oddsHTML(r) {
     <div class="fl">AIとオッズの見方（%：AI／オッズ）</div>
     <div class="tw2"><table class="ot"><thead><tr><th>印・選手</th><th>1着</th><th>3着内</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
     <div class="fl" style="margin-top:12px">AI本線のオッズ</div>${tops.map((t, i) => ln(t.c, O.o.get(t.c), i + 1)).join("") || '<div class="note">—</div>'}
+    ${line3HTML(r, O)}
     <div class="fl" style="margin-top:12px">人気の3連単（オッズの低い順）</div>${pop.map(([c, o], i) => ln(c, o, i + 1 + "番人気")).join("")}
     <div class="note">オッズの%は3連単オッズから計算した見込み（控除分を除いて合計100%にしたもの）。AIのほうが5ポイント以上高い選手を「割安」、低い選手を「割高」。期待値＝AIの確率×オッズで、1.00以上（緑）ならAIの見方では払戻が確率に見合う買い目。オッズは締切まで動きます。</div></div>`;
 }
