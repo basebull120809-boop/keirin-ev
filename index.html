@@ -361,6 +361,7 @@ table.bkt td{white-space:normal;font-size:12px}table.bkt td:first-child{width:44
 .bq.lead{box-shadow:inset 0 0 0 2px var(--red)}
 .bgap{flex:none;width:8px;border-top:2px dotted var(--line)}
 .pro{border-top:5px solid var(--gold)}.sei{display:inline-flex;gap:1px;align-items:center;border:2px dashed var(--red);border-radius:6px;padding:1px}.sei small{font-size:9px;color:var(--red);writing-mode:vertical-rl}
+.gj{display:inline-block;margin-left:4px;border-radius:4px;padding:0 5px;font-size:10px;font-weight:900;vertical-align:middle}.gj.lo{background:var(--red2);color:var(--red)}.gj.md{background:var(--card2);color:var(--sub)}.gj.hi{background:#e3f5ea;color:var(--good)}
 </style>
 </head>
 <body>
@@ -418,7 +419,7 @@ const TYPES = ["固い", "普通", "荒れ", "大荒れ"], TCLS = { "固い": "t
 const TDESC = { "固い": "AIの本命の1着の見込みが高く、上位で決まりやすいレース。", "普通": "本命はいるが、相手は広め。", "荒れ": "本命の1着の見込みが低め。2〜3番手の台頭もある。", "大荒れ": "本命不在の混戦。人気薄の絡む決着も多い。" };
 const NK = { class: "レース種目", perimeter: "周長", deemed: "見なし直線", jyo: "この場", position: "今回の位置", time: "時間帯", schedule: "日程", grade: "グレード", samepref: "同県との同乗" };
 const POSN = { 1: "ラインの先頭", 2: "番手", 3: "3番手以降" };
-const STRAT_ORDER = ["honmei", "jishin", "hit", "balance", "genkaku", "honsen", "form", "ana", "man"];
+const STRAT_ORDER = ["honmei", "jishin", "hit", "balance", "genkaku", "honsen", "jiku", "form", "ana", "man"];
 
 function nowJST() {
   const n = new Date();
@@ -602,8 +603,8 @@ function buyHTML(r) {
     return `<button data-strat="${k}" aria-pressed="${k === S.strat}">${mk[k] ? mk[k] + " " : ""}${esc(names[k]?.[0] || k)}<small class="${k === rec ? "rec" : ""}">${k === rec ? "おすすめ" : v ? `回収${Math.round(v.roi * 100)}%・${r.strats[k].length}点` : r.strats[k].length + "点"}</small></button>`; }).join("");
   const cs = r.strats[S.strat] || [], v = tb?.strats?.[S.strat];
   const body = cs.length ? `<div class="panel"><div class="kv"><div><span>点数</span><b>${cs.length}点</b></div><div><span>当たる見込み</span><b>${pct(sum(cs, c => c.p), 0)}</b></div>
-      ${(() => { const O = oddsOf(r); if (!O) return ""; const os = cs.map(c => O.o.get(c.c)).filter(Boolean); if (os.length < cs.length) return ""; const g = 1 / sum(os, o => 1 / o); return `<div><span>合成オッズ</span><b>${g.toFixed(1)}倍</b></div><div><span>払戻の幅（100円）</span><b style="font-size:14px">${yen(Math.min(...os) * 100)}〜${yen(Math.max(...os) * 100)}</b></div>`; })()}<div><span>過去の的中・回収</span><b style="font-size:14px">${v ? `${pct(v.hit, 0)}・${Math.round(v.roi * 100)}%` : "—"}</b></div></div>
-      <div class="note" style="margin:0 0 6px">${esc(names[S.strat]?.[1] || "")}</div>
+      ${(() => { const O = oddsOf(r); if (!O) return ""; const os = cs.map(c => O.o.get(c.c)).filter(Boolean); if (os.length < cs.length) return ""; const g = 1 / sum(os, o => 1 / o); const gj = g < 2.1 ? '<small class="gj lo">トリガミ注意</small>' : g <= 3.7 ? '<small class="gj md">標準</small>' : '<small class="gj hi">妙味あり</small>'; return `<div><span>合成オッズ</span><b>${g.toFixed(1)}倍</b>${gj}</div><div><span>払戻の幅（100円）</span><b style="font-size:14px">${yen(Math.min(...os) * 100)}〜${yen(Math.max(...os) * 100)}</b></div>`; })()}<div><span>過去の的中・回収</span><b style="font-size:14px">${v ? `${pct(v.hit, 0)}・${Math.round(v.roi * 100)}%` : "—"}</b></div></div>
+      <div class="note" style="margin:0 0 6px">${esc(names[S.strat]?.[1] || "")}${oddsOf(r) ? "　合成オッズの目安：後半1万レースの検証で、軸フォーメーション（18点）は合成2.1倍未満の回収66〜70%、2.1〜3.7倍で73〜79%、3.7倍超で92〜101%。合成が低いレースは見送るのが有利。" : ""}</div>
       ${S.nota === "fm" ? fmHTML(cs, win) : oneHTML(cs, win, oddsOf(r))}</div>` : "";
   const t4 = [...r.riders].sort((a, b) => b.p[0] - a.p[0]).slice(0, 4).map(x => x.car), t3s = t4.slice(0, 3).sort((a, b) => a - b);
   const xr = resOf(r), w3 = xr ? [+xr.first, +xr.second, +xr.third] : null;
@@ -1209,6 +1210,14 @@ async function loadDate(d) {
   try { Y = await getJSON(`site/yoshu/${d}.json`); } catch (e) { Y = null; }
   /* 記者の並び予想がまだ出ていないレース（全員単騎・戦法なし）は、並びを「未定」として扱う */
   if (Y) { Y.strat_names = Y.strat_names || {}; Y.strat_names.form ||= ["印フォーメーション", "1着◎○▲・2着◎○▲・3着◎○▲△の12点（上位3人が順番違いで来ても拾う）"]; }
+  if (Y) Y.strat_names.jiku ||= ["軸フォーメーション", "◎1着固定・2着○▲△・3着○▲△△✕に、◎○▲のボックスを重ねた18点前後（合成オッズ3.7倍以上なら妙味）"];
+  for (const r of Y?.races || []) if (!r.strats.jiku) {          // 12/7までの予習にはないので、印の順からページで作る
+    const pm = new Map([...(r.top || []), ...Object.values(r.strats).flat()].map(c => [c.c, c.p]));
+    const sc = x => x.p[0] + .5 * x.p[1] + .25 * x.p[2], o = [...r.riders].sort((a, b) => sc(b) - sc(a)).map(x => x.car), out = [];
+    for (const b of o.slice(1, 4)) for (const c of o.slice(1, 6)) if (b !== c) out.push(`${o[0]}-${b}-${c}`);
+    for (const a of o.slice(0, 3)) for (const b of o.slice(0, 3)) for (const c of o.slice(0, 3)) if (new Set([a, b, c]).size === 3) out.push(`${a}-${b}-${c}`);
+    r.strats.jiku = [...new Set(out)].map(c => ({ c, p: pm.get(c) ?? 0 })).sort((x, y) => y.p - x.p);
+  }
   for (const r of Y?.races || []) if (!r.strats.form) {          // 12/6までの予習にはないので、印の順からページで作る
     const pm = new Map([...(r.top || []), ...Object.values(r.strats).flat()].map(c => [c.c, c.p]));
     const sc = x => x.p[0] + .5 * x.p[1] + .25 * x.p[2], o = [...r.riders].sort((a, b) => sc(b) - sc(a)).map(x => x.car), out = [];

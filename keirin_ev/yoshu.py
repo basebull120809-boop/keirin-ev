@@ -300,6 +300,7 @@ STRATS = [  # id, 表示名, 説明
     ("honsen", "本線", "1着候補2人から、確率の高い順に10点"),
     ("ana", "穴狙い", "AIの上位3人だけで決まる並びを外して18点"),
     ("man", "万車券狙い", "AIの上位3人のうち2人以上が絡まない並びから18点"),
+    ("jiku", "軸フォーメーション", "◎1着固定・2着○▲△・3着○▲△△✕に、◎○▲のボックスを重ねた18点前後（合成オッズ3.7倍以上なら妙味）"),
     ("form", "印フォーメーション", "1着◎○▲・2着◎○▲・3着◎○▲△の12点（上位3人が順番違いで来ても拾う）"),
 ]
 
@@ -332,6 +333,10 @@ def strategies(probs, rank_cars):
     for k, p in probs.items():
         a, b, c = map(int, k.split("-")); m[a] = m.get(a, 0) + p; m[b] = m.get(b, 0) + .5 * p; m[c] = m.get(c, 0) + .25 * p
     o = sorted(m, key=lambda x: -m[x])
+    # 軸フォーメーション（単騎さん流）：◎1着固定・2着○▲△・3着○▲△△✕ に、◎○▲のボックスを重ねる（18点前後）
+    jk = [f"{a}-{b}-{c}" for a in o[:1] for b in o[1:4] for c in o[1:6] if len({a, b, c}) == 3]
+    jk += [f"{a}-{b}-{c}" for a in o[:3] for b in o[:3] for c in o[:3] if len({a, b, c}) == 3]
+    out["jiku"] = sorted(dict.fromkeys(jk), key=lambda k: -probs.get(k, 0))
     out["form"] = sorted([f"{a}-{b}-{c}" for a in o[:3] for b in o[:3] for c in o[:4] if len({a, b, c}) == 3], key=lambda k: -probs.get(k, 0))
     return out
 
