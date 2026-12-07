@@ -648,7 +648,7 @@ def build(date, refresh_nk=False, log=print, fill=False, remain=False):
 
 
 def _attach_sim(races, adj):
-    """仮想レース：各レースを1000回走らせた結果を付ける（展開シナリオ→決まり方→着順の順に作る）"""
+    """仮想レース：各レースを10000回走らせた結果を付ける（展開シナリオ→決まり方→着順の順に作る）"""
     try:
         from . import sim
         for r in races:
