@@ -296,7 +296,7 @@ STRATS = [  # id, 表示名, 説明
     ("jishin", "自信レース", "1着をAIの本命に固定して、2着・3着を上位から6点"),
     ("hit", "的中重視", "確率の高い順に、当たる見込み50%まで（最大30点）"),
     ("balance", "バランス", "確率の高い順に12点"),
-    ("genkaku", "点数厳選", "確率の高い順に6点"),
+    ("genkaku", "点数厳選", "確率の高い順に6点（AIと仮想レースで1着の本命が割れたレースは、1着2人・それぞれ上位4点の8点）"),
     ("honsen", "本線", "1着候補2人から、確率の高い順に10点"),
     ("ana", "穴狙い", "AIの上位3人だけで決まる並びを外して18点"),
     ("man", "万車券狙い", "AIの上位3人のうち2人以上が絡まない並びから18点"),
@@ -647,17 +647,39 @@ def build(date, refresh_nk=False, log=print, fill=False, remain=False):
     return len(out)
 
 
-def _attach_sim(races, adj):
-    """仮想レース：各レースを10000回走らせた結果を付ける（展開シナリオ→決まり方→着順の順に作る）"""
+def _attach_sim(races, adj, date=None):
+    """仮想レース：各レースを10000回走らせた結果を付ける（展開シナリオ→決まり方→着順の順に作る）。
+    AIと仮想レースで1着の本命が割れたレースは、点数厳選を「1着2人・それぞれ上位4点」の8点にする
+    （後半1万944レースの検証：割れたレースで的中26.6%→30.4%・回収89.0%→91.3%、全体で85.1%→86.1%）。
+    当日の作り直しでは、締切を過ぎたレースの買い目は変えない"""
     try:
         from . import sim
-        for r in races:
-            try:
-                r["sim"] = sim.simulate(r, adj)
-            except Exception:
-                r["sim"] = None
     except Exception as e:
-        print(f"仮想レースなし: {e}")
+        print(f"仮想レースなし: {e}"); return
+    now = pd.Timestamp.now(tz="Asia/Tokyo")
+    soon = now.strftime("%H:%M") if date == now.strftime("%Y-%m-%d") else "00:00"
+    for r in races:
+        try:
+            r["sim"] = sim.simulate(r, adj)
+        except Exception:
+            r["sim"] = None
+        try:
+            s = r["sim"]
+            if not s or not r.get("strats") or (r.get("deadline") or "99:99") <= soon:
+                continue
+            R = r["riders"]; cars = [x["car"] for x in R]
+            a1 = max(R, key=lambda x: x["p"][0])["car"]; s1 = int(max(s["win"], key=lambda k: s["win"][k]))
+            r["split"] = a1 != s1
+            if a1 == s1:
+                continue
+            P = np.array([x["p"] for x in R]); L = {x["car"]: (x.get("line"), x.get("pos"), x.get("lsize")) for x in R}
+            pr = trifecta(cars, P, L, adj)
+            srt = sorted(pr.items(), key=lambda z: -z[1])
+            ks = [k for k, _ in srt if int(k.split("-")[0]) == a1][:4] + [k for k, _ in srt if int(k.split("-")[0]) == s1][:4]
+            r["strats"]["genkaku"] = [dict(c=k, p=round(pr[k], 5)) for k in sorted(ks, key=lambda k: -pr[k])]
+            r["split_heads"] = [a1, s1]
+        except Exception:
+            pass
 
 
 def write(date, races, meta):
@@ -680,7 +702,7 @@ def write(date, races, meta):
         tk_meta = tenkai._models()[2]
     except Exception as e:
         print(f"展開シナリオなし: {e}"); tk_meta = None
-    _attach_sim(races, meta.get("adj"))
+    _attach_sim(races, meta.get("adj"), date)
     try:
         from . import combo
         orig = combo.attach(races)
@@ -713,7 +735,7 @@ def reattach(date, log=print):
         doc["tenkai"] = tenkai._models()[2]
     except Exception:
         doc["tenkai"] = None
-    _attach_sim(doc["races"], doc.get("model", {}).get("adj") or json.loads((MODEL_DIR / "yoshu_meta.json").read_text(encoding="utf-8")).get("adj"))
+    _attach_sim(doc["races"], doc.get("model", {}).get("adj") or json.loads((MODEL_DIR / "yoshu_meta.json").read_text(encoding="utf-8")).get("adj"), date)
     doc["orig"] = combo.attach(doc["races"])
     f.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     log(f"{date}: 独自データを付け直し（{len(doc['races'])}レース）")

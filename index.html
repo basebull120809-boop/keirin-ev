@@ -608,7 +608,7 @@ function buyHTML(r) {
   const cs = r.strats[S.strat] || [], v = tb?.strats?.[S.strat];
   const body = cs.length ? `<div class="panel"><div class="kv"><div><span>点数</span><b>${cs.length}点</b></div><div><span>当たる見込み</span><b>${pct(sum(cs, c => c.p), 0)}</b></div>
       ${(() => { const O = oddsOf(r); if (!O) return ""; const os = cs.map(c => O.o.get(c.c)).filter(Boolean); if (os.length < cs.length) return ""; const g = 1 / sum(os, o => 1 / o); return `<div><span>合成オッズ</span><b>${g.toFixed(1)}倍</b></div><div><span>払戻の幅（100円）</span><b style="font-size:14px">${yen(Math.min(...os) * 100)}〜${yen(Math.max(...os) * 100)}</b></div>`; })()}<div><span>過去の的中・回収</span><b style="font-size:14px">${v ? `${pct(v.hit, 0)}・${Math.round(v.roi * 100)}%` : "—"}</b></div></div>
-      <div class="note" style="margin:0 0 6px">${esc(names[S.strat]?.[1] || "")}</div>
+      <div class="note" style="margin:0 0 6px">${esc(names[S.strat]?.[1] || "")}${S.strat === "genkaku" && r.split_heads ? `<br><b class="hitm">このレースは1着の本命が割れています</b>（AI：${r.split_heads[0]}番／仮想レース：${r.split_heads[1]}番）。1着を2人にした8点です。` : ""}</div>
       ${S.nota === "fm" ? fmHTML(cs, win) : oneHTML(cs, win, oddsOf(r))}</div>` : "";
   const t4 = [...r.riders].sort((a, b) => b.p[0] - a.p[0]).slice(0, 4).map(x => x.car), t3s = t4.slice(0, 3).sort((a, b) => a - b);
   const xr = resOf(r), w3 = xr ? [+xr.first, +xr.second, +xr.third] : null;
