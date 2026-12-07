@@ -109,9 +109,23 @@ def features(ent, races, hist=None, nk=None):
         for c in ["h_rank", "h_n", "h_agari", "h_now", "h_last"]:
             X[c] = m[c].values
         X["h_agari_rel"] = X["h_agari"] - X.groupby(e["race_id"])["h_agari"].transform("mean")
+        # 上がりタイム：今節の平均・いちばん速い上がり・直前の上がり（落車などの極端な値は除く）
+        ha = h[(h["agari"] > 8) & (h["agari"] < 14.5)]
+        ka = ha.groupby(["race_id", "car"])
+        ag = pd.DataFrame({"ag_min": ka["agari"].min(), "ag_now": ha[ha["which"] == "今"].groupby(["race_id", "car"])["agari"].mean(),
+                           "ag_last": ha.sort_values("date").groupby(["race_id", "car"])["agari"].last()}).reset_index()
+        m2 = e[["race_id", "car"]].merge(ag, on=["race_id", "car"], how="left")
+        for c in ["ag_min", "ag_now", "ag_last"]:
+            X[c] = m2[c].values
     else:
-        for c in ["h_rank", "h_n", "h_agari", "h_now", "h_last", "h_agari_rel"]:
+        for c in ["h_rank", "h_n", "h_agari", "h_now", "h_last", "h_agari_rel", "ag_min", "ag_now", "ag_last"]:
             X[c] = np.nan
+    # 上がりのレース内の順位（1＝いちばん速い）
+    rg = e["race_id"].values
+    X["ag_rank"] = X["h_agari"].groupby(rg).rank(method="min").values
+    X["ag_now_rank"] = X["ag_now"].groupby(rg).rank(method="min").values
+    X["ag_min_rank"] = X["ag_min"].groupby(rg).rank(method="min").values
+    X["ag_now_rel"] = (X["ag_now"] - X["ag_now"].groupby(rg).transform("mean")).values
     # ネット競輪の条件別成績（今回の条件の行）
     if nk is not None and len(nk):
         n = nk[nk["main"].astype(str) == "True"].copy()
@@ -219,6 +233,25 @@ def labels(ent, res):
 
 
 # ---------------- 確率 ----------------
+# 上がりがレースでいちばん速い選手は、AIの見込みより来ている（後半1万869レースの確認：3番手の1着 実際3.5%・AI2.7%、
+# 先頭 27.2%・25.6% など）。位置ごとに [1着, 3着内] の倍率をかけて補正する（0単騎 1先頭 2番手 3三番手以降）
+AGARI_BOOST = {0: (1.03, 1.02), 1: (1.06, 1.03), 2: (1.0, 1.0), 3: (1.3, 1.065)}
+
+
+def agari_boost(raw, X):
+    raw = np.array(raw, dtype=float)
+    if "ag_rank" not in X:
+        return raw
+    ls, lp, rk = X["line_size"].values, X["line_pos"].values, X["ag_rank"].values
+    for i in np.where(rk == 1)[0]:
+        role = 0 if ls[i] <= 1 else int(min(lp[i], 3)) if lp[i] == lp[i] else None
+        if role is None:
+            continue
+        fw, f3 = AGARI_BOOST[role]
+        raw[i, 0] *= fw; raw[i, 1] *= (fw + f3) / 2; raw[i, 2] *= f3
+    return raw
+
+
 def race_probs(rids, raw):
     """raw: 各車の [1着, 2着内, 3着内] の素の確率 → レース内で合計1・2・3にそろえて、1着・2着・3着の確率に直す"""
     df = pd.DataFrame(raw, columns=["a", "b", "c"]); df["rid"] = np.asarray(rids)
@@ -345,7 +378,7 @@ def train(split=None, log=print):
     te = ~tr
     log(f"学習 {tr.sum()}行 / 確認 {te.sum()}行（{cut} で区切り）")
     ms = [_fit(X[tr], (y[tr] <= k).astype(int), 400) for k in (1, 2, 3)]
-    raw = np.column_stack([m.predict(X) for m in ms])
+    raw = agari_boost(np.column_stack([m.predict(X) for m in ms]), X)
     P = race_probs(ent["race_id"].astype(str), raw)
     # 同じラインの連動の補正（学習期間で、実際の並びの出方 ÷ 補正なしの見込み）
     lines = {rid: {int(c): (li, lp, ls) for c, li, lp, ls in g[["car", "line_id", "line_pos", "line_size"]].values}
@@ -460,8 +493,9 @@ def _load():
 
 def predict(ent, races, hist=None, nk=None):
     ms, meta = _load()
-    X = features(ent, races, hist, nk)[meta["features"]]
-    raw = np.column_stack([m.predict(X) for m in ms])
+    XF = features(ent, races, hist, nk)
+    X = XF[meta["features"]]
+    raw = agari_boost(np.column_stack([m.predict(X) for m in ms]), XF)
     return race_probs(ent["race_id"].astype(str), raw)
 
 
