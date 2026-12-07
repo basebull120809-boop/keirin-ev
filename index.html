@@ -361,6 +361,11 @@ table.bkt td{white-space:normal;font-size:12px}table.bkt td:first-child{width:44
 .bq.lead{box-shadow:inset 0 0 0 2px var(--red)}
 .bgap{flex:none;width:8px;border-top:2px dotted var(--line)}
 .pro{border-top:5px solid var(--gold)}.sei{display:inline-flex;gap:1px;align-items:center;border:2px dashed var(--red);border-radius:6px;padding:1px}.sei small{font-size:9px;color:var(--red);writing-mode:vertical-rl}
+.smr{display:grid;grid-template-columns:auto 56px 1fr 40px 36px;gap:6px;align-items:center;padding:4px 0}
+.smr .nm2{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden}
+.pb.sm{position:relative;height:12px}.pb.sm i{position:absolute;left:0;top:0;bottom:0}.pb.sm i.w{background:var(--red);top:3px;bottom:3px}
+.smr b{font-family:var(--num);font-size:18px;text-align:right}.smr small{font-size:11px;color:var(--mute);text-align:right}
+.hitbg{background:var(--red2);border-radius:6px}
 </style>
 </head>
 <body>
@@ -840,6 +845,22 @@ function tenkaiHTML(r) {
     <div class="fl" style="margin-top:12px">決まり方の筋書き（確率の高い順）</div>${rows}
     <div class="note">過去2年の出走表・記者の並びと戦法・B（最終バック先頭）・決まり手から学習。${M ? `後半の${M.races.toLocaleString()}レースで確かめると、いちばん高いラインが実際に主導権を取ったのは${pct(M.top_acc, 1)}（記者の戦法だけで選ぶと${pct(M.base_acc, 1)}）。確率は実際の割合とほぼ一致。` : ""}場の特性（その場で主導権ラインがどう決まりやすいか）も加味。筋書きの確率＝主導権の確率×その時の決まり方の確率。誰が勝つかは、決まり方ごとにいちばん来やすい選手を当てています。</div></div>`;
 }
+/* ---- 仮想レース1000回 ---- */
+function simHTML(r) {
+  const s = r.sim; if (!s || r.noNara) return "";
+  const R = new Map(r.riders.map(x => [x.car, x])), n = s.n;
+  const by = [...r.riders].sort((a, b) => (s.win[b.car] || 0) - (s.win[a.car] || 0));
+  const rows = by.map(x => { const w = s.win[x.car] || 0, t = s.in3[x.car] || 0;
+    return `<div class="smr">${car(x.car)}<span class="nm2">${esc(x.name.slice(0, 4))}</span><span class="pb sm"><i style="width:${(t / n * 100).toFixed(1)}%;background:#b8c6de"></i><i class="w" style="width:${(w / n * 100).toFixed(1)}%"></i></span><b>${w}</b><small>${t}</small></div>`; }).join("");
+  const xr = resOf(r), win = xr ? `${xr.first}-${xr.second}-${xr.third}` : null;
+  const tri = s.tri.slice(0, 8).map(([c, v], i) => `<div class="orow${c === win ? " hitbg" : ""}"><span class="no">${i + 1}</span><span class="cs">${c.split("-").map(k => car(k)).join("<i>▶</i>")}</span><span class="od">${v}<small>回</small></span><span class="ev">${(v / n * 100).toFixed(1)}%${c === win ? '<br><b class="hitm">的中</b>' : ""}</span></div>`).join("");
+  const hitc = win ? (s.tri.find(t => t[0] === win)?.[1] ?? null) : null;
+  return `<div class="card"><div class="h2">仮想レース ${n.toLocaleString()}回 <small>展開シナリオ×AIで走らせた結果</small></div>
+    <div class="fl">1着の回数（太線）と3着以内の回数（細線・右の数字）</div>${rows}
+    <div class="fl" style="margin-top:12px">多かった3連単（${s.kinds}通りのうち上位8）</div>${tri}
+    ${win ? `<div class="note">結果 ${win} は、${n}回中${hitc != null ? hitc + "回" : "上位12通りの外"}。</div>` : ""}
+    <div class="note">1回ごとに、主導権を取るライン → 決まり方（逃げ切り・番手・別線まくり・別線差し）→ 1着 → 2着・3着の順にくじを引いて、${n}回走らせました。2・3着は、直前の着の選手と同じラインだと来やすくしています。</div></div>`;
+}
 /* ---- 締切前オッズ ---- */
 function aiProb(r) { const m = new Map(); for (const t of r.top || []) m.set(t.c, t.p); for (const k in r.strats) for (const c of r.strats[k]) m.set(c.c, c.p); return m; }
 function oddsHTML(r) {
@@ -936,7 +957,7 @@ function renderRace() {
   if (!S.venue || !venuesOf().includes(S.venue)) return renderAll();
   const r = raceOf(S.venue, S.rno);
   if (!r) return `<div class="empty">レースが見つかりません</div>`;
-  return trendHTML(r) + aiHTML(r) + proHTML(r) + tenkaiHTML(r) + oddsHTML(r) + naraHTML(r) + bankHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
+  return trendHTML(r) + aiHTML(r) + proHTML(r) + tenkaiHTML(r) + simHTML(r) + oddsHTML(r) + naraHTML(r) + bankHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
 }
 
 /* ---- 攻略 ---- */

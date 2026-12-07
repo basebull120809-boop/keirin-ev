@@ -647,6 +647,19 @@ def build(date, refresh_nk=False, log=print, fill=False, remain=False):
     return len(out)
 
 
+def _attach_sim(races, adj):
+    """仮想レース：各レースを1000回走らせた結果を付ける（展開シナリオ→決まり方→着順の順に作る）"""
+    try:
+        from . import sim
+        for r in races:
+            try:
+                r["sim"] = sim.simulate(r, adj)
+            except Exception:
+                r["sim"] = None
+    except Exception as e:
+        print(f"仮想レースなし: {e}")
+
+
 def write(date, races, meta):
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     f0 = OUT_DIR / f"{date}.json"
@@ -667,6 +680,7 @@ def write(date, races, meta):
         tk_meta = tenkai._models()[2]
     except Exception as e:
         print(f"展開シナリオなし: {e}"); tk_meta = None
+    _attach_sim(races, meta.get("adj"))
     try:
         from . import combo
         orig = combo.attach(races)
@@ -699,6 +713,7 @@ def reattach(date, log=print):
         doc["tenkai"] = tenkai._models()[2]
     except Exception:
         doc["tenkai"] = None
+    _attach_sim(doc["races"], doc.get("model", {}).get("adj") or json.loads((MODEL_DIR / "yoshu_meta.json").read_text(encoding="utf-8")).get("adj"))
     doc["orig"] = combo.attach(doc["races"])
     f.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     log(f"{date}: 独自データを付け直し（{len(doc['races'])}レース）")
