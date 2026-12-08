@@ -364,7 +364,7 @@ table.bkt td{white-space:normal;font-size:12px}table.bkt td:first-child{width:44
 .bq.lead{box-shadow:inset 0 0 0 2px var(--red)}
 .bgap{flex:none;width:8px;border-top:2px dotted var(--line)}
 .pro{border-top:5px solid var(--gold)}.sei{display:inline-flex;gap:1px;align-items:center;border:2px dashed var(--red);border-radius:6px;padding:1px}.sei small{font-size:9px;color:var(--red);writing-mode:vertical-rl}
-.smr{display:grid;grid-template-columns:auto 52px 1fr 38px 38px 38px 36px;gap:4px;align-items:center;padding:4px 0}.smr b.s2{font-size:15px;color:var(--ink)}.smh{padding:0}.smh span{font-size:10px;color:var(--mute);text-align:right;font-weight:700}
+.smr{display:grid;grid-template-columns:auto 52px 1fr 42px 42px 42px;gap:4px;align-items:center;padding:4px 0}.smr b.s2{font-size:15px;color:var(--ink)}.smh{padding:0}.smh span{font-size:10px;color:var(--mute);text-align:right;font-weight:700}
 .smr .nm2{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden}
 .pb.sm{position:relative;height:12px}.pb.sm i{position:absolute;left:0;top:0;bottom:0}.pb.sm i.w{background:var(--red)}
 .smr b{font-family:var(--num);font-size:18px;text-align:right}.smr small{font-size:11px;color:var(--mute);text-align:right}
@@ -856,10 +856,10 @@ function simHTML(r) {
   const K = kesiOf(r);
   const pc = v => (v / n * 100).toFixed(1);
   const rows = by.map(x => { const w = s.win[x.car] || 0, t = s.in3[x.car] || 0, k = K.get(x.car), sc = s.sec ? (s.sec[x.car] || 0) : null, th = sc != null ? t - w - sc : null;
-    return `<div class="smr">${car(x.car)}<span class="nm2">${esc(x.name.slice(0, 4))}${k ? `<br><span class="ks">${k}</span>` : ""}</span><span class="pb sm"><i style="width:${pc(t)}%;background:#d5deec"></i><i style="width:${pc(w + (sc || 0))}%;background:#8fa6cc"></i><i class="w" style="width:${pc(w)}%"></i></span><b>${w}</b><b class="s2">${sc ?? "—"}</b><b class="s2">${th ?? "—"}</b><small>${t}</small></div>`; }).join("");
-  const hd = `<div class="smr smh"><span></span><span></span><span></span><span>1着</span><span>2着</span><span>3着</span><span>3着内</span></div>`;
-  const k3 = [...K].filter(([, v]) => v === "3着内消し").map(([c]) => c), k2 = [...K].filter(([, v]) => v === "2着消し").map(([c]) => c);
-  const kl = K.size ? `<div class="kesi"><b>消し候補</b>${k3.length ? `　3着内：${k3.map(c => car(c)).join("")}` : ""}${k2.length ? `　2着：${k2.map(c => car(c)).join("")}` : ""}</div>` : "";
+    return `<div class="smr">${car(x.car)}<span class="nm2">${esc(x.name.slice(0, 4))}${k ? `<br><span class="ks">${k}</span>` : ""}</span><span class="pb sm"><i style="width:${pc(t)}%;background:#d5deec"></i><i style="width:${pc(w + (sc || 0))}%;background:#8fa6cc"></i><i class="w" style="width:${pc(w)}%"></i></span><b>${w}</b><b class="s2">${sc ?? "—"}</b><b class="s2">${th ?? "—"}</b></div>`; }).join("");
+  const hd = `<div class="smr smh"><span></span><span></span><span></span><span>1着</span><span>2着</span><span>3着</span></div>`;
+  const k3 = [...K].filter(([, v]) => v === "1〜3着消し").map(([c]) => c), k2 = [...K].filter(([, v]) => v === "2着消し").map(([c]) => c);
+  const kl = K.size ? `<div class="kesi"><b>消し候補</b>${k3.length ? `　1〜3着：${k3.map(c => car(c)).join("")}` : ""}${k2.length ? `　2着：${k2.map(c => car(c)).join("")}` : ""}</div>` : "";
   const xr = resOf(r), win = xr ? `${xr.first}-${xr.second}-${xr.third}` : null;
   const tri = s.tri.slice(0, 8).map(([c, v], i) => `<div class="orow${c === win ? " hitbg" : ""}"><span class="no">${i + 1}</span><span class="cs">${c.split("-").map(k => car(k)).join("<i>▶</i>")}</span><span class="od">${v}<small>回</small></span><span class="ev">${(v / n * 100).toFixed(1)}%${c === win ? '<br><b class="hitm">的中</b>' : ""}</span></div>`).join("");
   const hitc = win ? (s.tri.find(t => t[0] === win)?.[1] ?? null) : null;
@@ -868,13 +868,13 @@ function simHTML(r) {
     <div class="fl" style="margin-top:12px">多かった3連単（${s.kinds}通りのうち上位8）</div>${tri}
     ${win ? `<div class="note">結果 ${win} は、${n}回中${hitc != null ? hitc + "回" : "上位12通りの外"}。</div>` : ""}
     <div class="note">1回ごとに、主導権を取るライン → 決まり方（逃げ切り・番手・別線まくり・別線差し）→ 1着 → 2着・3着の順にくじを引いて、${n}回走らせました。2・3着は、直前の着の選手と同じラインだと来やすくしています。</div>
-    <div class="note">消し候補：3着内が${n}回中1割未満の選手は「3着内消し」、2着が5%未満の選手は「2着消し」。学習に使っていない後半1万944レースで、3着内1割未満の選手が実際に3着に入ったのは約6%（オッズの見込みの0.7倍）、2着5%未満の選手の2着は約3%（オッズの見込みの0.8倍）。どちらも前半・後半で同じ傾向です。</div></div>`;
+    <div class="note">消し候補：1着・2着・3着の回数の合計が${n}回中1割未満の選手は「1〜3着消し」、2着が5%未満の選手は「2着消し」。学習に使っていない後半1万944レースで、合計1割未満の選手が実際に1〜3着に入ったのは約6%（オッズの見込みの0.7倍）、2着5%未満の選手の2着は約3%（オッズの見込みの0.8倍）。どちらも前半・後半で同じ傾向です。</div></div>`;
 }
-/* 消し候補：仮想レースで3着内1割未満 → 3着内消し、2着5%未満 → 2着消し（2着の回数がない古い予習はAIの見込みで代わり） */
+/* 消し候補：仮想レースで1〜3着の合計1割未満 → 1〜3着消し、2着5%未満 → 2着消し（2着の回数がない古い予習はAIの見込みで代わり） */
 function kesiOf(r) {
   const s = r.sim, m = new Map(); if (!s) return m;
   for (const x of r.riders) { const t = (s.in3[x.car] || 0) / s.n, c2 = s.sec ? (s.sec[x.car] || 0) / s.n : x.p[1];
-    if (t < .10) m.set(x.car, "3着内消し"); else if (c2 < .05) m.set(x.car, "2着消し"); }
+    if (t < .10) m.set(x.car, "1〜3着消し"); else if (c2 < .05) m.set(x.car, "2着消し"); }
   return m;
 }
 /* ---- ライン3番手の押さえ（本命のラインで決まり、3番手が2・3着）：30倍未満だけ ---- */
