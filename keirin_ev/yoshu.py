@@ -294,7 +294,7 @@ TYPES = ["固い", "普通", "荒れ", "大荒れ"]
 STRATS = [  # id, 表示名, 説明
     ("honmei", "本命勝負", "AIの1番手の並び1点"),
     ("jishin", "自信レース", "1着をAIの本命に固定して、2着・3着を上位から6点"),
-    ("hit", "的中重視", "確率の高い順に、当たる見込み50%まで（最大30点）＋その2着・3着を入れ替えた並びも買う"),
+    ("hit", "的中重視", "確率の高い順に、当たる見込み50%まで＋その2着・3着を入れ替えた並びも買う（多くても30点）"),
     ("balance", "バランス", "確率の高い順に12点"),
     ("genkaku", "点数厳選", "確率の高い順に6点（AIと仮想レースで1着の本命が割れたレースは、1着2人・それぞれ上位4点の8点）"),
     ("honsen", "本線", "1着候補2人から、確率の高い順に10点"),
@@ -320,12 +320,12 @@ def strategies(probs, rank_cars):
         if cum >= .5 or len(hit) >= 30:
             break
         hit.append(k); cum += p
-    # 2着・3着の入れ替え（裏）も足す：5-2-4 を買うなら 5-4-2 も（後半1万944レースで 的中48.2%→58.3%、回収は80.1%のまま）
+    # 2着・3着の入れ替え（裏）も足す：5-2-4 を買うなら 5-4-2 も
     for k in list(hit):
         a, b, c = k.split("-"); r = f"{a}-{c}-{b}"
         if r not in hit:
             hit.append(r)
-    out["hit"] = sorted(hit, key=lambda k: -probs.get(k, 0))
+    out["hit"] = sorted(hit, key=lambda k: -probs.get(k, 0))[:30]   # 多くても30点（確率の高い順に残す：的中55.1%・回収81.0%）
     out["balance"] = [k for k, _ in srt[:12]]
     out["genkaku"] = [k for k, _ in srt[:6]]
     heads = set(rank_cars[:2])
