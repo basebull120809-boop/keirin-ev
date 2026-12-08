@@ -211,7 +211,7 @@
    }
   ]
  },
- "updated_at": "2026-12-08 13:09",
+ "updated_at": "2026-12-08 13:25",
  "picks": {
   "date": "2026-12-08",
   "races": [
@@ -3574,7 +3574,10 @@
     "race_no": 6,
     "deadline": "13:14",
     "judged_at": "13:08:03",
-    "result": null,
+    "result": {
+     "combo": "1-4-7",
+     "payout": 320
+    },
     "bets": [],
     "invest": [],
     "ex": [],
@@ -3586,7 +3589,7 @@
       "odds": 1.5,
       "p": 0.5134,
       "ev": 0.601,
-      "hit": null
+      "hit": true
      },
      {
       "combo": "1=7",
@@ -3594,11 +3597,15 @@
       "odds": 7.2,
       "p": 0.1269,
       "ev": 0.713,
-      "hit": null
+      "hit": false
      }
     ],
     "wide": [],
-    "wide_result": null,
+    "wide_result": {
+     "combo": "1=4",
+     "payout": 100,
+     "all": "1=4・1=7・4=7"
+    },
     "tenkai": [],
     "pool": [],
     "hit4": [],
@@ -3611,9 +3618,18 @@
     "evk2": [],
     "hit_side": [],
     "hit_side_kind": null,
-    "qn_result": null,
-    "ex_result": null,
-    "trio_result": null,
+    "qn_result": {
+     "combo": "1=4",
+     "payout": 140
+    },
+    "ex_result": {
+     "combo": "1-4",
+     "payout": 220
+    },
+    "trio_result": {
+     "combo": "1=4=7",
+     "payout": 200
+    },
     "notes": [
      "1着が出るライン：4-1-7 が 83%",
      "上がり最速：1 山崎芳仁（直近平均 9.8秒、2位と0.2秒差）",
@@ -8932,13 +8948,13 @@
   },
   "qn": {
    "total": {
-    "stake": 741200,
-    "payout": 496030.0,
-    "roi": 0.6692,
-    "points": 1063,
-    "hits": 194,
-    "races": 413,
-    "race_hits": 194,
+    "stake": 742200,
+    "payout": 497150.0,
+    "roi": 0.6698,
+    "points": 1065,
+    "hits": 195,
+    "races": 414,
+    "race_hits": 195,
     "days": 25
    },
    "daily": [
@@ -9208,14 +9224,14 @@
     },
     {
      "date": "2026-12-08",
-     "stake": 3000,
-     "payout": 2080.0,
-     "points": 6,
-     "hits": 2,
-     "races": 3,
-     "race_hits": 2,
-     "roi": 0.6933,
-     "cum": -245170.0
+     "stake": 4000,
+     "payout": 3200.0,
+     "points": 8,
+     "hits": 3,
+     "races": 4,
+     "race_hits": 3,
+     "roi": 0.8,
+     "cum": -245050.0
     }
    ]
   },
@@ -9767,13 +9783,13 @@
   },
   "rec": {
    "total": {
-    "stake": 847900,
-    "payout": 637110.0,
-    "roi": 0.7514,
-    "points": 2422,
-    "hits": 387,
-    "races": 716,
-    "race_hits": 370,
+    "stake": 848900,
+    "payout": 638230.0,
+    "roi": 0.7518,
+    "points": 2424,
+    "hits": 388,
+    "races": 717,
+    "race_hits": 371,
     "days": 15
    },
    "daily": [
@@ -9933,14 +9949,14 @@
     },
     {
      "date": "2026-12-08",
-     "stake": 11900,
-     "payout": 4230.0,
-     "points": 34,
-     "hits": 3,
-     "races": 10,
-     "race_hits": 3,
-     "roi": 0.3555,
-     "cum": -210790.0
+     "stake": 12900,
+     "payout": 5350.0,
+     "points": 36,
+     "hits": 4,
+     "races": 11,
+     "race_hits": 4,
+     "roi": 0.4147,
+     "cum": -210670.0
     }
    ]
   },
