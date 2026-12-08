@@ -7,6 +7,7 @@ on:
     - { cron: "13 11,12 * * *" }    # 20:13 / 21:13 JST … 翌日分
     - { cron: "43 20,21 * * *" }    # 05:43 / 06:43 JST … 当日分
     - { cron: "13 2,5,8 * * *" }    # 11:13 / 14:13 / 17:13 JST … 当日分のうち、記者の並びがまだ無かったレースだけ取り直す（ミッドナイト等）
+    - { cron: "43 10 * * *" }       # 19:43 JST … ミッドナイトの並びは17時より後に出ることがあるので、もう一度取り直す
   workflow_dispatch:
     inputs:
       date: { description: "日付 YYYY-MM-DD（空なら時刻で自動：夕方以降は明日、それ以外は今日）", required: false }
@@ -35,7 +36,7 @@ jobs:
             python main.py yoshu "$D" remain 2>&1 | grep -v "^  " | tail -20
             exit 0
           fi
-          if [ "${{ inputs.fill }}" = "yes" ] || [ "${{ github.event.schedule }}" = "13 2,5,8 * * *" ]; then
+          if [ "${{ inputs.fill }}" = "yes" ] || [ "${{ github.event.schedule }}" = "13 2,5,8 * * *" ] || [ "${{ github.event.schedule }}" = "43 10 * * *" ]; then
             [ -z "$D" ] && D=$(date +%F)
             echo "並びの無いレースを取り直し: $D"
             python main.py yoshu "$D" fill 2>&1 | grep -v "^  " | tail -20
