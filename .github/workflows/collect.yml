@@ -58,5 +58,6 @@ jobs:
           # 予習は別の仕組みが更新するので、最新を取り込んでから付ける
           git pull -q --rebase -X theirs || true
           python main.py yoshu-attach "$(date +%F)" "$(date -d tomorrow +%F)" || echo "yoshu-attach failed"
-          git add site/yoshu; git commit -m "yoshu-attach $(date +%F_%H%M)" || true
+          python main.py record || echo "record failed"   # サイトに出した予想の実績（予習と当日の結果がそろってから数える）
+          git add site/yoshu site/record.json; git commit -m "yoshu-attach $(date +%F_%H%M)" || true
           for i in 1 2 3; do git pull --rebase -X theirs && git push && break; sleep 5; done

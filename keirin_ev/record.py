@@ -1,0 +1,121 @@
+"""EV BANK の実績：サイトに出した予想（site/yoshu/{日付}.json）と結果を毎日照らし合わせる → site/record.json
+
+予想はレース前に公開したもの（締切を過ぎたレースは作り直さない）をそのまま使う。数えるもの：
+  tenkai  … 展開シナリオで一番見込みの高かったラインが、実際に最終バック先頭（B）を取ったか（確定データの S/B が入った日だけ）
+  honmei  … AIの本命（1着の見込みが一番高い選手）が1着になったか
+  rec     … その型のおすすめ作戦を100円ずつ買ったときの点数・的中・払戻
+  hit     … 的中重視を100円ずつ買ったとき
+  line3   … ライン3人・50倍以下（締切前オッズ）の並びを100円ずつ買ったとき。市場の見込みの合計と、実際に来た数も
+"""
+import glob
+import json
+import os
+
+import pandas as pd
+
+ROOT = os.path.join(os.path.dirname(__file__), "..")
+OUT = os.path.join(ROOT, "site", "record.json")
+KEYS = ("tenkai", "honmei", "rec", "hit", "line3")
+
+
+def _late(date):
+    f = os.path.join(ROOT, "data", "live", date, "odds_late_trifecta.csv.gz")
+    if not os.path.exists(f):
+        return {}
+    L = pd.read_csv(f, dtype={"race_id": str})
+    L = L[L.odds > 0].sort_values("taken_at").groupby("race_id").apply(lambda g: g[g.taken_at == g.taken_at.max()], include_groups=False).reset_index(level=0)
+    return {rid: dict(zip(g.combo, g.odds)) for rid, g in L.groupby("race_id")}
+
+
+def _results(date):
+    f = os.path.join(ROOT, "data", "live", date, "results.csv")
+    out = {}
+    if os.path.exists(f):
+        for x in pd.read_csv(f, dtype={"race_id": str}).itertuples():
+            out[x.race_id] = (f"{int(x.first)}-{int(x.second)}-{int(x.third)}", float(x.tri_payout))
+    for f in glob.glob(os.path.join(ROOT, "data", "daily", "*", "*", date, "results.csv.gz")):
+        for x in pd.read_csv(f, dtype={"race_id": str}).itertuples():
+            if x.race_id not in out and x.first == x.first:
+                out[x.race_id] = (f"{int(x.first)}-{int(x.second)}-{int(x.third)}", float(x.tri_payout))
+    return out
+
+
+def _bcar(date):
+    """確定データの S/B から、最終バック先頭（B）の選手"""
+    out = {}
+    for f in glob.glob(os.path.join(ROOT, "data", "daily", "*", "*", date, "finish.csv.gz")):
+        F = pd.read_csv(f, dtype={"race_id": str}, usecols=["race_id", "car", "sb"])
+        for x in F[F.sb.fillna("").str.contains("B")].itertuples():
+            out[x.race_id] = int(x.car)
+    return out
+
+
+def _empty():
+    return dict(tenkai=dict(n=0, hit=0), honmei=dict(n=0, hit=0), rec=dict(n=0, pts=0, hit=0, pay=0.0),
+                hit=dict(n=0, pts=0, hit=0, pay=0.0), line3=dict(n=0, pts=0, hit=0, pay=0.0, mkt=0.0))
+
+
+def _add(t, s):
+    for k in KEYS:
+        for a, v in s[k].items():
+            t[k][a] = t[k][a] + v
+
+
+def day(date):
+    f = os.path.join(ROOT, "site", "yoshu", f"{date}.json")
+    if not os.path.exists(f):
+        return None
+    doc = json.load(open(f, encoding="utf-8"))
+    res, late, bc = _results(date), _late(date), _bcar(date)
+    s = _empty()
+    for r in doc.get("races", []):
+        rid = str(r.get("race_id"))
+        if rid not in res:
+            continue
+        win, pay = res[rid]
+        R = r.get("riders") or []
+        if R:
+            fav = max(R, key=lambda x: x["p"][0])["car"]
+            s["honmei"]["n"] += 1; s["honmei"]["hit"] += int(win.split("-")[0] == str(fav))
+        T = r.get("tenkai") or []
+        if T and rid in bc:
+            s["tenkai"]["n"] += 1; s["tenkai"]["hit"] += int(bc[rid] in T[0]["line"])
+        for key, strat in (("rec", r.get("rec")), ("hit", "hit")):
+            ks = [c["c"] for c in (r.get("strats") or {}).get(strat) or []]
+            if ks:
+                s[key]["n"] += 1; s[key]["pts"] += len(ks)
+                if win in ks:
+                    s[key]["hit"] += 1; s[key]["pay"] += pay
+        o = late.get(rid)
+        if o and R:
+            L = {x["car"]: x for x in R}
+            same = lambda a, b: L.get(a) and L.get(b) and L[a]["lsize"] > 1 and L[a]["line"] == L[b]["line"]
+            Z = sum(1 / v for v in o.values())
+            ks = [k for k, v in o.items() if v <= 50 and (lambda a, b, c: same(a, b) and same(b, c))(*map(int, k.split("-")))]
+            if ks:
+                s["line3"]["n"] += 1; s["line3"]["pts"] += len(ks); s["line3"]["mkt"] += sum(1 / o[k] / Z for k in ks)
+                if win in ks:
+                    s["line3"]["hit"] += 1; s["line3"]["pay"] += pay
+    return s
+
+
+def build(log=print):
+    dates = json.load(open(os.path.join(ROOT, "site", "yoshu", "index.json"), encoding="utf-8")).get("dates", [])
+    old = {}
+    if os.path.exists(OUT):                               # 予習のファイルは古いものから消えるので、前に数えた日は残す
+        old = {x["date"]: x for x in json.load(open(OUT, encoding="utf-8")).get("days", [])}
+    for d in sorted(dates):
+        s = day(d)
+        if s and s["honmei"]["n"]:
+            s["line3"]["mkt"] = round(s["line3"]["mkt"], 3)
+            old[d] = dict(date=d, **s)
+    days, tot = [old[d] for d in sorted(old)], _empty()
+    for x in days:
+        _add(tot, x)
+    tot["line3"]["mkt"] = round(tot["line3"]["mkt"], 3)
+    tot["rec"]["pay"] = round(tot["rec"]["pay"]); tot["hit"]["pay"] = round(tot["hit"]["pay"]); tot["line3"]["pay"] = round(tot["line3"]["pay"])
+    doc = dict(updated=pd.Timestamp.now(tz="Asia/Tokyo").strftime("%Y-%m-%d %H:%M"), days=days[::-1], total=tot)
+    with open(OUT, "w", encoding="utf-8") as fp:
+        json.dump(doc, fp, ensure_ascii=False, separators=(",", ":"))
+    log(f"実績：{len(days)}日分 → {OUT}")
+    return doc

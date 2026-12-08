@@ -309,6 +309,7 @@ table.ot th:first-child{text-align:left}
 table.ot td{border-bottom:1px solid var(--line);padding:6px;text-align:right;white-space:nowrap;color:var(--mute);font-family:var(--num);font-size:15px}
 table.ot td:first-child{text-align:left;font-family:inherit;font-size:13px;color:var(--ink);font-weight:700}
 table.ot td b{color:var(--ink);font-size:18px}
+table.ot.rc td{font-size:13px;white-space:normal}table.ot.rc td small{font-size:10px;color:var(--mute);font-weight:400}table.ot.rc td b{font-size:16px}table.ot.rc2 td{font-size:13px;padding:5px 4px}
 table.ot.gp td{font-size:13px;padding:6px 4px}table.ot.gp td b{font-size:15px}table.ot.gp td small{font-size:10px;color:var(--mute);font-weight:400}
 table.ot td.evg{color:var(--good)}table.ot td.dn2{color:var(--red)}
 .mk2{display:inline-block;width:18px;font-weight:900;color:var(--navy)}
@@ -1082,6 +1083,26 @@ function bankListHTML() {
       return `<tr><td>${esc(n)}</td><td>${v.bank}</td><td class="${c("nige", .03)}"><b>${P(v.nige)}</b></td><td class="${c("makuri", .03)}"><b>${P(v.makuri)}</b></td><td class="${c("sashi", .03)}"><b>${P(v.sashi)}</b></td><td class="${c("b3", .04)}"><b>${P(v.b3)}</b></td><td class="${c("s3", .03)}"><b>${P(v.s3)}</b></td></tr>`; }).join("")}
     </tbody></table></div><div class="note">%。緑＝同じ周長の平均より高い、黄＝低い。全国平均：逃げ${P(BK.all.nige)}・まくり${P(BK.all.makuri)}・差し${P(BK.all.sashi)}。</div></div>`;
 }
+/* ---- 予想の実績（サイトに出した予想を毎晩採点：site/record.json） ---- */
+let REC = null;
+function recordHTML() {
+  if (!REC || !REC.days?.length) return "";
+  const T = REC.total, ds = REC.days, P = (a, b) => b ? Math.round(a / b * 100) + "%" : "—";
+  const roi = x => P(x.pay, x.pts * 100);
+  const line = x => x.mkt ? `市場${x.mkt.toFixed(1)}本→<b>${x.hit}本</b>（×${(x.hit / x.mkt).toFixed(2)}）` : "—";
+  const rows = [
+    ["展開：主導権ライン", `<b>${P(T.tenkai.hit, T.tenkai.n)}</b>`, `${T.tenkai.hit}/${T.tenkai.n}R`, "一番見込みの高いラインが最終バック先頭"],
+    ["AI本命の1着", `<b>${P(T.honmei.hit, T.honmei.n)}</b>`, `${T.honmei.hit}/${T.honmei.n}R`, ""],
+    ["おすすめ作戦", `的中<b>${P(T.rec.hit, T.rec.n)}</b>`, `回収<b>${roi(T.rec)}</b>`, `${T.rec.pts}点`],
+    ["的中重視", `的中<b>${P(T.hit.hit, T.hit.n)}</b>`, `回収<b>${roi(T.hit)}</b>`, `${T.hit.pts}点`],
+    ["ライン3人・50倍以下", line(T.line3), `回収<b>${roi(T.line3)}</b>`, `${T.line3.pts}点`]];
+  const dr = ds.slice(0, 14).map(d => `<tr><td>${d.date.slice(5).replace("-", "/")}</td><td>${P(d.tenkai.hit, d.tenkai.n)}</td><td>${P(d.honmei.hit, d.honmei.n)}</td><td>${roi(d.rec)}</td><td>${roi(d.hit)}</td><td>${roi(d.line3)}</td></tr>`).join("");
+  return `<div class="card"><div class="h2">予想の実績 <small>${ds[ds.length - 1].date}〜・${ds.length}日・毎晩更新</small></div>
+    <div class="tw2"><table class="ot rc"><tbody>${rows.map(r => `<tr><td>${r[0]}${r[3] ? `<br><small>${r[3]}</small>` : ""}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</tbody></table></div>
+    <div class="fl" style="margin-top:12px">日ごと</div>
+    <div class="tw2"><table class="ot rc2"><thead><tr><th>日</th><th>展開</th><th>本命1着</th><th>おすすめ</th><th>的中重視</th><th>ライン3人</th></tr></thead><tbody>${dr}</tbody></table></div>
+    <div class="note">このサイトにレース前に出した予想を、そのまま結果と照らし合わせています（締切後に予想を作り直すことはありません）。回収＝3連単を100円ずつ買ったときの払戻÷購入額。ライン3人は締切前オッズで50倍以下の、同じライン3人で決まる並び。展開は確定データ（最終バック先頭）が入った日だけ数えます。</div></div>`;
+}
 function renderGuide() {
   const T = Y?.table, names = Y?.strat_names || {};
   const tbl = T ? `<div class="card"><div class="h2">型 × 作戦の過去の成績 <small>${esc(Y.model?.check_period || "")}・3連単100円ずつ</small></div>
@@ -1089,7 +1110,7 @@ function renderGuide() {
     ${STRAT_ORDER.map(k => `<tr><td>${esc(names[k]?.[0] || k)}</td>${TYPES.map(t => { const v = T[t]?.strats?.[k]; const m = marksOf(t)[k];
       return `<td class="${m === "◎" ? "g1" : m === "○" ? "g2" : ""}">${v ? `<b>${m || ""}${Math.round(v.roi * 100)}%</b><small>的中${pct(v.hit, 0)}</small>` : "—"}</td>`; }).join("")}</tr>`).join("")}
     </tbody></table></div><div class="note">AIの予想（オッズなし）で、学習に使っていない期間のレースを確定オッズで採点。◎がその型のおすすめ。どれも100%未満で、控除（約25%）を超えるほどではありません。</div></div>` : "";
-  return tbl + bankListHTML() + `<div class="card"><div class="h2">覚えておきたいこと <small>過去2年・約5万レース</small></div><ol class="tips">${TIPS.map(t => `<li>${t}</li>`).join("")}</ol></div>`;
+  return recordHTML() + tbl + bankListHTML() + `<div class="card"><div class="h2">覚えておきたいこと <small>過去2年・約5万レース</small></div><ol class="tips">${TIPS.map(t => `<li>${t}</li>`).join("")}</ol></div>`;
 }
 
 /* ---- 収支（◎おすすめを100円ずつ買っていたら） ---- */
@@ -1331,6 +1352,7 @@ async function load(force) {
   try { D = await getJSON("site/dashboard.json"); } catch (e) {}
   if (!BK) { try { BK = await getJSON("site/bank.json"); } catch (e) {} }
   if (!BP) { try { BP = await getJSON("site/bank_points.json"); } catch (e) {} }
+  try { REC = await getJSON("site/record.json"); } catch (e) {}
   if (Y) { try { await loadOdds(Y.date); } catch (e) {} }
   S.date = null;
   const y = window.scrollY; render(); window.scrollTo(0, y);

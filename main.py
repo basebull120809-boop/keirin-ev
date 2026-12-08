@@ -323,6 +323,9 @@ def main():
     elif a.cmd == "bank":                        # バンク（競輪場）ごとの傾向（決まり手・S/B・位置・風）→ site/bank.json
         from keirin_ev.bank import build as bank_build
         bank_build()
+    elif a.cmd == "record":                      # サイトに出した予想の実績（展開・本命・おすすめ・的中重視・ライン3人）→ site/record.json
+        from keirin_ev.record import build as rec_build
+        rec_build()
     elif a.cmd == "tenkai-train":                # 展開シナリオ（主導権ライン・決着）のモデルを学習 → models/tenkai_*.txt
         from keirin_ev import tenkai
         tenkai.train()
