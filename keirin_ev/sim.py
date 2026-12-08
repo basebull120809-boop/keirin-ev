@@ -7,7 +7,7 @@
        逃げ切り＝主導権ラインの先頭／番手＝主導権ラインの2番目以降／まくり＝別ラインの選手（先頭・自力型を重く）／差し＝別ラインの選手
   4. 2着・3着 … 残りの選手から、AIの2着・3着の見込みに比例して選ぶ。直前の着の選手と同じライン（すぐ後ろ）は
        ライン連動の補正（同じラインで前後 1.67倍、同じライン 1.53倍、別ライン 0.66倍。AIの学習で決めた値）をかける
-結果：1着・3着内の回数、多かった3連単、主導権ラインの回数（10000回）。乱数は race_id で固定（同じ予想なら同じ結果）。
+結果：1着・2着・3着内の回数、多かった3連単、主導権ラインの回数（10000回）。乱数は race_id で固定（同じ予想なら同じ結果）。
 """
 import numpy as np
 
@@ -34,7 +34,7 @@ def simulate(r, adj=None, n=N):
             return adj["other"]
         return adj["same_next"] if abs(pa - pb) == 1 else adj["same_line"]
 
-    win, in3, tri, bl = np.zeros(len(cars)), np.zeros(len(cars)), {}, {}
+    win, sec, in3, tri, bl = np.zeros(len(cars)), np.zeros(len(cars)), np.zeros(len(cars)), {}, {}
     usable = [t for t in T if t.get("p", 0) > 0]
     tp = np.array([t["p"] for t in usable]); tp = tp / tp.sum() if len(tp) else tp
     for _ in range(n):
@@ -59,11 +59,11 @@ def simulate(r, adj=None, n=N):
         w2 = np.array([p2[ci[c]] * rel(a, c) for c in rest]); b = rest[rng.choice(len(rest), p=w2 / w2.sum())]
         rest = [c for c in rest if c != b]
         w3 = np.array([p3[ci[c]] * (rel(b, c) + rel(a, c)) / 2 for c in rest]); c3 = rest[rng.choice(len(rest), p=w3 / w3.sum())]
-        win[ci[a]] += 1
+        win[ci[a]] += 1; sec[ci[b]] += 1
         for c in (a, b, c3):
             in3[ci[c]] += 1
         key = f"{a}-{b}-{c3}"; tri[key] = tri.get(key, 0) + 1
     top = sorted(tri.items(), key=lambda x: -x[1])
-    return dict(n=n, win={str(c): int(win[i]) for i, c in enumerate(cars)}, in3={str(c): int(in3[i]) for i, c in enumerate(cars)},
+    return dict(n=n, win={str(c): int(win[i]) for i, c in enumerate(cars)}, sec={str(c): int(sec[i]) for i, c in enumerate(cars)}, in3={str(c): int(in3[i]) for i, c in enumerate(cars)},
                 tri=[[k, v] for k, v in top[:12]], kinds=len(tri),
                 bline=[[list(k), v] for k, v in sorted(bl.items(), key=lambda x: -x[1])])
