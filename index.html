@@ -309,6 +309,8 @@ table.ot th:first-child{text-align:left}
 table.ot td{border-bottom:1px solid var(--line);padding:6px;text-align:right;white-space:nowrap;color:var(--mute);font-family:var(--num);font-size:15px}
 table.ot td:first-child{text-align:left;font-family:inherit;font-size:13px;color:var(--ink);font-weight:700}
 table.ot td b{color:var(--ink);font-size:18px}
+table.ot.gp td{font-size:13px;padding:6px 4px}table.ot.gp td b{font-size:15px}table.ot.gp td small{font-size:10px;color:var(--mute);font-weight:400}
+table.ot td.evg{color:var(--good)}table.ot td.dn2{color:var(--red)}
 .mk2{display:inline-block;width:18px;font-weight:900;color:var(--navy)}
 .otg{border-radius:4px;padding:1px 6px;font-size:11px;font-weight:900;font-family:"Noto Sans JP",sans-serif}
 .otg.up{background:#e3f5ea;color:var(--good)}.otg.dn{background:var(--red2);color:var(--red)}
@@ -318,7 +320,7 @@ table.ot td b{color:var(--ink);font-size:18px}
 .orow .od{font-family:var(--num);font-weight:800;font-size:22px;text-align:right}.orow .od small{font-size:11px;color:var(--mute)}
 .orow .ev{font-size:11px;color:var(--mute);text-align:right;line-height:1.35}
 .orow .ev.good{color:var(--good);font-weight:900}
-.evg{color:var(--good);font-weight:900}
+.evg{color:var(--good);font-weight:900}.dn2{color:var(--red);font-weight:900}
 .tk .o small{font-size:12px;color:var(--mute)}
 .hrw{padding:10px 0;border-bottom:1px solid var(--line)}
 .hrw:last-of-type{border-bottom:0}
@@ -875,6 +877,32 @@ function line3HTML(r, O) {
   return `<div class="fl" style="margin-top:12px">ライン3番手の押さえ（${m.slice(0, 3).join("-")}で決まり、3番手が2・3着）</div>${rows}
     <div class="note">本命のラインが3車以上のとき、3番手の${t}番を2着・3着に入れたライン決着の4点。オッズ30倍未満の並びだけ買う。過去2年の確定オッズで、30倍未満の並びのうち3番手が2・3着に入るライン決着は回収83.6%（それ以外74.3%）。AI予想の後半1万レースの検証でも、30倍未満だけ買うと的中25.8%・回収86.0%（前半88%・後半84%）。30倍以上や、3番手の1着は割に合いません。</div>`;
 }
+/* ---- ラインで見たオッズのずれ（検証済み：3人同ライン50倍以下は市場の1.18倍来る・50倍超とバラバラ50倍超は買われすぎ） ---- */
+const GAP = { line_lo: 1.18, line_hi: .88, bara_hi: .84 };
+function lineGapHTML(r, O, q) {
+  if (r.noNara) return "";
+  const L = new Map(r.riders.map(x => [x.car, x]));
+  const same = (a, b) => { const x = L.get(a), y = L.get(b); return x && y && x.lsize > 1 && x.line === y.line; };
+  const shape = k => { const [a, b, c] = k.split("-").map(Number); return same(a, b) && same(b, c) ? "line" : !same(a, b) && !same(b, c) && !same(a, c) ? "bara" : "mix"; };
+  const xr = resOf(r), win = xr ? `${xr.first}-${xr.second}-${xr.third}` : null;
+  const S = { line_lo: 0, line_hi: 0, bara_lo: 0, bara_hi: 0, mix: 0 };
+  const picks = [];
+  for (const [k, p] of q) { const sh = shape(k), o = O.o.get(k);
+    if (sh === "mix") S.mix += p; else S[sh + (o <= 50 ? "_lo" : "_hi")] += p;
+    if (sh === "line" && o <= 50) picks.push([k, o, p]); }
+  if (!S.line_lo && !S.line_hi) return "";
+  const fx = v => (v * 100).toFixed(1) + "%";
+  const rows = [
+    `<tr><td>ライン3人<small>（50倍以下）</small></td><td>${fx(S.line_lo)}</td><td class="evg">×${GAP.line_lo}</td><td><b>${fx(S.line_lo * GAP.line_lo)}</b></td></tr>`,
+    `<tr><td>ライン3人<small>（50倍超）</small></td><td>${fx(S.line_hi)}</td><td class="dn2">×${GAP.line_hi}</td><td><b>${fx(S.line_hi * GAP.line_hi)}</b></td></tr>`,
+    `<tr><td>ラインばらばら<small>（50倍超）</small></td><td>${fx(S.bara_hi)}</td><td class="dn2">×${GAP.bara_hi}</td><td><b>${fx(S.bara_hi * GAP.bara_hi)}</b></td></tr>`].join("");
+  picks.sort((a, b) => a[1] - b[1]);
+  const pl = picks.slice(0, 8).map(([k, o, p]) => `<div class="orow${k === win ? " hitbg" : ""}"><span class="no"></span><span class="cs">${k.split("-").map(c => car(c)).join("<i>▶</i>")}</span><span class="od">${o.toFixed(1)}<small>倍</small></span><span class="ev">市場 ${fx(p)}<br>実績補正 <b>${fx(p * GAP.line_lo)}</b>${k === win ? '<br><b class="hitm">的中</b>' : ""}</span></div>`).join("");
+  return `<div class="fl" style="margin-top:12px">ラインで見たオッズのずれ</div>
+    <div class="tw2"><table class="ot gp"><thead><tr><th>決まり方</th><th>市場</th><th>実績</th><th>補正後</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${pl ? `<div class="fl" style="margin-top:10px">市場より来やすい並び（3人同ライン・50倍以下、オッズの低い順）</div>${pl}` : ""}
+    <div class="note">ライン3人＝1〜3着が同じラインの3人、ラインばらばら＝3人とも別のライン。市場＝今のオッズから計算した見込み。実績＝7〜12月の1万944レースで、その決まり方が市場の見込みの何倍来たか（前半・後半とも同じ傾向）。ラインで3人そろって決まる50倍以下の並びは市場の見込みより1.18倍来ますが、控除があるので、まとめて買ったときの回収は約88%（全体の平均は約76%）。50倍を超えるライン決着や、ラインがバラバラの高配当は、市場が買いすぎています。</div>`;
+}
 /* ---- 締切前オッズ ---- */
 function aiProb(r) { const m = new Map(); for (const t of r.top || []) m.set(t.c, t.p); for (const k in r.strats) for (const c of r.strats[k]) m.set(c.c, c.p); return m; }
 function oddsHTML(r) {
@@ -887,9 +915,8 @@ function oddsHTML(r) {
   const m1 = c => { let a = 0; for (const [k, v] of q) if (+k.split("-")[0] === c) a += v; return a; };
   const m3 = c => { let a = 0; for (const [k, v] of q) if (k.split("-").map(Number).includes(c)) a += v; return a; };
   const sc = x => x.p[0] + .5 * x.p[1] + .25 * x.p[2], by = [...R].sort((a, b) => sc(b) - sc(a)), MK = ["◎", "○", "▲", "△", "△", "✕"];
-  const rows = by.map((x, i) => { const a1 = x.p[0], a3 = x.p[0] + x.p[1] + x.p[2], o1 = m1(x.car), o3 = m3(x.car), d = a3 - o3;
-    const tag = d >= .05 ? '<span class="otg up">割安</span>' : d <= -.05 ? '<span class="otg dn">割高</span>' : "";
-    return `<tr><td><span class="mk2">${MK[i] || ""}</span>${car(x.car)} ${esc(x.name.slice(0, 4))}</td><td><b>${(a1 * 100).toFixed(0)}</b>／${(o1 * 100).toFixed(0)}</td><td><b>${(a3 * 100).toFixed(0)}</b>／${(o3 * 100).toFixed(0)}</td><td>${tag}</td></tr>`; }).join("");
+  const rows = by.map((x, i) => { const a1 = x.p[0], a3 = x.p[0] + x.p[1] + x.p[2], o1 = m1(x.car), o3 = m3(x.car);
+    return `<tr><td><span class="mk2">${MK[i] || ""}</span>${car(x.car)} ${esc(x.name.slice(0, 4))}</td><td><b>${(a1 * 100).toFixed(0)}</b>／${(o1 * 100).toFixed(0)}</td><td><b>${(a3 * 100).toFixed(0)}</b>／${(o3 * 100).toFixed(0)}</td></tr>`; }).join("");
   const pop = [...O.o].sort((a, b) => a[1] - b[1]).slice(0, 5);
   const ln = (c, o, i) => { const p = P.get(c), ev = p != null ? p * o : null;
     return `<div class="orow"><span class="no">${i}</span><span class="cs">${c.split("-").map(n => car(n)).join("<i>▶</i>")}</span><span class="od">${o.toFixed(1)}<small>倍</small></span><span class="ev${ev != null && ev >= 1 ? " good" : ""}">${p != null ? `AI ${pct(p, 1)}<br>期待値 ${ev.toFixed(2)}` : "AI —"}</span></div>`; };
@@ -897,11 +924,12 @@ function oddsHTML(r) {
   const kind = O.kind === "late" ? "締切1分前" : "締切6分前";
   return `<div class="card"><div class="h2">締切前オッズ <small>${kind}・${esc(O.at.slice(0, 5))}取得・3連単</small></div>
     <div class="fl">AIとオッズの見方（%：AI／オッズ）</div>
-    <div class="tw2"><table class="ot"><thead><tr><th>印・選手</th><th>1着</th><th>3着内</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="tw2"><table class="ot"><thead><tr><th>印・選手</th><th>1着</th><th>3着内</th></tr></thead><tbody>${rows}</tbody></table></div>
     <div class="fl" style="margin-top:12px">AI本線のオッズ</div>${tops.map((t, i) => ln(t.c, O.o.get(t.c), i + 1)).join("") || '<div class="note">—</div>'}
+    ${lineGapHTML(r, O, q)}
     ${line3HTML(r, O)}
     <div class="fl" style="margin-top:12px">人気の3連単（オッズの低い順）</div>${pop.map(([c, o], i) => ln(c, o, i + 1 + "番人気")).join("")}
-    <div class="note">オッズの%は3連単オッズから計算した見込み（控除分を除いて合計100%にしたもの）。AIのほうが5ポイント以上高い選手を「割安」、低い選手を「割高」。期待値＝AIの確率×オッズで、1.00以上（緑）ならAIの見方では払戻が確率に見合う買い目。オッズは締切まで動きます。</div></div>`;
+    <div class="note">オッズの%は3連単オッズから計算した見込み（控除分を除いて合計100%にしたもの）。選手一人ひとりの強さは、AIよりオッズのほうが正確です（AIがオッズの2倍以上に見た選手も、実際の3着内はオッズの見込みの0.88倍）。AIとオッズの差は「この選手が割安」という意味にはならないので、参考程度に。期待値＝AIの確率×オッズで、1.00以上（緑）ならAIの見方では払戻が確率に見合う買い目。オッズは締切まで動きます。</div></div>`;
 }
 
 /* ---- 選手の癖・特徴（ネット競輪の条件別成績・決まり手・S/B から言葉で） ---- */
