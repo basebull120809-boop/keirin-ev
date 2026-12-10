@@ -830,7 +830,7 @@ function proHTML(r) {
 /* ---- 研究の見方（EV BANKの独自研究で、市場の見込みとずれが確かめられたもの） ---- */
 const SEN_T = ["先行", "押え先", "カマシ"];
 function researchHTML(r) {
-  if (r.noNara) return "";
+  if (r.noNara) return `<div class="card"><div class="h2">研究の見方 <small>EV BANKの独自研究・市場の見込みとのずれ</small></div><div class="rs"><div class="rst">記者の並び予想がまだ出ていません</div><div class="note">先行ラインの本数は並びから判定するので、並びが出たら表示します（夜のレースは夕方以降に出ることがあります）。</div></div></div>`;
   const R = r.riders, heads = R.filter(x => x.pos === 1 && x.lsize > 1 && SEN_T.includes(x.tactic));
   const items = [];
   const O = oddsOf(r); let q = null;
@@ -842,7 +842,7 @@ function researchHTML(r) {
     const h = heads[0], mem = R.filter(x => x.line === h.line).sort((a, b) => a.pos - b.pos), b = mem[1];
     const m1 = msum(k => k[0] === h.car), m12 = b ? msum(k => k[0] === h.car && k[1] === b.car) : null;
     const hit1 = xr && +xr.first === h.car, hit12 = xr && b && +xr.first === h.car && +xr.second === b.car;
-    items.push(`<div class="rs"><div class="rst">先行ラインは ${mem.map(x => car(x.car)).join("")} の1本だけ <small>（${esc(h.tactic)}）</small></div>
+    items.push(`<div class="rs"><div class="rst">先行ラインは ${mem.map(x => car(x.car)).join("")} の1本だけ（市場とのずれあり） <small>（${esc(h.tactic)}）</small></div>
       <div class="orow${hit1 ? " hitbg" : ""}"><span class="no"></span><span class="cs">${car(h.car)} 1着</span><span class="od">×1.12</span><span class="ev">${m1 != null ? `市場 ${fx(m1)}<br>実績補正 <b>${fx(m1 * 1.12)}</b>` : "オッズ待ち"}${hit1 ? '<br><b class="hitm">的中</b>' : ""}</span></div>
       ${b ? `<div class="orow${hit12 ? " hitbg" : ""}"><span class="no"></span><span class="cs">${car(h.car)}<i>▶</i>${car(b.car)} 1・2着</span><span class="od">×1.18</span><span class="ev">${m12 != null ? `市場 ${fx(m12)}<br>実績補正 <b>${fx(m12 * 1.18)}</b>` : "オッズ待ち"}${hit12 ? '<br><b class="hitm">的中</b>' : ""}</span></div>` : ""}
       <div class="note">先行を狙うラインが1本だけのレースでは、その先頭の1着が市場の見込みの1.12倍、先頭1着・番手2着が1.18倍来ています（過去2年・約1万レース、前半・後半とも）。逆に先頭が3着に残らない形は0.90倍で、買われすぎ気味です。</div></div>`);
@@ -850,7 +850,14 @@ function researchHTML(r) {
     items.push(`<div class="rs"><div class="rst">先行ラインが${heads.length}本（${heads.map(x => car(x.car)).join("")}）の先行争い</div>
       <div class="note">先行争いになっても、まくり・差しのラインが市場の見込みより来るとは言えません（研究ノート）。むしろ先行ラインの先頭の1着は市場の1.06倍で、番手より先頭を重く見るのが実績どおりです。</div></div>`);
   }
-  if (!items.length) return "";
+  if (heads.length === 2) {
+    items.push(`<div class="rs"><div class="rst">先行ラインは2本（${heads.map(x => car(x.car)).join("・")}）</div>
+      <div class="note">先行ラインが2本のレースでは、先頭の1着は市場の見込みの1.03倍、番手の1着は0.98倍で、ほぼ市場どおりです。この形では、先行の数からはオッズとのずれは見つかっていません。</div></div>`);
+  } else if (!heads.length) {
+    const noTac = R.every(x => !x.tactic);
+    items.push(`<div class="rs"><div class="rst">${noTac ? "記者の作戦予想がまだ出ていません" : "先行を狙うラインなし"}</div>
+      <div class="note">${noTac ? "先行・押え先・カマシなどの作戦予想が出ていないので、先行ラインの本数を判定できません。" : "作戦が先行・押え先・カマシの先頭がいないレースです。この形では、市場とのずれは見つかっていません（先頭の1着1.04倍・単騎の1着0.99倍）。"}</div></div>`);
+  }
   return `<div class="card"><div class="h2">研究の見方 <small>EV BANKの独自研究・市場の見込みとのずれ</small></div>${items.join("")}
     <div class="note">市場＝今のオッズから計算した見込み。実績補正＝市場の見込み×過去の実績の倍率。研究の中身と採用・不採用の理由は「データ」の研究ノートにあります。</div></div>`;
 }
