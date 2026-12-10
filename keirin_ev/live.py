@@ -885,6 +885,27 @@ def _reload_if_changed(sig, t0, max_minutes, last_pull):
     os.execv(sys.executable, [sys.executable, "main.py", "live", str(left)])
 
 
+def _refill_lines(date, last):
+    """並び予想がまだ無い（全員単騎・作戦なし）締切前のレースがあれば、予習の並び取り直しを起動する（30分に1回まで）。
+    GitHubの定時起動は抜けることがあり、ミッドナイトの並びが取れないまま仮想レース・展開が出ないことがあったため"""
+    if time.time() - last[0] < 1800 or not os.environ.get("GITHUB_TOKEN"):
+        return
+    last[0] = time.time()
+    try:
+        doc = json.loads((Path("site/yoshu") / f"{date}.json").read_text(encoding="utf-8"))
+        hm = (now() + pd.Timedelta(minutes=15)).strftime("%H:%M")
+        miss = [r for r in doc.get("races", []) if (r.get("deadline") or "") > hm
+                and all(len(l.get("cars", [])) == 1 for l in r.get("lines", [])) and not any(x.get("tactic") for x in r.get("riders", []))]
+        if not miss:
+            return
+        import subprocess
+        env = dict(os.environ, GH_TOKEN=os.environ["GITHUB_TOKEN"])
+        subprocess.run(["gh", "workflow", "run", "yoshu.yml", "--ref", "main", "-f", f"date={date}", "-f", "fill=yes"], env=env, timeout=60, check=True)
+        print(f"{now():%H:%M} 並び予想の無いレース {len(miss)}件 → 並びの取り直しを起動", flush=True)
+    except Exception as e:
+        print("並びの取り直しの起動に失敗:", e, flush=True)
+
+
 def run(max_minutes=340):
     t0 = time.time()
     sig, last_pull = _code_sig(), [time.time()]
@@ -935,8 +956,10 @@ def run(max_minutes=340):
     late_q = [x for x in full if x[0] > now() + pd.Timedelta(minutes=late.LATE_MIN) and x[2] not in late_done]
     if not sched:
         print("判定するレースが残っていません", flush=True)
+    refill_last = [time.time() - 1500]           # 起動から5分後に最初の確認
     while (sched or pending or late_q) and time.time() - t0 < max_minutes * 60:
         _reload_if_changed(sig, t0, max_minutes, last_pull)
+        _refill_lines(date, refill_last)
         got = check_results(date, pending, lambda m: print(m, flush=True))
         if got:
             print(f"{now():%H:%M} 結果取り込み {len(got)}レース", flush=True)
