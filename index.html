@@ -850,7 +850,7 @@ function tenkaiHTML(r) {
 }
 /* ---- 仮想レース1000回 ---- */
 function simHTML(r) {
-  const s = r.sim; if (!s || r.noNara) return "";
+  const s = r.sim; if (!s) return "";
   const R = new Map(r.riders.map(x => [x.car, x])), n = s.n;
   const by = [...r.riders].sort((a, b) => (s.win[b.car] || 0) - (s.win[a.car] || 0));
   const K = kesiOf(r);
@@ -863,7 +863,8 @@ function simHTML(r) {
   const xr = resOf(r), win = xr ? `${xr.first}-${xr.second}-${xr.third}` : null;
   const tri = s.tri.slice(0, 8).map(([c, v], i) => `<div class="orow${c === win ? " hitbg" : ""}"><span class="no">${i + 1}</span><span class="cs">${c.split("-").map(k => car(k)).join("<i>▶</i>")}</span><span class="od">${v}<small>回</small></span><span class="ev">${(v / n * 100).toFixed(1)}%${c === win ? '<br><b class="hitm">的中</b>' : ""}</span></div>`).join("");
   const hitc = win ? (s.tri.find(t => t[0] === win)?.[1] ?? null) : null;
-  return `<div class="card"><div class="h2">仮想レース ${n.toLocaleString()}回 <small>展開シナリオ×AIで走らせた結果</small></div>
+  const nn = r.noNara ? `<div class="note" style="margin:0 0 8px">記者の並び予想がまだ出ていないので、ラインと展開を使わず、AIの着順の見込みだけで走らせています。並びが出たら取り直します。</div>` : "";
+  return `<div class="card"><div class="h2">仮想レース ${n.toLocaleString()}回 <small>${r.noNara ? "AIの見込みだけで走らせた結果" : "展開シナリオ×AIで走らせた結果"}</small></div>${nn}
     ${kl}<div class="fl">${n.toLocaleString()}回のうち、1着・2着・3着になった回数（線は赤＝1着、濃い青＝2着まで、薄い青＝3着まで）</div>${hd}${rows}
     <div class="fl" style="margin-top:12px">多かった3連単（${s.kinds}通りのうち上位8）</div>${tri}
     ${win ? `<div class="note">結果 ${win} は、${n}回中${hitc != null ? hitc + "回" : "上位12通りの外"}。</div>` : ""}

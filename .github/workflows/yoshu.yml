@@ -45,6 +45,11 @@ jobs:
           if [ -z "$D" ]; then
             if [ "$(date +%H)" -ge 15 ]; then D=$(date -d tomorrow +%F); else D=$(date +%F); fi
           fi
+          if [ "${{ github.event.schedule }}" = "13 11,12 * * *" ]; then
+            # 夜の定時は19:43の取り直しが抜けたときの保険も兼ねる：今日のミッドナイトの並びを先に取り直す
+            echo "並びの無いレースを取り直し: $(date +%F)"
+            python main.py yoshu "$(date +%F)" fill 2>&1 | grep -v "^  " | tail -10 || true
+          fi
           echo "対象日: $D"
           python main.py yoshu "$D" 2>&1 | grep -v "^  " | tail -40
       - name: 保存
