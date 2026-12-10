@@ -96,6 +96,13 @@ def features(ent, races, hist=None, nk=None):
     jir = e["style"].isin(["逃", "両"]).astype(int)
     X["n_jiriki"] = jir.groupby(e["race_id"]).transform("sum")
     X["head_jiriki_lines"] = (jir * (e["line_pos"] == 1)).groupby(e["race_id"]).transform("sum")
+    # 研究テーマ1「先行争いの構造」：先行を狙うライン（先頭の作戦が先行・押え先・カマシ）が1本だけだと、その先頭の1着は市場の見込みの1.12倍、
+    # 先頭1着・番手2着は1.18倍（過去2年5万4千レース、前半・後半とも）
+    sen = ((e["line_pos"] == 1) & (e["line_size"] > 1) & tac.isin(["先行", "押え先", "カマシ"])).astype(int)
+    X["n_sen"] = sen.groupby(e["race_id"]).transform("sum").values
+    sl = sen.groupby(key).transform("max").values
+    X["sole_sen_line"] = (sl * (X["n_sen"].values == 1)).astype(int)
+    X["sole_sen_pos"] = X["sole_sen_line"] * e["line_pos"].fillna(0).values
     # 前走まで（今場所・前場所）
     if hist is not None and len(hist):
         h = hist.copy(); h["race_id"] = h["race_id"].astype(str)
