@@ -896,7 +896,12 @@ def _refill_lines(date, last):
         hm = (now() + pd.Timedelta(minutes=15)).strftime("%H:%M")
         miss = [r for r in doc.get("races", []) if (r.get("deadline") or "") > hm
                 and all(len(l.get("cars", [])) == 1 for l in r.get("lines", [])) and not any(x.get("tactic") for x in r.get("riders", []))]
-        if not miss:
+        have_v = {r.get("slug") for r in doc.get("races", [])}
+        sched = pd.read_csv(LIVE / date / "schedule.csv")       # 今日の全レース（判定の仕組みが朝に取る）
+        lost = sorted({v for v, d in zip(sched.venue, sched.deadline) if v not in have_v and str(d) > hm})
+        if lost:
+            print(f"{now():%H:%M} 予習に無い場 {lost} → 足すために取り直しを起動", flush=True)
+        if not miss and not lost:
             return
         import subprocess
         env = dict(os.environ, GH_TOKEN=os.environ["GITHUB_TOKEN"])

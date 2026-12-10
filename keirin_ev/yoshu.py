@@ -585,7 +585,7 @@ def build(date, refresh_nk=False, log=print, fill=False, remain=False):
     nkf = Path("data/yoshu") / date / "nk.csv.gz"
     nk_old = pd.read_csv(nkf, dtype={"race_id": str}) if nkf.exists() and not refresh_nk else pd.DataFrame()
     ids = kdreams.race_ids_of_day(date)
-    keep = []
+    keep, new_ids, soon = [], set(), "00:00"
     if remain:
         fill = True
     if fill:
@@ -602,7 +602,9 @@ def build(date, refresh_nk=False, log=print, fill=False, remain=False):
                 return all(len(l["cars"]) == 1 for l in r["lines"]) and (r.get("deadline") or "99:99") > soon
             want = {str(r["race_id"]) for r in old if need(r)}
             keep = [r for r in old if str(r["race_id"]) not in want]
-            ids = [(v, rid) for v, rid in ids if rid in want]
+            have = {str(r["race_id"]) for r in old}
+            new_ids = {rid for _, rid in ids if rid not in have}     # 前の晩に出走表が出ていなかった場など、予習にまだ無いレースも足す（締切前のものだけ）
+            ids = [(v, rid) for v, rid in ids if rid in want or rid in new_ids]
             log(f"{date}: {'締切前のレースを作り直し' if remain else '並びの無いレースを取り直し'} {len(ids)}レース")
             if not ids:
                 return 0
@@ -623,6 +625,8 @@ def build(date, refresh_nk=False, log=print, fill=False, remain=False):
                 pass
             dl = parse_deadline(s)
             dl = f"{dl[0]:02d}:{dl[1]:02d}" if dl else None
+            if fill and rid in new_ids and (dl or "00:00") <= soon:
+                continue                                       # 締切が近い・過ぎたレースの予想を後から作らない
             his = parse_history(s, rid)
             nk = nk_old[nk_old["race_id"] == rid] if len(nk_old) else pd.DataFrame()
             if nk.empty:
