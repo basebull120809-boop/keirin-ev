@@ -321,7 +321,7 @@ table.ot td.evg{color:var(--good)}table.ot td.dn2{color:var(--red)}
 .orow .od{font-family:var(--num);font-weight:800;font-size:22px;text-align:right}.orow .od small{font-size:11px;color:var(--mute)}
 .orow .ev{font-size:11px;color:var(--mute);text-align:right;line-height:1.35}
 .orow .ev.good{color:var(--good);font-weight:900}
-.evg{color:var(--good);font-weight:900}.dn2{color:var(--red);font-weight:900}.ks{font-size:10px;font-weight:900;color:var(--red);background:var(--red2);border-radius:4px;padding:0 4px;white-space:nowrap}.kesi{background:var(--red2);border-radius:8px;padding:8px 10px;margin:0 0 10px;font-size:13px}.kesi b{color:var(--red)}
+.evg{color:var(--good);font-weight:900}.dn2{color:var(--red);font-weight:900}.rs{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}.rs:first-of-type{border-top:0;margin-top:0;padding-top:0}.rst{font-weight:900;font-size:14px;margin-bottom:4px}.rst small{font-weight:400;color:var(--mute)}.rni{display:grid;grid-template-columns:48px 1fr;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.rni small{color:var(--mute)}.rv{font-size:11px;font-weight:900;border-radius:4px;text-align:center;padding:2px 0;height:fit-content}.rv1{background:#e3f5ea;color:var(--good)}.rv2{background:#fff4d6;color:#8a6200}.rv3{background:var(--b4);color:var(--mute)}.rv0{background:var(--red2);color:var(--red)}.ks{font-size:10px;font-weight:900;color:var(--red);background:var(--red2);border-radius:4px;padding:0 4px;white-space:nowrap}.kesi{background:var(--red2);border-radius:8px;padding:8px 10px;margin:0 0 10px;font-size:13px}.kesi b{color:var(--red)}
 .tk .o small{font-size:12px;color:var(--mute)}
 .hrw{padding:10px 0;border-bottom:1px solid var(--line)}
 .hrw:last-of-type{border-bottom:0}
@@ -827,6 +827,42 @@ function proHTML(r) {
     <div class="aiw">${esc(p.note)}</div>${row("初手（周回中・左が先頭）", p.start)}${row("最終バック（左が先頭・赤枠が主導権）", p.back)}${chk}
     <div class="note">記者の展開予想ではなく、ラインの組み合わせと各選手のS・B回数、脚質、得点、バンクの長さからの読みです。下の展開シナリオ（モデル）とは別物です。</div></div>`;
 }
+/* ---- 研究の見方（EV BANKの独自研究で、市場の見込みとずれが確かめられたもの） ---- */
+const SEN_T = ["先行", "押え先", "カマシ"];
+function researchHTML(r) {
+  if (r.noNara) return "";
+  const R = r.riders, heads = R.filter(x => x.pos === 1 && x.lsize > 1 && SEN_T.includes(x.tactic));
+  const items = [];
+  const O = oddsOf(r); let q = null;
+  if (O && O.o.size) { let Z = 0; for (const o of O.o.values()) Z += 1 / o; q = new Map([...O.o].map(([c, o]) => [c, 1 / o / Z])); }
+  const msum = f => { if (!q) return null; let a = 0; for (const [k, v] of q) if (f(k.split("-").map(Number))) a += v; return a; };
+  const fx = v => (v * 100).toFixed(1) + "%";
+  const xr = resOf(r);
+  if (heads.length === 1) {
+    const h = heads[0], mem = R.filter(x => x.line === h.line).sort((a, b) => a.pos - b.pos), b = mem[1];
+    const m1 = msum(k => k[0] === h.car), m12 = b ? msum(k => k[0] === h.car && k[1] === b.car) : null;
+    const hit1 = xr && +xr.first === h.car, hit12 = xr && b && +xr.first === h.car && +xr.second === b.car;
+    items.push(`<div class="rs"><div class="rst">先行ラインは ${mem.map(x => car(x.car)).join("")} の1本だけ <small>（${esc(h.tactic)}）</small></div>
+      <div class="orow${hit1 ? " hitbg" : ""}"><span class="no"></span><span class="cs">${car(h.car)} 1着</span><span class="od">×1.12</span><span class="ev">${m1 != null ? `市場 ${fx(m1)}<br>実績補正 <b>${fx(m1 * 1.12)}</b>` : "オッズ待ち"}${hit1 ? '<br><b class="hitm">的中</b>' : ""}</span></div>
+      ${b ? `<div class="orow${hit12 ? " hitbg" : ""}"><span class="no"></span><span class="cs">${car(h.car)}<i>▶</i>${car(b.car)} 1・2着</span><span class="od">×1.18</span><span class="ev">${m12 != null ? `市場 ${fx(m12)}<br>実績補正 <b>${fx(m12 * 1.18)}</b>` : "オッズ待ち"}${hit12 ? '<br><b class="hitm">的中</b>' : ""}</span></div>` : ""}
+      <div class="note">先行を狙うラインが1本だけのレースでは、その先頭の1着が市場の見込みの1.12倍、先頭1着・番手2着が1.18倍来ています（過去2年・約1万レース、前半・後半とも）。逆に先頭が3着に残らない形は0.90倍で、買われすぎ気味です。</div></div>`);
+  } else if (heads.length >= 3) {
+    items.push(`<div class="rs"><div class="rst">先行ラインが${heads.length}本（${heads.map(x => car(x.car)).join("")}）の先行争い</div>
+      <div class="note">先行争いになっても、まくり・差しのラインが市場の見込みより来るとは言えません（研究ノート）。むしろ先行ラインの先頭の1着は市場の1.06倍で、番手より先頭を重く見るのが実績どおりです。</div></div>`);
+  }
+  if (!items.length) return "";
+  return `<div class="card"><div class="h2">研究の見方 <small>EV BANKの独自研究・市場の見込みとのずれ</small></div>${items.join("")}
+    <div class="note">市場＝今のオッズから計算した見込み。実績補正＝市場の見込み×過去の実績の倍率。研究の中身と採用・不採用の理由は「データ」の研究ノートにあります。</div></div>`;
+}
+/* 研究ノート（site/research.json） */
+let RSN = null;
+function researchNoteHTML() {
+  if (!RSN) return "";
+  const vc = v => v === "採用" ? "rv1" : v === "参考" ? "rv2" : v === "既知" ? "rv3" : "rv0";
+  return `<div class="card"><div class="h2">研究ノート <small>独自の見方・採用と不採用</small></div>${RSN.themes.map(t => `<div class="rs"><div class="rst">テーマ${t.no}　${esc(t.name)}</div><div class="note" style="margin-top:2px">${esc(t.summary)}</div>
+    ${t.items.map(i => `<div class="rni"><span class="rv ${vc(i.v)}">${esc(i.v)}</span><div><b>${esc(i.t)}</b><br><small>市場の見込みの<b>${i.r.toFixed(2)}倍</b>（前半${i.h1.toFixed(2)}・後半${i.h2.toFixed(2)}）・${esc(i.n)}。${esc(i.note)}</small></div></div>`).join("")}</div>`).join("")}
+    <div class="note">${esc(RSN.rule)}</div></div>`;
+}
 function tenkaiHTML(r) {
   const T = r.tenkai; if (!T || !T.length || r.noNara) return "";
   const R = new Map(r.riders.map(x => [x.car, x])), nm = c => c == null ? "" : `${c}番${esc((R.get(c)?.name || "").slice(0, 4))}`;
@@ -1015,7 +1051,7 @@ function renderRace() {
   if (!S.venue || !venuesOf().includes(S.venue)) return renderAll();
   const r = raceOf(S.venue, S.rno);
   if (!r) return `<div class="empty">レースが見つかりません</div>`;
-  return trendHTML(r) + aiHTML(r) + proHTML(r) + tenkaiHTML(r) + simHTML(r) + oddsHTML(r) + naraHTML(r) + bankHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
+  return trendHTML(r) + aiHTML(r) + proHTML(r) + researchHTML(r) + tenkaiHTML(r) + simHTML(r) + oddsHTML(r) + naraHTML(r) + bankHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
 }
 
 /* ---- 攻略 ---- */
@@ -1124,7 +1160,7 @@ function renderGuide() {
     ${STRAT_ORDER.map(k => `<tr><td>${esc(names[k]?.[0] || k)}</td>${TYPES.map(t => { const v = T[t]?.strats?.[k]; const m = marksOf(t)[k];
       return `<td class="${m === "◎" ? "g1" : m === "○" ? "g2" : ""}">${v ? `<b>${m || ""}${Math.round(v.roi * 100)}%</b><small>的中${pct(v.hit, 0)}</small>` : "—"}</td>`; }).join("")}</tr>`).join("")}
     </tbody></table></div><div class="note">AIの予想（オッズなし）で、学習に使っていない期間のレースを確定オッズで採点。◎がその型のおすすめ。どれも100%未満で、控除（約25%）を超えるほどではありません。</div></div>` : "";
-  return recordHTML() + tbl + bankListHTML() + `<div class="card"><div class="h2">覚えておきたいこと <small>過去2年・約5万レース</small></div><ol class="tips">${TIPS.map(t => `<li>${t}</li>`).join("")}</ol></div>`;
+  return recordHTML() + researchNoteHTML() + tbl + bankListHTML() + `<div class="card"><div class="h2">覚えておきたいこと <small>過去2年・約5万レース</small></div><ol class="tips">${TIPS.map(t => `<li>${t}</li>`).join("")}</ol></div>`;
 }
 
 /* ---- 収支（◎おすすめを100円ずつ買っていたら） ---- */
@@ -1367,6 +1403,7 @@ async function load(force) {
   if (!BK) { try { BK = await getJSON("site/bank.json"); } catch (e) {} }
   if (!BP) { try { BP = await getJSON("site/bank_points.json"); } catch (e) {} }
   try { REC = await getJSON("site/record.json"); } catch (e) {}
+  if (!RSN) { try { RSN = await getJSON("site/research.json"); } catch (e) {} }
   if (Y) { try { await loadOdds(Y.date); } catch (e) {} }
   S.date = null;
   const y = window.scrollY; render(); window.scrollTo(0, y);
