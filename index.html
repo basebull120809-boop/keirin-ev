@@ -878,6 +878,31 @@ function researchHTML(r) {
       <div class="orow${hit ? " hitbg" : ""}"><span class="no"></span><span class="cs">${car(h.car)}<i>▶</i>${car(b.car)} 1・2着</span><span class="od">×${f}</span><span class="ev">${m12 != null ? `市場 ${fx(m12)}<br>実績補正 <b>${fx(m12 * f)}</b>` : "オッズ待ち"}${hit ? '<br><b class="hitm">的中</b>' : ""}</span></div>
       <div class="note">番手の競走得点が先頭より高いと、市場は「番手が抜いて1着」と見がちですが、実際は先頭が残って番手が2着の形が市場の見込みの1.18倍（過去2年・6万4千本、前半・後半とも）。同県か、2回以上組んだコンビなら1.24倍。番手1着・先頭2着はほぼ市場どおりです。</div></div>`);
   }
+  // テーマ5：レースの形で、ライン3人で決まる形・ばらばらの形・先頭1着番手2着が市場とずれる
+  const nR = R.length, bank = BK?.v?.[r.venue]?.bank, nl = new Set(R.filter(x => x.lsize > 1).map(x => x.line)).size, nsg = R.filter(x => x.lsize === 1).length;
+  const s1 = R.filter(x => x.cls === "S1").length * 2 > nR;
+  const lc = [[nl >= 4, "ライン4本", 1.34], [nR >= 9, "9車立て", 1.30], [heads.length >= 3, "先行ライン3本以上", 1.19], [s1, "S級1班", 1.17], [nl === 3, "ライン3本", 1.14]].filter(c => c[0]);
+  const bc = [[nR >= 9, "9車立て", .86], [nsg === 0, "単騎なし", .88]].filter(c => c[0]);
+  const shape = k => { const L = new Map(R.map(x => [x.car, x])), sm = (a, b) => L.get(a)?.lsize > 1 && L.get(a)?.line === L.get(b)?.line; const [a, b, c] = k; return sm(a, b) && sm(b, c) ? "line" : !sm(a, b) && !sm(b, c) && !sm(a, c) ? "bara" : "mix"; };
+  if (lc.length || bc.length || bank === 333) {
+    const fL = lc.length ? lc[0][2] : null, fB = bc.length ? Math.min(...bc.map(c => c[2])) : null;
+    const mL = msum(k => shape(k) === "line"), mB = msum(k => shape(k) === "bara");
+    const hitL = xr && shape([+xr.first, +xr.second, +xr.third]) === "line", hitB = xr && shape([+xr.first, +xr.second, +xr.third]) === "bara";
+    items.push(`<div class="rs"><div class="rst">このレースの形 <small>（${[...lc.map(c => c[1]), ...bc.map(c => c[1]), bank === 333 ? "333バンク" : ""].filter((v, i, a) => v && a.indexOf(v) === i).join("・")}）</small></div>
+      ${fL ? `<div class="orow${hitL ? " hitbg" : ""}"><span class="no"></span><span class="cs">ライン3人で決まる</span><span class="od">×${fL.toFixed(2)}</span><span class="ev">${mL != null ? `市場 ${fx(mL)}<br>実績補正 <b>${fx(mL * fL)}</b>` : "オッズ待ち"}${hitL ? '<br><b class="hitm">的中</b>' : ""}</span></div>` : ""}
+      ${fB ? `<div class="orow${hitB ? " hitbg" : ""}"><span class="no"></span><span class="cs">3人ともばらばら</span><span class="od dn2">×${fB.toFixed(2)}</span><span class="ev">${mB != null ? `市場 ${fx(mB)}<br>実績補正 <b>${fx(mB * fB)}</b>` : "オッズ待ち"}${hitB ? '<br><b class="hitm">的中</b>' : ""}</span></div>` : ""}
+      <div class="note">${lc.length ? `ラインが多く長いレースほど、市場は「ライン3人で決まる形」を低く見ています（ライン4本1.34倍・9車立て1.30倍・先行ライン3本以上1.19倍・S級1班1.17倍・ライン3本1.14倍。当てはまる中で一番大きい倍率を表示）。` : ""}${bc.length ? `9車立てや単騎なしのレースでは、3人ともばらばらのラインで決まる形は買われすぎ（0.86〜0.88倍）。` : ""}${bank === 333 ? `333バンクでは、どのラインでも先頭1着・番手2着が市場の1.17倍（400・500は1.08倍）。` : ""}過去2年・5万4千レース、前半・後半とも。</div></div>`);
+  }
+  // テーマ6：先頭-番手-3番手（そのラインで1〜3着）。ラインごとの行をひとまとめにする
+  const t6 = [], f6 = heads.length >= 3 ? 1.29 : nl === 3 ? 1.23 : 1.20;
+  for (const ln of lns) {
+    const m = R.filter(x => x.line === ln).sort((a, b) => a.pos - b.pos);
+    if (m.length < 3 || m[0].pos !== 1 || m[1].pos !== 2 || m[2].pos !== 3) continue;
+    const [h, b, t] = m, mt = msum(k => k[0] === h.car && k[1] === b.car && k[2] === t.car), hit = xr && +xr.first === h.car && +xr.second === b.car && +xr.third === t.car;
+    t6.push(`<div class="orow${hit ? " hitbg" : ""}"><span class="no"></span><span class="cs">${car(h.car)}<i>▶</i>${car(b.car)}<i>▶</i>${car(t.car)}</span><span class="od">×${f6.toFixed(2)}</span><span class="ev">${mt != null ? `市場 ${fx(mt)}<br>実績補正 <b>${fx(mt * f6)}</b>` : "オッズ待ち"}${hit ? '<br><b class="hitm">的中</b>' : ""}</span></div>`);
+  }
+  if (t6.length) items.push(`<div class="rs"><div class="rst">ライン決着（先頭-番手-3番手）</div>${t6.join("")}
+      <div class="note">先頭1着・番手2着のとき、3着がそのラインの3番手になる形は市場の見込みの1.20倍（ライン3本のレースは1.23倍、先行ライン3本以上は1.29倍）。3着が別ラインの番手以降はほぼ市場どおり。過去2年、前半・後半とも。</div></div>`);
   return `<div class="card"><div class="h2">研究の見方 <small>EV BANKの独自研究・市場の見込みとのずれ</small></div>${items.join("")}
     <div class="note">市場＝今のオッズから計算した見込み。実績補正＝市場の見込み×過去の実績の倍率。研究の中身と採用・不採用の理由は「データ」の研究ノートにあります。</div></div>`;
 }
@@ -996,8 +1021,9 @@ function oddsHTML(r) {
   const rows = by.map((x, i) => { const a1 = x.p[0], a3 = x.p[0] + x.p[1] + x.p[2], o1 = m1(x.car), o3 = m3(x.car);
     return `<tr><td><span class="mk2">${MK[i] || ""}</span>${car(x.car)} ${esc(x.name.slice(0, 4))}</td><td><b>${(a1 * 100).toFixed(0)}</b>／${(o1 * 100).toFixed(0)}</td><td><b>${(a3 * 100).toFixed(0)}</b>／${(o3 * 100).toFixed(0)}</td></tr>`; }).join("");
   const pop = [...O.o].sort((a, b) => a[1] - b[1]).slice(0, 5);
-  const ln = (c, o, i) => { const p = P.get(c), ev = p != null ? p * o : null;
-    return `<div class="orow"><span class="no">${i}</span><span class="cs">${c.split("-").map(n => car(n)).join("<i>▶</i>")}</span><span class="od">${o.toFixed(1)}<small>倍</small></span><span class="ev${ev != null && ev >= 1 ? " good" : ""}">${p != null ? `AI ${pct(p, 1)}<br>期待値 ${ev.toFixed(2)}` : "AI —"}</span></div>`; };
+  const prk = new Map([...O.o].sort((a, b) => a[1] - b[1]).map(([c], i) => [c, i + 1]));
+  const ln = (c, o, i) => { const p = P.get(c), ev = p != null ? p * o : null, rk = prk.get(c);
+    return `<div class="orow"><span class="no">${i}</span><span class="cs">${c.split("-").map(n => car(n)).join("<i>▶</i>")}${rk > 100 ? '<br><span class="ks">大穴・買われすぎ</span>' : ""}</span><span class="od">${o.toFixed(1)}<small>倍</small>${rk ? `<br><small>${rk}番人気</small>` : ""}</span><span class="ev${ev != null && ev >= 1 ? " good" : ""}">${p != null ? `AI ${pct(p, 1)}<br>期待値 ${ev.toFixed(2)}` : "AI —"}</span></div>`; };
   const tops = (r.top || []).slice(0, 5).filter(t => O.o.has(t.c));
   const kind = O.kind === "late" ? "締切1分前" : "締切6分前";
   return `<div class="card"><div class="h2">締切前オッズ <small>${kind}・${esc(O.at.slice(0, 5))}取得・3連単</small></div>
@@ -1007,7 +1033,7 @@ function oddsHTML(r) {
     ${lineGapHTML(r, O, q)}
     ${line3HTML(r, O)}
     <div class="fl" style="margin-top:12px">人気の3連単（オッズの低い順）</div>${pop.map(([c, o], i) => ln(c, o, i + 1 + "番人気")).join("")}
-    <div class="note">オッズの%は3連単オッズから計算した見込み（控除分を除いて合計100%にしたもの）。選手一人ひとりの強さは、AIよりオッズのほうが正確です（AIがオッズの2倍以上に見た選手も、実際の3着内はオッズの見込みの0.88倍）。AIとオッズの差は「この選手が割安」という意味にはならないので、参考程度に。期待値＝AIの確率×オッズで、1.00以上（緑）ならAIの見方では払戻が確率に見合う買い目。オッズは締切まで動きます。</div></div>`;
+    <div class="note">オッズの%は3連単オッズから計算した見込み（控除分を除いて合計100%にしたもの）。選手一人ひとりの強さは、AIよりオッズのほうが正確です（AIがオッズの2倍以上に見た選手も、実際の3着内はオッズの見込みの0.88倍）。AIとオッズの差は「この選手が割安」という意味にはならないので、参考程度に。期待値＝AIの確率×オッズで、1.00以上（緑）ならAIの見方では払戻が確率に見合う買い目。オッズは締切まで動きます。3連単は100番人気より下（大穴）ほど買われすぎで、過去2年では101〜300番人気が市場の見込みの0.83倍・全部買うと回収54%、301番人気以下は0.67倍・回収41%（1〜50番人気は1.01〜1.06倍・回収72〜77%）。</div></div>`;
 }
 
 /* ---- 選手の癖・特徴（ネット競輪の条件別成績・決まり手・S/B から言葉で） ---- */
