@@ -865,6 +865,19 @@ function researchHTML(r) {
       <div class="orow${hit ? " hitbg" : ""}"><span class="no"></span><span class="cs">${car(x.car)} 1着</span><span class="od dn2">×0.81</span><span class="ev">${m1 != null ? `市場 ${fx(m1)}<br>実績補正 <b>${fx(m1 * .81)}</b>` : "オッズ待ち"}${hit ? '<br><b class="hitm">的中</b>' : ""}</span></div>
       <div class="note">ラインの3番手で「〇〇3番手」と地区でまとまって付く選手の1着は、市場の見込みの0.81倍（過去2年・1万8千人、前半・後半とも）。3着内は1.02倍でほぼ市場どおりなので、1着より2・3着で。</div></div>`);
   }
+  // テーマ4：番手の競走得点が先頭より高いライン → 先頭1着・番手2着（同県・2回以上組んだコンビならさらに）
+  const lns = [...new Set(R.filter(x => x.lsize > 1).map(x => x.line))];
+  for (const ln of lns) {
+    const m = R.filter(x => x.line === ln).sort((a, b) => a.pos - b.pos), h = m[0], b = m[1];
+    if (!h || !b || h.pos !== 1 || b.pos !== 2 || !(+b.score > +h.score)) continue;
+    const pr = (r.combo || []).find(c => c.f === h.car && c.b === b.car), cnt = pr && pr.v ? pr.v[0] : 0;
+    const sp = h.pref && b.pref && h.pref.replace(/\s/g, "") === b.pref.replace(/\s/g, ""), strong = sp || cnt >= 2, f = strong ? 1.24 : 1.18;
+    const m12 = msum(k => k[0] === h.car && k[1] === b.car), hit = xr && +xr.first === h.car && +xr.second === b.car;
+    const why = [`番手の競走得点が${(+b.score - +h.score).toFixed(1)}点高い`, sp ? `同県（${esc(h.pref)}）` : "", cnt >= 2 ? `過去2年で${cnt}回組んだ` : ""].filter(Boolean).join("・");
+    items.push(`<div class="rs"><div class="rst">${car(h.car)}${car(b.car)} は番手の方が強いライン <small>（${why}）</small></div>
+      <div class="orow${hit ? " hitbg" : ""}"><span class="no"></span><span class="cs">${car(h.car)}<i>▶</i>${car(b.car)} 1・2着</span><span class="od">×${f}</span><span class="ev">${m12 != null ? `市場 ${fx(m12)}<br>実績補正 <b>${fx(m12 * f)}</b>` : "オッズ待ち"}${hit ? '<br><b class="hitm">的中</b>' : ""}</span></div>
+      <div class="note">番手の競走得点が先頭より高いと、市場は「番手が抜いて1着」と見がちですが、実際は先頭が残って番手が2着の形が市場の見込みの1.18倍（過去2年・6万4千本、前半・後半とも）。同県か、2回以上組んだコンビなら1.24倍。番手1着・先頭2着はほぼ市場どおりです。</div></div>`);
+  }
   return `<div class="card"><div class="h2">研究の見方 <small>EV BANKの独自研究・市場の見込みとのずれ</small></div>${items.join("")}
     <div class="note">市場＝今のオッズから計算した見込み。実績補正＝市場の見込み×過去の実績の倍率。研究の中身と採用・不採用の理由は「データ」の研究ノートにあります。</div></div>`;
 }
