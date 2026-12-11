@@ -17,6 +17,13 @@ ROOT = os.path.join(os.path.dirname(__file__), "..")
 OUT = os.path.join(ROOT, "site", "record.json")
 KEYS = ("tenkai", "honmei", "rec", "hit", "line3", "rs_sole1", "rs_sole12", "rs_area3", "rs_bante")
 RS = ("rs_sole1", "rs_sole12", "rs_area3", "rs_bante")   # 研究の見方：該当数・市場の見込みの合計・実際に来た数
+KEYS = KEYS + ("rsm",)   # 研究の予想：締切前オッズでの精度（市場と比べる）と、研究の買い目（期待値0.9以上・100倍以下）の成績
+
+
+try:
+    BANKS = {k: v.get("bank") for k, v in json.load(open(os.path.join(ROOT, "site", "bank.json"), encoding="utf-8"))["v"].items()}
+except Exception:
+    BANKS = {}
 
 
 def _late(date):
@@ -54,7 +61,7 @@ def _bcar(date):
 def _empty():
     return dict(tenkai=dict(n=0, hit=0), honmei=dict(n=0, hit=0), rec=dict(n=0, pts=0, hit=0, pay=0.0),
                 hit=dict(n=0, pts=0, hit=0, pay=0.0), line3=dict(n=0, pts=0, hit=0, pay=0.0, mkt=0.0),
-                **{k: dict(n=0, mkt=0.0, hit=0) for k in RS})
+                **{k: dict(n=0, mkt=0.0, hit=0) for k in RS}, rsm=dict(n=0, ll_m=0.0, ll_r=0.0, races=0, pts=0, hit=0, pay=0.0))
 
 
 def _add(t, s):
@@ -99,7 +106,26 @@ def day(date):
                 if win in ks:
                     s["line3"]["hit"] += 1; s["line3"]["pay"] += pay
             _research(s, R, r.get("combo") or [], o, Z, win)
+            _rsm(s, r, R, o, Z, win, pay)
     return s
+
+
+def _rsm(s, r, R, o, Z, win, pay):
+    import math
+    from . import research_model as rm
+    try:
+        bank = BANKS.get(r.get("venue"))
+        p = rm.probs(R, o, bank)
+    except Exception:
+        return
+    if not p or win not in p or win not in o:
+        return
+    t = s["rsm"]; t["n"] += 1; t["ll_m"] += math.log(1 / o[win] / Z); t["ll_r"] += math.log(p[win])
+    b = rm.buys(p, o)
+    if b:
+        t["races"] += 1; t["pts"] += len(b)
+        if win in b:
+            t["hit"] += 1; t["pay"] += pay
 
 
 def _research(s, R, combo, o, Z, win):
@@ -146,10 +172,12 @@ def build(log=print):
             x.setdefault(k, v)
         for k in RS:
             x[k]["mkt"] = round(x[k]["mkt"], 3)
+        x["rsm"] = {a: (round(v, 3) if isinstance(v, float) else v) for a, v in x["rsm"].items()}
         _add(tot, x)
     tot["line3"]["mkt"] = round(tot["line3"]["mkt"], 3)
     for k in RS:
         tot[k]["mkt"] = round(tot[k]["mkt"], 3)
+    tot["rsm"]["ll_m"] = round(tot["rsm"]["ll_m"], 3); tot["rsm"]["ll_r"] = round(tot["rsm"]["ll_r"], 3); tot["rsm"]["pay"] = round(tot["rsm"]["pay"])
     tot["rec"]["pay"] = round(tot["rec"]["pay"]); tot["hit"]["pay"] = round(tot["hit"]["pay"]); tot["line3"]["pay"] = round(tot["line3"]["pay"])
     doc = dict(updated=pd.Timestamp.now(tz="Asia/Tokyo").strftime("%Y-%m-%d %H:%M"), days=days[::-1], total=tot)
     with open(OUT, "w", encoding="utf-8") as fp:

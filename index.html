@@ -906,6 +906,53 @@ function researchHTML(r) {
   return `<div class="card"><div class="h2">研究の見方 <small>EV BANKの独自研究・市場の見込みとのずれ</small></div>${items.join("")}
     <div class="note">市場＝今のオッズから計算した見込み。実績補正＝市場の見込み×過去の実績の倍率。研究の中身と採用・不採用の理由は「データ」の研究ノートにあります。</div></div>`;
 }
+/* ---- 研究の予想（締切前オッズ×研究の補正：site/research_model.json。keirin_ev/research_model.py と同じ計算） ---- */
+let RSM = null;
+function rsModel(r, O) {
+  if (!RSM || !O || !O.o.size || r.noNara) return null;
+  const R = r.riders, L = new Map(R.map(x => [x.car, x])), W = RSM.w, a = RSM.alpha;
+  const multi = c => (L.get(c)?.lsize || 1) > 1, same = (x, y) => multi(x) && L.get(x).line === L.get(y).line;
+  const heads = R.filter(x => x.pos === 1 && (x.lsize || 1) > 1 && SEN_T.includes(x.tactic));
+  const nl = new Set(R.filter(x => (x.lsize || 1) > 1).map(x => x.line)).size, nR = R.length, nsg = R.filter(x => (x.lsize || 1) <= 1).length;
+  const s1 = R.filter(x => x.cls === "S1").length * 2 > nR, many = nl >= 4 || nR >= 9 || heads.length >= 3 || s1 || nl === 3, bmany = nR >= 9 || nsg === 0;
+  const area3 = new Set(R.filter(x => x.pos === 3 && /[2-4２-４]番手/.test(x.comment || "")).map(x => x.car));
+  const bstr = new Set(), bsp = new Set(), np = v => (v || "").replace(/\s/g, "");
+  for (const ln of new Set(R.filter(x => (x.lsize || 1) > 1).map(x => x.line))) {
+    const m = R.filter(x => x.line === ln).sort((p, q) => p.pos - q.pos);
+    if (m.length >= 2 && m[0].pos === 1 && m[1].pos === 2 && +m[1].score > +m[0].score) { bstr.add(m[0].car + "-" + m[1].car); if (np(m[0].pref) === np(m[1].pref)) bsp.add(m[0].car + "-" + m[1].car); }
+  }
+  const hc = heads.length === 1 ? heads[0].car : null, bank = BK?.v?.[r.venue]?.bank;
+  const srt = [...O.o].sort((p, q) => p[1] - q[1]), rank = new Map(srt.map(([k], i) => [k, i + 1]));
+  let Z0 = 0; for (const o of O.o.values()) Z0 += 1 / o;
+  const z = new Map();
+  for (const [k, o] of O.o) {
+    const [x, y, c] = k.split("-").map(Number); if (!L.has(x) || !L.has(y) || !L.has(c)) continue;
+    const s12 = same(x, y), s23 = same(y, c), s13 = same(x, c), HB = s12 && L.get(x).pos === 1 && L.get(y).pos === 2, bara = !s12 && !s23 && !s13;
+    const f = { HB, HBT: HB && s23 && L.get(c).pos === 3, line123: s12 && s23, bara, sole_h1: x === hc, sole_hb: HB && x === hc,
+      bstr_hb: HB && bstr.has(x + "-" + y), bstr_sp_hb: HB && bsp.has(x + "-" + y), area3_1: area3.has(x), b1: multi(x) && L.get(x).pos === 2, t1: multi(x) && L.get(x).pos >= 3,
+      line123_many: many && s12 && s23, bara_many: bmany && bara, hb_333: bank === 333 && HB, rank100: rank.get(k) > 100, rank300: rank.get(k) > 300 };
+    let v = a * Math.log(1 / o / Z0); for (const n in f) if (f[n]) v += W[n] || 0; z.set(k, v);
+  }
+  const mx = Math.max(...z.values()); let S = 0; const e = new Map(); for (const [k, v] of z) { const t = Math.exp(v - mx); e.set(k, t); S += t; }
+  const p = new Map([...e].map(([k, v]) => [k, v / S]));
+  return { p, q: new Map([...O.o].map(([k, o]) => [k, 1 / o / Z0])), buy: [...p].filter(([k, v]) => v * O.o.get(k) >= .9 && O.o.get(k) <= 100).map(([k]) => k) };
+}
+function rsmHTML(r) {
+  if (r.noNara || !RSM) return "";
+  const O = oddsOf(r), M = rsModel(r, O);
+  if (!M) return `<div class="card"><div class="h2">研究の予想 <small>締切前オッズ×EV BANKの研究</small></div><div class="note" style="margin:0">締切前のオッズが出たら、オッズに研究の補正を掛けた見込みと、研究の買い目（期待値0.9以上・100倍以下）を出します。</div></div>`;
+  const xr = resOf(r), win = xr ? `${xr.first}-${xr.second}-${xr.third}` : null;
+  const row = (k, i) => { const p = M.p.get(k), q = M.q.get(k), o = O.o.get(k), ev = p * o;
+    return `<div class="orow${k === win ? " hitbg" : ""}"><span class="no">${i}</span><span class="cs">${k.split("-").map(n => car(n)).join("<i>▶</i>")}${k === win ? '<span class="hitm">　的中</span>' : ""}</span><span class="od">${o.toFixed(1)}<small>倍</small></span><span class="ev${ev >= .9 ? " good" : ""}">研究 ${pct(p, 1)}<br><small>市場 ${pct(q, 1)}・期待値 ${ev.toFixed(2)}</small></span></div>`; };
+  const top = [...M.p].sort((x, y) => y[1] - x[1]).slice(0, 6).map(([k]) => k);
+  const buy = [...M.buy].sort((x, y) => O.o.get(x) - O.o.get(y));
+  const c = RSM.check;
+  return `<div class="card"><div class="h2">研究の予想 <small>${O.kind === "late" ? "締切1分前" : "締切6分前"}のオッズ×EV BANKの研究</small></div>
+    <div class="fl">研究の見込みが高い並び</div>${top.map((k, i) => row(k, i + 1)).join("")}
+    <div class="fl" style="margin-top:12px">研究の買い目（期待値0.9以上・100倍以下）${buy.length ? ` ${buy.length}点` : ""}</div>
+    ${buy.length ? buy.map((k, i) => row(k, i + 1)).join("") : '<div class="note" style="margin:0">このレースは該当なし（見送り）。</div>'}
+    <div class="note">市場（オッズ）の見込みを土台に、研究で市場とずれが確かめられた形（先行ライン1本の先頭・番手が強いライン・ライン決着・333バンクなど）を上乗せし、大穴や3番手の1着などの買われすぎを割り引いたもの。1年目で補正を決め、2年目（${c.buy.pts.toLocaleString()}点）で確かめると、市場より当たり（平均対数確率 ${c.ll_mkt}→${c.ll_model}）、研究の買い目の回収は${Math.round(c.buy.roi * 100)}%（確定オッズ）。100%は超えていないので、買うかどうかの参考に。</div></div>`;
+}
 /* 研究ノート（site/research.json） */
 let RSN = null;
 function researchNoteHTML() {
@@ -1104,7 +1151,7 @@ function renderRace() {
   if (!S.venue || !venuesOf().includes(S.venue)) return renderAll();
   const r = raceOf(S.venue, S.rno);
   if (!r) return `<div class="empty">レースが見つかりません</div>`;
-  return trendHTML(r) + aiHTML(r) + proHTML(r) + researchHTML(r) + tenkaiHTML(r) + simHTML(r) + oddsHTML(r) + naraHTML(r) + bankHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
+  return trendHTML(r) + aiHTML(r) + proHTML(r) + researchHTML(r) + rsmHTML(r) + tenkaiHTML(r) + simHTML(r) + oddsHTML(r) + naraHTML(r) + bankHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
 }
 
 /* ---- 攻略 ---- */
@@ -1202,9 +1249,14 @@ function recordHTML() {
   const rsr = [["rs_sole1", "先行ライン1本の先頭が1着", "過去2年 1.12倍"], ["rs_sole12", "先行ライン1本の先頭1着・番手2着", "過去2年 1.18倍"],
                ["rs_bante", "番手が強いラインの先頭1着・番手2着", "過去2年 1.18〜1.24倍"], ["rs_area3", "地区の3番手が1着", "過去2年 0.81倍"]]
     .filter(([k]) => T[k] && T[k].n).map(([k, nm, past]) => [nm, `市場${T[k].mkt.toFixed(1)}本→<b>${T[k].hit}本</b>`, `<b>×${(T[k].hit / T[k].mkt).toFixed(2)}</b>`, `${T[k].n}件・${past}`]);
+  const sm = T.rsm && T.rsm.n ? T.rsm : null;
   const dr = ds.slice(0, 14).map(d => `<tr><td>${d.date.slice(5).replace("-", "/")}</td><td>${P(d.tenkai.hit, d.tenkai.n)}</td><td>${P(d.honmei.hit, d.honmei.n)}</td><td>${roi(d.rec)}</td><td>${roi(d.hit)}</td><td>${roi(d.line3)}</td></tr>`).join("");
   return `<div class="card"><div class="h2">予想の実績 <small>${ds[ds.length - 1].date}〜・${ds.length}日・毎晩更新</small></div>
     <div class="tw2"><table class="ot rc"><tbody>${rows.map(r => `<tr><td>${r[0]}${r[3] ? `<br><small>${r[3]}</small>` : ""}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</tbody></table></div>
+    ${sm ? `<div class="fl" style="margin-top:12px">研究の予想（締切前オッズで採点）</div>
+    <div class="tw2"><table class="ot rc"><tbody>
+      <tr><td>当たった並びの見込み<br><small>${sm.n}レース・平均対数確率（大きいほど良い）</small></td><td>市場 ${(sm.ll_m / sm.n).toFixed(3)}</td><td>研究 <b>${(sm.ll_r / sm.n).toFixed(3)}</b></td></tr>
+      <tr><td>研究の買い目<br><small>期待値0.9以上・100倍以下・${sm.races}レース</small></td><td>的中<b>${sm.hit}</b>本・${sm.pts}点</td><td>回収<b>${P(sm.pay, sm.pts * 100)}</b></td></tr></tbody></table></div>` : ""}
     ${rsr.length ? `<div class="fl" style="margin-top:12px">研究の見方は本当に効いているか（締切前オッズの見込み→実際）</div>
     <div class="tw2"><table class="ot rc"><tbody>${rsr.map(r => `<tr><td>${r[0]}<br><small>${r[3]}</small></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</tbody></table></div>` : ""}
     <div class="fl" style="margin-top:12px">日ごと</div>
@@ -1462,6 +1514,7 @@ async function load(force) {
   if (!BP) { try { BP = await getJSON("site/bank_points.json"); } catch (e) {} }
   try { REC = await getJSON("site/record.json"); } catch (e) {}
   if (!RSN) { try { RSN = await getJSON("site/research.json"); } catch (e) {} }
+  if (!RSM) { try { RSM = await getJSON("site/research_model.json"); } catch (e) {} }
   if (Y) { try { await loadOdds(Y.date); } catch (e) {} }
   S.date = null;
   const y = window.scrollY; render(); window.scrollTo(0, y);
