@@ -1173,9 +1173,14 @@ function recordHTML() {
     ["おすすめ作戦", `的中<b>${P(T.rec.hit, T.rec.n)}</b>`, `回収<b>${roi(T.rec)}</b>`, `${T.rec.pts}点`],
     ["的中重視", `的中<b>${P(T.hit.hit, T.hit.n)}</b>`, `回収<b>${roi(T.hit)}</b>`, `${T.hit.pts}点`],
     ["ライン3人・50倍以下", line(T.line3), `回収<b>${roi(T.line3)}</b>`, `${T.line3.pts}点`]];
+  const rsr = [["rs_sole1", "先行ライン1本の先頭が1着", "過去2年 1.12倍"], ["rs_sole12", "先行ライン1本の先頭1着・番手2着", "過去2年 1.18倍"],
+               ["rs_bante", "番手が強いラインの先頭1着・番手2着", "過去2年 1.18〜1.24倍"], ["rs_area3", "地区の3番手が1着", "過去2年 0.81倍"]]
+    .filter(([k]) => T[k] && T[k].n).map(([k, nm, past]) => [nm, `市場${T[k].mkt.toFixed(1)}本→<b>${T[k].hit}本</b>`, `<b>×${(T[k].hit / T[k].mkt).toFixed(2)}</b>`, `${T[k].n}件・${past}`]);
   const dr = ds.slice(0, 14).map(d => `<tr><td>${d.date.slice(5).replace("-", "/")}</td><td>${P(d.tenkai.hit, d.tenkai.n)}</td><td>${P(d.honmei.hit, d.honmei.n)}</td><td>${roi(d.rec)}</td><td>${roi(d.hit)}</td><td>${roi(d.line3)}</td></tr>`).join("");
   return `<div class="card"><div class="h2">予想の実績 <small>${ds[ds.length - 1].date}〜・${ds.length}日・毎晩更新</small></div>
     <div class="tw2"><table class="ot rc"><tbody>${rows.map(r => `<tr><td>${r[0]}${r[3] ? `<br><small>${r[3]}</small>` : ""}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</tbody></table></div>
+    ${rsr.length ? `<div class="fl" style="margin-top:12px">研究の見方は本当に効いているか（締切前オッズの見込み→実際）</div>
+    <div class="tw2"><table class="ot rc"><tbody>${rsr.map(r => `<tr><td>${r[0]}<br><small>${r[3]}</small></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</tbody></table></div>` : ""}
     <div class="fl" style="margin-top:12px">日ごと</div>
     <div class="tw2"><table class="ot rc2"><thead><tr><th>日</th><th>展開</th><th>本命1着</th><th>おすすめ</th><th>的中重視</th><th>ライン3人</th></tr></thead><tbody>${dr}</tbody></table></div>
     <div class="note">このサイトにレース前に出した予想を、そのまま結果と照らし合わせています（締切後に予想を作り直すことはありません）。回収＝3連単を100円ずつ買ったときの払戻÷購入額。ライン3人は締切前オッズで50倍以下の、同じライン3人で決まる並び。展開は確定データ（最終バック先頭）が入った日だけ数えます。</div></div>`;

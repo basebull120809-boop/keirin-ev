@@ -15,7 +15,8 @@ import pandas as pd
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 OUT = os.path.join(ROOT, "site", "record.json")
-KEYS = ("tenkai", "honmei", "rec", "hit", "line3")
+KEYS = ("tenkai", "honmei", "rec", "hit", "line3", "rs_sole1", "rs_sole12", "rs_area3", "rs_bante")
+RS = ("rs_sole1", "rs_sole12", "rs_area3", "rs_bante")   # 研究の見方：該当数・市場の見込みの合計・実際に来た数
 
 
 def _late(date):
@@ -52,7 +53,8 @@ def _bcar(date):
 
 def _empty():
     return dict(tenkai=dict(n=0, hit=0), honmei=dict(n=0, hit=0), rec=dict(n=0, pts=0, hit=0, pay=0.0),
-                hit=dict(n=0, pts=0, hit=0, pay=0.0), line3=dict(n=0, pts=0, hit=0, pay=0.0, mkt=0.0))
+                hit=dict(n=0, pts=0, hit=0, pay=0.0), line3=dict(n=0, pts=0, hit=0, pay=0.0, mkt=0.0),
+                **{k: dict(n=0, mkt=0.0, hit=0) for k in RS})
 
 
 def _add(t, s):
@@ -96,7 +98,36 @@ def day(date):
                 s["line3"]["n"] += 1; s["line3"]["pts"] += len(ks); s["line3"]["mkt"] += sum(1 / o[k] / Z for k in ks)
                 if win in ks:
                     s["line3"]["hit"] += 1; s["line3"]["pay"] += pay
+            _research(s, R, r.get("combo") or [], o, Z, win)
     return s
+
+
+def _research(s, R, combo, o, Z, win):
+    """研究の見方（サイトの研究カードと同じ条件）ごとに、締切前オッズの見込みの合計と実際に来た数を数える"""
+    import re
+    w = list(map(int, win.split("-")))
+    def add(key, f):
+        m = sum(1 / v / Z for k, v in o.items() if f(list(map(int, k.split("-")))))
+        s[key]["n"] += 1; s[key]["mkt"] += m; s[key]["hit"] += int(f(w))
+    heads = [x for x in R if x["pos"] == 1 and (x["lsize"] or 0) > 1 and x.get("tactic") in ("先行", "押え先", "カマシ")]
+    if len(heads) == 1:
+        h = heads[0]; mem = sorted([x for x in R if x["line"] == h["line"]], key=lambda x: x["pos"])
+        add("rs_sole1", lambda k: k[0] == h["car"])
+        if len(mem) > 1:
+            add("rs_sole12", lambda k, b=mem[1]["car"]: k[0] == h["car"] and k[1] == b)
+    for x in R:
+        if x["pos"] == 3 and re.search(r"[2-4２-４]番手", x.get("comment") or ""):
+            add("rs_area3", lambda k, c=x["car"]: k[0] == c)
+    for ln in {x["line"] for x in R if (x["lsize"] or 0) > 1}:
+        m = sorted([x for x in R if x["line"] == ln], key=lambda x: x["pos"])
+        if len(m) < 2 or m[0]["pos"] != 1 or m[1]["pos"] != 2:
+            continue
+        try:
+            if not float(m[1]["score"]) > float(m[0]["score"]):
+                continue
+        except (TypeError, ValueError):
+            continue
+        add("rs_bante", lambda k, h=m[0]["car"], b=m[1]["car"]: k[0] == h and k[1] == b)
 
 
 def build(log=print):
@@ -111,8 +142,14 @@ def build(log=print):
             old[d] = dict(date=d, **s)
     days, tot = [old[d] for d in sorted(old)], _empty()
     for x in days:
+        for k, v in _empty().items():
+            x.setdefault(k, v)
+        for k in RS:
+            x[k]["mkt"] = round(x[k]["mkt"], 3)
         _add(tot, x)
     tot["line3"]["mkt"] = round(tot["line3"]["mkt"], 3)
+    for k in RS:
+        tot[k]["mkt"] = round(tot[k]["mkt"], 3)
     tot["rec"]["pay"] = round(tot["rec"]["pay"]); tot["hit"]["pay"] = round(tot["hit"]["pay"]); tot["line3"]["pay"] = round(tot["line3"]["pay"])
     doc = dict(updated=pd.Timestamp.now(tz="Asia/Tokyo").strftime("%Y-%m-%d %H:%M"), days=days[::-1], total=tot)
     with open(OUT, "w", encoding="utf-8") as fp:
