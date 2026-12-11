@@ -321,7 +321,7 @@ table.ot td.evg{color:var(--good)}table.ot td.dn2{color:var(--red)}
 .orow .od{font-family:var(--num);font-weight:800;font-size:22px;text-align:right}.orow .od small{font-size:11px;color:var(--mute)}
 .orow .ev{font-size:11px;color:var(--mute);text-align:right;line-height:1.35}
 .orow .ev.good{color:var(--good);font-weight:900}
-.evg{color:var(--good);font-weight:900}.dn2{color:var(--red);font-weight:900}.dna{font-size:10px;font-weight:700;color:var(--navy);background:var(--b4);border-radius:4px;padding:1px 5px;margin-left:4px;white-space:nowrap}.rs{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}.rs:first-of-type{border-top:0;margin-top:0;padding-top:0}.rst{font-weight:900;font-size:14px;margin-bottom:4px}.rst small{font-weight:400;color:var(--mute)}.rni{display:grid;grid-template-columns:48px 1fr;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.rni small{color:var(--mute)}.rv{font-size:11px;font-weight:900;border-radius:4px;text-align:center;padding:2px 0;height:fit-content}.rv1{background:#e3f5ea;color:var(--good)}.rv2{background:#fff4d6;color:#8a6200}.rv3{background:var(--b4);color:var(--mute)}.rv0{background:var(--red2);color:var(--red)}.ks{font-size:10px;font-weight:900;color:var(--red);background:var(--red2);border-radius:4px;padding:0 4px;white-space:nowrap}.kesi{background:var(--red2);border-radius:8px;padding:8px 10px;margin:0 0 10px;font-size:13px}.kesi b{color:var(--red)}
+.evg{color:var(--good);font-weight:900}.dn2{color:var(--red);font-weight:900}.story{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}.sth{font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center}.sth b{color:var(--red);font-size:16px}.stx{font-size:14px;line-height:1.9;margin:6px 0}.sbuy{font-size:13px;border-top:1px dashed var(--line);padding-top:6px}.sbuy i{font-style:normal;color:var(--mute);margin:0 2px}.dna{font-size:10px;font-weight:700;color:var(--navy);background:var(--b4);border-radius:4px;padding:1px 5px;margin-left:4px;white-space:nowrap}.rs{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}.rs:first-of-type{border-top:0;margin-top:0;padding-top:0}.rst{font-weight:900;font-size:14px;margin-bottom:4px}.rst small{font-weight:400;color:var(--mute)}.rni{display:grid;grid-template-columns:48px 1fr;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.rni small{color:var(--mute)}.rv{font-size:11px;font-weight:900;border-radius:4px;text-align:center;padding:2px 0;height:fit-content}.rv1{background:#e3f5ea;color:var(--good)}.rv2{background:#fff4d6;color:#8a6200}.rv3{background:var(--b4);color:var(--mute)}.rv0{background:var(--red2);color:var(--red)}.ks{font-size:10px;font-weight:900;color:var(--red);background:var(--red2);border-radius:4px;padding:0 4px;white-space:nowrap}.kesi{background:var(--red2);border-radius:8px;padding:8px 10px;margin:0 0 10px;font-size:13px}.kesi b{color:var(--red)}
 .tk .o small{font-size:12px;color:var(--mute)}
 .hrw{padding:10px 0;border-bottom:1px solid var(--line)}
 .hrw:last-of-type{border-bottom:0}
@@ -1005,6 +1005,39 @@ function tenkaiHTML(r) {
     <div class="fl" style="margin-top:12px">決まり方の筋書き（確率の高い順）</div>${rows}
     <div class="note">過去2年の出走表・記者の並びと戦法・B（最終バック先頭）・決まり手から学習。${M ? `後半の${M.races.toLocaleString()}レースで確かめると、いちばん高いラインが実際に主導権を取ったのは${pct(M.top_acc, 1)}（記者の戦法だけで選ぶと${pct(M.base_acc, 1)}）。確率は実際の割合とほぼ一致。` : ""}場の特性（その場で主導権ラインがどう決まりやすいか）も加味。筋書きの確率＝主導権の確率×その時の決まり方の確率。誰が勝つかは、決まり方ごとにいちばん来やすい選手を当てています。</div></div>`;
 }
+/* ---- 展開ストーリー：展開シナリオの筋書き（主導権→決まり方→1着）に、研究の予想（なければAI）の2着・3着をつなげる ---- */
+function storyHTML(r) {
+  const T = r.tenkai; if (!T || !T.length || r.noNara) return "";
+  const O = oddsOf(r), M = rsModel(r, O), src = M ? "研究の予想" : "AIの見込み";
+  const P = M ? M.p : (() => { const m = aiProb(r); let s = 0; for (const v of m.values()) s += v; return new Map([...m].map(([k, v]) => [k, v / s])); })();
+  const R = new Map(r.riders.map(x => [x.car, x])), nm = c => `${car(c)}<b>${esc((R.get(c)?.name || "").slice(0, 4))}</b>`;
+  const pos = c => { const x = R.get(c); return !x ? "" : x.lsize === 1 ? "単騎" : (["先頭", "番手", "3番手"][x.pos - 1] || "後ろ"); };
+  const sc = [];
+  for (const t of T) for (const k of ["nige", "bante", "makuri", "sashi"]) { const w = t.who[k]; if (w == null) continue; sc.push({ p: t.p * t.out[k], k, t, w }); }
+  sc.sort((a, b) => b.p - a.p);
+  const KW = { nige: "逃げ切る", bante: "番手から差す", makuri: "まくる", sashi: "差し込む" };
+  const lineOf = c => { const x = R.get(c); if (!x || x.lsize === 1) return "（単騎）"; const l = r.lines.find(l => l.cars.includes(c)); return `（${l ? l.cars.join("-") : ""}ラインの${pos(c)}）`; };
+  const xr = resOf(r), win = xr ? `${xr.first}-${xr.second}-${xr.third}` : null;
+  const seen = new Set(), out = [];
+  for (const x of sc) {
+    if (seen.has(x.w) || out.length >= 3) continue; seen.add(x.w);
+    const ks = [...P].filter(([k]) => +k.split("-")[0] === x.w); const pw = ks.reduce((a, [, v]) => a + v, 0); if (!pw) continue;
+    const s2 = new Map(); for (const [k, v] of ks) { const b = +k.split("-")[1]; s2.set(b, (s2.get(b) || 0) + v / pw); }
+    const sec = [...s2].sort((a, b) => b[1] - a[1]).slice(0, 2), b0 = sec[0][0];
+    const s3 = ks.filter(([k]) => +k.split("-")[1] === b0).sort((a, b) => b[1] - a[1]); const p2 = s3.reduce((a, [, v]) => a + v, 0);
+    const thr = s3.slice(0, 2).map(([k, v]) => [+k.split("-")[2], v / p2]);
+    const best = s3[0]?.[0], o = O?.o.get(best);
+    const lead = x.t.line.length > 1 ? `${x.t.line.join("-")}ライン` : `${x.t.line[0]}番（単騎）`;
+    out.push(`<div class="story${best === win ? " hitbg" : ""}"><div class="sth"><span class="no">${out.length + 1}</span>この筋書き <b>${pct(x.p, 0)}</b></div>
+      <div class="stx">${lead}が主導権を取り（${pct(x.t.p, 0)}）、${x.k === "makuri" || x.k === "sashi" ? `別線${lineOf(x.w)}` : `${pos(x.w)}`}の${nm(x.w)}が<b>${KW[x.k]}</b>。<br>
+      2着は ${sec.map(([c, v]) => `${nm(c)}（${pos(c)}・${pct(v, 0)}）`).join("か ")}。<br>
+      3着は ${thr.map(([c, v]) => `${nm(c)}（${pct(v, 0)}）`).join("か ")}。</div>
+      <div class="sbuy">本線 ${best.split("-").map(c => car(c)).join("<i>▶</i>")}　${src} ${pct(P.get(best), 1)}${o ? `・${o.toFixed(1)}倍` : ""}${best === win ? '　<b class="hitm">的中</b>' : ""}</div></div>`);
+  }
+  if (!out.length) return "";
+  return `<div class="card"><div class="h2">展開ストーリー <small>主導権→決まり方→着順の筋書き</small></div>${out.join("")}
+    <div class="note">展開シナリオの「主導権を取るライン×決まり方」で1着を決め、その選手が1着のときの2着・3着を${src}から出しています（オッズが出るまではAIの見込み）。筋書きの％は、主導権の確率×決まり方の確率。</div></div>`;
+}
 /* ---- 仮想レース1000回 ---- */
 function simHTML(r) {
   const s = r.sim; if (!s) return "";
@@ -1173,7 +1206,7 @@ function renderRace() {
   if (!S.venue || !venuesOf().includes(S.venue)) return renderAll();
   const r = raceOf(S.venue, S.rno);
   if (!r) return `<div class="empty">レースが見つかりません</div>`;
-  return trendHTML(r) + aiHTML(r) + proHTML(r) + researchHTML(r) + rsmHTML(r) + tenkaiHTML(r) + simHTML(r) + oddsHTML(r) + naraHTML(r) + bankHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
+  return trendHTML(r) + aiHTML(r) + proHTML(r) + researchHTML(r) + rsmHTML(r) + tenkaiHTML(r) + storyHTML(r) + simHTML(r) + oddsHTML(r) + naraHTML(r) + bankHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
 }
 
 /* ---- 攻略 ---- */
