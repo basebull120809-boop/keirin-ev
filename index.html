@@ -321,7 +321,7 @@ table.ot td.evg{color:var(--good)}table.ot td.dn2{color:var(--red)}
 .orow .od{font-family:var(--num);font-weight:800;font-size:22px;text-align:right}.orow .od small{font-size:11px;color:var(--mute)}
 .orow .ev{font-size:11px;color:var(--mute);text-align:right;line-height:1.35}
 .orow .ev.good{color:var(--good);font-weight:900}
-.evg{color:var(--good);font-weight:900}.dn2{color:var(--red);font-weight:900}.rs{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}.rs:first-of-type{border-top:0;margin-top:0;padding-top:0}.rst{font-weight:900;font-size:14px;margin-bottom:4px}.rst small{font-weight:400;color:var(--mute)}.rni{display:grid;grid-template-columns:48px 1fr;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.rni small{color:var(--mute)}.rv{font-size:11px;font-weight:900;border-radius:4px;text-align:center;padding:2px 0;height:fit-content}.rv1{background:#e3f5ea;color:var(--good)}.rv2{background:#fff4d6;color:#8a6200}.rv3{background:var(--b4);color:var(--mute)}.rv0{background:var(--red2);color:var(--red)}.ks{font-size:10px;font-weight:900;color:var(--red);background:var(--red2);border-radius:4px;padding:0 4px;white-space:nowrap}.kesi{background:var(--red2);border-radius:8px;padding:8px 10px;margin:0 0 10px;font-size:13px}.kesi b{color:var(--red)}
+.evg{color:var(--good);font-weight:900}.dn2{color:var(--red);font-weight:900}.dna{font-size:10px;font-weight:700;color:var(--navy);background:var(--b4);border-radius:4px;padding:1px 5px;margin-left:4px;white-space:nowrap}.rs{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}.rs:first-of-type{border-top:0;margin-top:0;padding-top:0}.rst{font-weight:900;font-size:14px;margin-bottom:4px}.rst small{font-weight:400;color:var(--mute)}.rni{display:grid;grid-template-columns:48px 1fr;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.rni small{color:var(--mute)}.rv{font-size:11px;font-weight:900;border-radius:4px;text-align:center;padding:2px 0;height:fit-content}.rv1{background:#e3f5ea;color:var(--good)}.rv2{background:#fff4d6;color:#8a6200}.rv3{background:var(--b4);color:var(--mute)}.rv0{background:var(--red2);color:var(--red)}.ks{font-size:10px;font-weight:900;color:var(--red);background:var(--red2);border-radius:4px;padding:0 4px;white-space:nowrap}.kesi{background:var(--red2);border-radius:8px;padding:8px 10px;margin:0 0 10px;font-size:13px}.kesi b{color:var(--red)}
 .tk .o small{font-size:12px;color:var(--mute)}
 .hrw{padding:10px 0;border-bottom:1px solid var(--line)}
 .hrw:last-of-type{border-bottom:0}
@@ -669,11 +669,11 @@ function ridersHTML(r) {
     const posT = r.noNara ? "並び未定" : x.lsize === 1 ? "単騎" : (["先頭", "番手", "3番手", "4番手"][x.pos - 1] || "後ろ");
     const msg = rk === 0 ? `${x.car}番を本命に推したい` : rk === 1 ? `${x.car}番を対抗頭として推したい` : t >= .45 ? `${x.car}番は相手に入れたい` : t >= .25 ? `${x.car}番は3着候補として比較したい` : `${x.car}番は3着候補としても厳しめ`;
     return `<div class="rr">${car(x.car, "lg")}<div>
-      <div class="top"><span class="nm">${esc(x.name)}</span>${x.cls ? `<span class="cl">${esc(x.cls)}</span>` : ""}${x.style ? `<span class="stl">${esc(x.style)}</span>` : ""}${x.tip ? `<span class="tipm">記者${esc(x.tip)}</span>` : ""}<span class="p3">3着以内 <b>${pct(t, 1)}</b></span></div>
+      <div class="top"><span class="nm">${esc(x.name)}</span>${x.cls ? `<span class="cl">${esc(x.cls)}</span>` : ""}${x.style ? `<span class="stl">${esc(x.style)}</span>` : ""}${x.tip ? `<span class="tipm">記者${esc(x.tip)}</span>` : ""}${dnaOf(x) ? `<span class="dna">${esc(dnaOf(x))}</span>` : ""}<span class="p3">3着以内 <b>${pct(t, 1)}</b></span></div>
       <div class="sbar"><i style="width:${a * 100}%;background:var(--b1)"></i><i style="width:${b * 100}%;background:var(--b2)"></i><i style="width:${c * 100}%;background:var(--b3)"></i></div>
       <details data-car="${x.car}"${S.open.has(x.car) ? " open" : ""}><summary>${esc(msg)}</summary>
         <div class="dd">${esc(x.pref || "")}${x.age ? " " + x.age + "歳" : ""}${x.term ? " " + x.term + "期" : ""}　ライン：${r.lines.find(l => l.cars.includes(x.car))?.cars.join("-")}（${posT}）　得点 ${x.score ?? "—"}　ギヤ ${x.gear ?? "—"}<br>
-        ${x.tactic ? `記者の展開：${esc(x.tactic)}　` : ""}${x.comment ? `コメント：「${esc(x.comment)}」` : ""}</div>
+        ${x.tactic ? `記者の展開：${esc(x.tactic)}　` : ""}${x.comment ? `コメント：「${esc(x.comment)}」` : ""}${dnaOf(x) ? `<br>走りの型：<b>${esc(dnaOf(x))}</b>（直近1年の走りからEV BANKが分類。予想を当てる力は確かめられていない、選手を知るための目安）` : ""}</div>
         ${x.hist?.length ? `<div class="hist">${x.hist.map(h => `<span>${esc(h.w)} ${esc(h.d)} ${esc(h.r)}${h.ag ? " " + h.ag : ""}</span>`).join("")}</div>` : ""}</details>
       <div class="ps"><span><i style="background:var(--b1)"></i>1着 <b>${pct(a, 1)}</b></span><span><i style="background:var(--b2)"></i>2着 <b>${pct(b, 1)}</b></span><span><i style="background:var(--b3)"></i>3着 <b>${pct(c, 1)}</b></span></div>
     </div></div>`; }).join("");
@@ -907,7 +907,9 @@ function researchHTML(r) {
     <div class="note">市場＝今のオッズから計算した見込み。実績補正＝市場の見込み×過去の実績の倍率。研究の中身と採用・不採用の理由は「データ」の研究ノートにあります。</div></div>`;
 }
 /* ---- 研究の予想（締切前オッズ×研究の補正：site/research_model.json。keirin_ev/research_model.py と同じ計算） ---- */
-let RSM = null, RMK = null;
+let RSM = null, RMK = null, DNA = null;
+const dnaOf = x => { if (!DNA) return null; let t = String(x.term ?? ""); const n = parseFloat(t); if (!isNaN(n)) t = String(Math.trunc(n));
+  const v = DNA.riders[`${String(x.name || "").replace(/[ 　]/g, "")}|${String(x.pref || "").replace(/　/g, "").trim()}|${t}`]; return v ? DNA.names[v[0]] : null; };
 const rmkOf = x => { if (!RMK) return null; let t = String(x.term ?? ""); const n = parseFloat(t); if (!isNaN(n)) t = String(Math.trunc(n));
   return RMK[`${String(x.name || "").replace(/[ 　]/g, "")}|${String(x.pref || "").replace(/　/g, "").trim()}|${t}`] || null; };
 function rsModel(r, O) {
@@ -1538,6 +1540,7 @@ async function load(force) {
   if (!RSN) { try { RSN = await getJSON("site/research.json"); } catch (e) {} }
   if (!RSM) { try { RSM = await getJSON("site/research_model.json"); } catch (e) {} }
   if (!RMK) { try { RMK = (await getJSON("site/rider_mkt.json")).riders; } catch (e) {} }
+  if (!DNA) { try { DNA = await getJSON("site/rider_dna.json"); } catch (e) {} }
   if (Y) { try { await loadOdds(Y.date); } catch (e) {} }
   S.date = null;
   const y = window.scrollY; render(); window.scrollTo(0, y);
