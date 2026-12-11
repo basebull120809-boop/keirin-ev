@@ -858,6 +858,13 @@ function researchHTML(r) {
     items.push(`<div class="rs"><div class="rst">${noTac ? "記者の作戦予想がまだ出ていません" : "先行を狙うラインなし"}</div>
       <div class="note">${noTac ? "先行・押え先・カマシなどの作戦予想が出ていないので、先行ラインの本数を判定できません。" : "作戦が先行・押え先・カマシの先頭がいないレースです。この形では、市場とのずれは見つかっていません（先頭の1着1.04倍・単騎の1着0.99倍）。"}</div></div>`);
   }
+  const ab = R.filter(x => x.pos === 3 && /[2-4２-４]番手/.test(x.comment || ""));
+  for (const x of ab) {
+    const m1 = msum(k => k[0] === x.car), hit = xr && +xr.first === x.car;
+    items.push(`<div class="rs"><div class="rst">${car(x.car)} ${esc(x.name.slice(0, 4))}は地区の3番手（コメント「${esc(x.comment)}」）</div>
+      <div class="orow${hit ? " hitbg" : ""}"><span class="no"></span><span class="cs">${car(x.car)} 1着</span><span class="od dn2">×0.81</span><span class="ev">${m1 != null ? `市場 ${fx(m1)}<br>実績補正 <b>${fx(m1 * .81)}</b>` : "オッズ待ち"}${hit ? '<br><b class="hitm">的中</b>' : ""}</span></div>
+      <div class="note">ラインの3番手で「〇〇3番手」と地区でまとまって付く選手の1着は、市場の見込みの0.81倍（過去2年・1万8千人、前半・後半とも）。3着内は1.02倍でほぼ市場どおりなので、1着より2・3着で。</div></div>`);
+  }
   return `<div class="card"><div class="h2">研究の見方 <small>EV BANKの独自研究・市場の見込みとのずれ</small></div>${items.join("")}
     <div class="note">市場＝今のオッズから計算した見込み。実績補正＝市場の見込み×過去の実績の倍率。研究の中身と採用・不採用の理由は「データ」の研究ノートにあります。</div></div>`;
 }
