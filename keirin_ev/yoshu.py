@@ -103,6 +103,15 @@ def features(ent, races, hist=None, nk=None):
     sl = sen.groupby(key).transform("max").values
     X["sole_sen_line"] = (sl * (X["n_sen"].values == 1)).astype(int)
     X["sole_sen_pos"] = X["sole_sen_line"] * e["line_pos"].fillna(0).values
+    # 研究テーマ2「選手コメント」：言い回しの種類（3番手で「〇〇3番手」は1着が市場の0.81倍、「自力。」だけは1.06倍・「自力自在。」は0.98倍など）
+    com = e.get("comment", pd.Series(index=e.index, dtype=object)).fillna("").astype(str).str.normalize("NFKC").str.strip()
+    X["c_jiriki_only"] = (com == "自力。").astype(int).values
+    X["c_jizai"] = com.str.contains("自力自在").astype(int).values
+    X["c_area_bante"] = com.str.contains(r"[2-4]番手").astype(int).values
+    X["c_mae"] = com.str.contains("前で|前々|前から").astype(int).values
+    X["c_tanki"] = com.str.contains("単騎|1人|一人|ひとり").astype(int).values
+    X["c_nanika"] = com.str.contains("何か|一発|奇襲").astype(int).values
+    X["c_kun"] = com.str.contains("君|さん|任せ|目標").astype(int).values
     # 前走まで（今場所・前場所）
     if hist is not None and len(hist):
         h = hist.copy(); h["race_id"] = h["race_id"].astype(str)
