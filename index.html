@@ -907,7 +907,9 @@ function researchHTML(r) {
     <div class="note">市場＝今のオッズから計算した見込み。実績補正＝市場の見込み×過去の実績の倍率。研究の中身と採用・不採用の理由は「データ」の研究ノートにあります。</div></div>`;
 }
 /* ---- 研究の予想（締切前オッズ×研究の補正：site/research_model.json。keirin_ev/research_model.py と同じ計算） ---- */
-let RSM = null;
+let RSM = null, RMK = null;
+const rmkOf = x => { if (!RMK) return null; let t = String(x.term ?? ""); const n = parseFloat(t); if (!isNaN(n)) t = String(Math.trunc(n));
+  return RMK[`${String(x.name || "").replace(/[ 　]/g, "")}|${String(x.pref || "").replace(/　/g, "").trim()}|${t}`] || null; };
 function rsModel(r, O) {
   if (!RSM || !O || !O.o.size || r.noNara) return null;
   const R = r.riders, L = new Map(R.map(x => [x.car, x])), W = RSM.w, a = RSM.alpha;
@@ -922,6 +924,7 @@ function rsModel(r, O) {
     if (m.length >= 2 && m[0].pos === 1 && m[1].pos === 2 && +m[1].score > +m[0].score) { bstr.add(m[0].car + "-" + m[1].car); if (np(m[0].pref) === np(m[1].pref)) bsp.add(m[0].car + "-" + m[1].car); }
   }
   const hc = heads.length === 1 ? heads[0].car : null, bank = BK?.v?.[r.venue]?.bank;
+  const rv = new Map(R.map(x => [x.car, rmkOf(x) || [0, 0, 0, 0]]));   // 選手ごとのずれ（テーマ10）
   const srt = [...O.o].sort((p, q) => p[1] - q[1]), rank = new Map(srt.map(([k], i) => [k, i + 1]));
   let Z0 = 0; for (const o of O.o.values()) Z0 += 1 / o;
   const w1 = new Map(); for (const [k, o] of O.o) { const c0 = +k.split("-")[0]; w1.set(c0, (w1.get(c0) || 0) + 1 / o); }
@@ -934,7 +937,8 @@ function rsModel(r, O) {
       bstr_hb: HB && bstr.has(x + "-" + y), bstr_sp_hb: HB && bsp.has(x + "-" + y), area3_1: area3.has(x), b1: multi(x) && L.get(x).pos === 2, t1: multi(x) && L.get(x).pos >= 3,
       line123_many: many && s12 && s23, bara_many: bmany && bara, hb_333: bank === 333 && HB, rank100: rank.get(k) > 100, rank300: rank.get(k) > 300,
       HH12: multi(x) && multi(y) && !s12 && L.get(x).pos === 1 && L.get(y).pos === 1, fav1: x === fav };
-    let v = a * Math.log(1 / o / Z0); for (const n in f) if (f[n]) v += W[n] || 0; z.set(k, v);
+    let v = a * Math.log(1 / o / Z0); for (const n in f) if (f[n]) v += W[n] || 0;
+    v += (W.r1 || 0) * rv.get(x)[0] + (W.r2 || 0) * rv.get(y)[1] + (W.r3 || 0) * rv.get(c)[2]; z.set(k, v);
   }
   const mx = Math.max(...z.values()); let S = 0; const e = new Map(); for (const [k, v] of z) { const t = Math.exp(v - mx); e.set(k, t); S += t; }
   const p = new Map([...e].map(([k, v]) => [k, v / S]));
@@ -950,11 +954,24 @@ function rsmHTML(r) {
   const top = [...M.p].sort((x, y) => y[1] - x[1]).slice(0, 6).map(([k]) => k);
   const buy = [...M.buy].sort((x, y) => O.o.get(x) - O.o.get(y));
   const c = RSM.check;
+  const QO = ODDS.date === Y?.date ? ODDS.qn?.get(String(r.race_id)) : null;
+  let qhtml = "";
+  if (QO && QO.o.size) {
+    const pq = new Map(); for (const [k, v] of M.p) { const [x, y] = k.split("-").map(Number), kk = `${Math.min(x, y)}=${Math.max(x, y)}`; pq.set(kk, (pq.get(kk) || 0) + v); }
+    const qb = [...QO.o].filter(([k, o]) => (pq.get(k) || 0) * o >= 1 && o <= 50).sort((a, b) => a[1] - b[1]);
+    const qw = xr ? `${Math.min(+xr.first, +xr.second)}=${Math.max(+xr.first, +xr.second)}` : null;
+    qhtml = `<div class="fl" style="margin-top:12px">2車複の研究の買い目 <span class="ks">試験中</span>（期待値1.0以上・50倍以下）${qb.length ? ` ${qb.length}点` : ""}</div>
+      ${qb.length ? qb.map(([k, o], i) => `<div class="orow${k === qw ? " hitbg" : ""}"><span class="no">${i + 1}</span><span class="cs">${k.split("=").map(n => car(n)).join("<i>=</i>")}${k === qw ? '<span class="hitm">　的中</span>' : ""}</span><span class="od">${o.toFixed(1)}<small>倍</small></span><span class="ev good">研究 ${pct(pq.get(k), 1)}<br><small>期待値 ${(pq.get(k) * o).toFixed(2)}</small></span></div>`).join("") : '<div class="note" style="margin:0">該当なし（見送り）。</div>'}
+      <div class="note">3連単のオッズから計算した見込みは、2車複のオッズより正確です（2年分で確認）。研究の見込みで割安な2車複を出していますが、確定オッズでは回収103%でも、締切1分前のオッズでは今のところ87%なので試験中です。</div>`;
+  }
+  const rk = r.riders.map(x => [x, rmkOf(x)]).filter(([, v]) => v && v[3] >= 20 && Math.abs(v[0]) >= .14);
+  const rkh = rk.length ? `<div class="fl" style="margin-top:12px">市場とのずれが続いている選手（過去2年・1着が市場の1.15倍以上／0.87倍以下）</div><div class="note" style="margin:0">${rk.map(([x, v]) => `${car(x.car)} ${esc(x.name.slice(0, 4))}：<b class="${v[0] > 0 ? "evg" : "dn2"}">${v[0] > 0 ? "人気以上に1着が来る" : "人気ほど1着が来ない"}</b>（市場の${Math.exp(v[0]).toFixed(2)}倍・${v[3]}走）`).join("<br>")}<br><small>過去のずれは翌年も半分ほど続きます（1年目の下位2割は2年目0.89倍、上位2割は1.06倍）。</small></div>` : "";
   return `<div class="card"><div class="h2">研究の予想 <small>${O.kind === "late" ? "締切1分前" : "締切6分前"}のオッズ×EV BANKの研究</small></div>
     <div class="fl">研究の見込みが高い並び</div>${top.map((k, i) => row(k, i + 1)).join("")}
     <div class="fl" style="margin-top:12px">研究の買い目（期待値0.9以上・100倍以下）${buy.length ? ` ${buy.length}点` : ""}</div>
     ${buy.length ? buy.map((k, i) => row(k, i + 1)).join("") : '<div class="note" style="margin:0">このレースは該当なし（見送り）。</div>'}
-    <div class="note">市場（オッズ）の見込みを土台に、研究で市場とずれが確かめられた形（先行ライン1本の先頭・番手が強いライン・ライン決着・別ラインの先頭同士の1・2着・333バンクなど）を上乗せし、大穴や3番手の1着などの買われすぎを割り引いたもの。1年目で補正を決め、2年目（${c.buy.pts.toLocaleString()}点）で確かめると、市場より当たり（平均対数確率 ${c.ll_mkt}→${c.ll_model}）、研究の買い目の回収は${Math.round(c.buy.roi * 100)}%（確定オッズ）。100%は超えていないので、買うかどうかの参考に。</div></div>`;
+    ${qhtml}${rkh}
+    <div class="note">市場（オッズ）の見込みを土台に、研究で市場とずれが確かめられた形（先行ライン1本の先頭・番手が強いライン・ライン決着・別ラインの先頭同士の1・2着・333バンクなど）を上乗せし、大穴や3番手の1着などの買われすぎを割り引き、選手ごとの市場とのずれ（過去2年）も加えたもの。1年目で補正を決め、2年目（${c.buy.pts.toLocaleString()}点）で確かめると、市場より当たり（平均対数確率 ${c.ll_mkt}→${c.ll_model}）、研究の買い目の回収は${Math.round(c.buy.roi * 100)}%（確定オッズ）。100%は超えていないので、買うかどうかの参考に。</div></div>`;
 }
 /* 研究ノート（site/research.json） */
 let RSN = null;
@@ -1259,7 +1276,8 @@ function recordHTML() {
     ${sm ? `<div class="fl" style="margin-top:12px">研究の予想（締切前オッズで採点）</div>
     <div class="tw2"><table class="ot rc"><tbody>
       <tr><td>当たった並びの見込み<br><small>${sm.n}レース・平均対数確率（大きいほど良い）</small></td><td>市場 ${(sm.ll_m / sm.n).toFixed(3)}</td><td>研究 <b>${(sm.ll_r / sm.n).toFixed(3)}</b></td></tr>
-      <tr><td>研究の買い目<br><small>期待値0.9以上・100倍以下・${sm.races}レース</small></td><td>的中<b>${sm.hit}</b>本・${sm.pts}点</td><td>回収<b>${P(sm.pay, sm.pts * 100)}</b></td></tr></tbody></table></div>` : ""}
+      <tr><td>研究の買い目<br><small>期待値0.9以上・100倍以下・${sm.races}レース</small></td><td>的中<b>${sm.hit}</b>本・${sm.pts}点</td><td>回収<b>${P(sm.pay, sm.pts * 100)}</b></td></tr>
+      ${T.rsq && T.rsq.pts ? `<tr><td>2車複の研究の買い目（試験中）<br><small>期待値1.0以上・50倍以下・${T.rsq.races}レース</small></td><td>的中<b>${T.rsq.hit}</b>本・${T.rsq.pts}点</td><td>回収<b>${P(T.rsq.pay, T.rsq.pts * 100)}</b></td></tr>` : ""}</tbody></table></div>` : ""}
     ${rsr.length ? `<div class="fl" style="margin-top:12px">研究の見方は本当に効いているか（締切前オッズの見込み→実際）</div>
     <div class="tw2"><table class="ot rc"><tbody>${rsr.map(r => `<tr><td>${r[0]}<br><small>${r[3]}</small></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</tbody></table></div>` : ""}
     <div class="fl" style="margin-top:12px">日ごと</div>
@@ -1502,9 +1520,10 @@ async function loadOdds(d) {
     for (const v of rows) if (!last.has(v[iR]) || v[iT] > last.get(v[iR])) last.set(v[iR], v[iT]);
     for (const v of rows) { const id = v[iR]; if (v[iT] !== last.get(id)) continue; const e0 = m.get(id); if (e0 && e0.kind === "late" && kind === "live") continue;
       let e = e0 && e0.kind === kind ? e0 : null; if (!e) { e = { kind, at: v[iT], o: new Map() }; m.set(id, e); } e.o.set(v[iC], +v[iO]); } };
-  const [late, live] = await Promise.all([fetchGz(`data/live/${d}/odds_late_trifecta.csv.gz`), fetchGz(`data/live/${d}/odds_live.csv.gz`)]);
+  const [late, live, lq] = await Promise.all([fetchGz(`data/live/${d}/odds_late_trifecta.csv.gz`), fetchGz(`data/live/${d}/odds_live.csv.gz`), fetchGz(`data/live/${d}/odds_late_quinella.csv.gz`)]);
   add(late, "late"); add(live, "live");
-  ODDS = { date: d, m };
+  const tri = new Map(m); m.clear(); add(lq, "late"); const qn = new Map(m); m.clear(); for (const [k, v] of tri) m.set(k, v);
+  ODDS = { date: d, m, qn };
 }
 const oddsOf = r => (ODDS.date === Y?.date ? ODDS.m.get(String(r.race_id)) : null) || null;
 async function load(force) {
@@ -1518,6 +1537,7 @@ async function load(force) {
   try { REC = await getJSON("site/record.json"); } catch (e) {}
   if (!RSN) { try { RSN = await getJSON("site/research.json"); } catch (e) {} }
   if (!RSM) { try { RSM = await getJSON("site/research_model.json"); } catch (e) {} }
+  if (!RMK) { try { RMK = (await getJSON("site/rider_mkt.json")).riders; } catch (e) {} }
   if (Y) { try { await loadOdds(Y.date); } catch (e) {} }
   S.date = null;
   const y = window.scrollY; render(); window.scrollTo(0, y);

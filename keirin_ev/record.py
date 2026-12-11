@@ -17,13 +17,30 @@ ROOT = os.path.join(os.path.dirname(__file__), "..")
 OUT = os.path.join(ROOT, "site", "record.json")
 KEYS = ("tenkai", "honmei", "rec", "hit", "line3", "rs_sole1", "rs_sole12", "rs_area3", "rs_bante")
 RS = ("rs_sole1", "rs_sole12", "rs_area3", "rs_bante")   # 研究の見方：該当数・市場の見込みの合計・実際に来た数
-KEYS = KEYS + ("rsm",)   # 研究の予想：締切前オッズでの精度（市場と比べる）と、研究の買い目（期待値0.9以上・100倍以下）の成績
+KEYS = KEYS + ("rsm", "rsq")   # 研究の予想：締切前オッズでの精度（市場と比べる）と、研究の買い目（期待値0.9以上・100倍以下）の成績
 
 
 try:
     BANKS = {k: v.get("bank") for k, v in json.load(open(os.path.join(ROOT, "site", "bank.json"), encoding="utf-8"))["v"].items()}
 except Exception:
     BANKS = {}
+
+
+QLATE, QRES = {}, {}
+
+
+def _qload(date):
+    """締切1分前の2車複オッズと2車複の結果"""
+    f = os.path.join(ROOT, "data", "live", date, "odds_late_quinella.csv.gz")
+    if os.path.exists(f):
+        Q = pd.read_csv(f, dtype={"race_id": str}); Q = Q[Q.odds > 0]
+        Q = Q[Q.taken_at == Q.groupby("race_id").taken_at.transform("max")]
+        QLATE[date] = {rid: dict(zip(g.combo, g.odds)) for rid, g in Q.groupby("race_id")}
+    f = os.path.join(ROOT, "data", "live", date, "results.csv")
+    if os.path.exists(f):
+        R = pd.read_csv(f, dtype={"race_id": str})
+        if "qn_combo" in R:
+            QRES[date] = {x.race_id: (str(x.qn_combo), float(x.qn_payout)) for x in R.itertuples() if x.qn_combo == x.qn_combo and x.qn_payout == x.qn_payout}
 
 
 def _late(date):
@@ -61,7 +78,7 @@ def _bcar(date):
 def _empty():
     return dict(tenkai=dict(n=0, hit=0), honmei=dict(n=0, hit=0), rec=dict(n=0, pts=0, hit=0, pay=0.0),
                 hit=dict(n=0, pts=0, hit=0, pay=0.0), line3=dict(n=0, pts=0, hit=0, pay=0.0, mkt=0.0),
-                **{k: dict(n=0, mkt=0.0, hit=0) for k in RS}, rsm=dict(n=0, ll_m=0.0, ll_r=0.0, races=0, pts=0, hit=0, pay=0.0))
+                **{k: dict(n=0, mkt=0.0, hit=0) for k in RS}, rsm=dict(n=0, ll_m=0.0, ll_r=0.0, races=0, pts=0, hit=0, pay=0.0), rsq=dict(races=0, pts=0, hit=0, pay=0.0))
 
 
 def _add(t, s):
@@ -76,6 +93,9 @@ def day(date):
         return None
     doc = json.load(open(f, encoding="utf-8"))
     res, late, bc = _results(date), _late(date), _bcar(date)
+    _qload(date)
+    for r in doc.get("races", []):
+        r["_date"] = date
     s = _empty()
     for r in doc.get("races", []):
         rid = str(r.get("race_id"))
@@ -110,12 +130,30 @@ def day(date):
     return s
 
 
+_M = None
+
+
+def _model():
+    global _M
+    if _M is None:
+        from . import research_model as rm
+        _M = rm.load()
+        try:
+            _M["_rider_updated"] = json.load(open(os.path.join(ROOT, "site", "rider_mkt.json"), encoding="utf-8"))["updated"]
+        except Exception:
+            _M["_rider_updated"] = "9999"
+    return _M
+
+
 def _rsm(s, r, R, o, Z, win, pay):
     import math
     from . import research_model as rm
     try:
         bank = BANKS.get(r.get("venue"))
-        p = rm.probs(R, o, bank)
+        M = _model()
+        if r.get("_date", "") <= M.get("_rider_updated", ""):
+            M = dict(M, riders={})                # 選手ごとのずれは、計算に使った日より後のレースだけに使う（答えを知った採点にしない）
+        p = rm.probs(R, o, bank, M)
     except Exception:
         return
     if not p or win not in p or win not in o:
@@ -126,6 +164,15 @@ def _rsm(s, r, R, o, Z, win, pay):
         t["races"] += 1; t["pts"] += len(b)
         if win in b:
             t["hit"] += 1; t["pay"] += pay
+    # 2車複の研究の買い目（試験中）：締切1分前の2車複オッズ
+    qo = QLATE.get(r.get("_date"), {}).get(str(r.get("race_id")))
+    qx = QRES.get(r.get("_date"), {}).get(str(r.get("race_id")))
+    if qo and qx:
+        qb = rm.q_buys(rm.quinella(p), qo); u = s["rsq"]
+        if qb:
+            u["races"] += 1; u["pts"] += len(qb)
+            if qx[0] in qb:
+                u["hit"] += 1; u["pay"] += qx[1]
 
 
 def _research(s, R, combo, o, Z, win):
@@ -165,6 +212,9 @@ def build(log=print):
         s = day(d)
         if s and s["honmei"]["n"]:
             s["line3"]["mkt"] = round(s["line3"]["mkt"], 3)
+            for k in ("rsm", "rsq"):                 # 研究の予想の採点は、一度数えた日は数え直さない（後から作った補正で過去を採点しない）
+                if d in old and (old[d].get(k) or {}).get("pts") is not None and (old[d].get(k) or {}).get("races"):
+                    s[k] = old[d][k]
             old[d] = dict(date=d, **s)
     days, tot = [old[d] for d in sorted(old)], _empty()
     for x in days:
@@ -173,11 +223,12 @@ def build(log=print):
         for k in RS:
             x[k]["mkt"] = round(x[k]["mkt"], 3)
         x["rsm"] = {a: (round(v, 3) if isinstance(v, float) else v) for a, v in x["rsm"].items()}
+        x["rsq"] = {a: (round(v, 3) if isinstance(v, float) else v) for a, v in x["rsq"].items()}
         _add(tot, x)
     tot["line3"]["mkt"] = round(tot["line3"]["mkt"], 3)
     for k in RS:
         tot[k]["mkt"] = round(tot[k]["mkt"], 3)
-    tot["rsm"]["ll_m"] = round(tot["rsm"]["ll_m"], 3); tot["rsm"]["ll_r"] = round(tot["rsm"]["ll_r"], 3); tot["rsm"]["pay"] = round(tot["rsm"]["pay"])
+    tot["rsm"]["ll_m"] = round(tot["rsm"]["ll_m"], 3); tot["rsm"]["ll_r"] = round(tot["rsm"]["ll_r"], 3); tot["rsm"]["pay"] = round(tot["rsm"]["pay"]); tot["rsq"]["pay"] = round(tot["rsq"]["pay"])
     tot["rec"]["pay"] = round(tot["rec"]["pay"]); tot["hit"]["pay"] = round(tot["hit"]["pay"]); tot["line3"]["pay"] = round(tot["line3"]["pay"])
     doc = dict(updated=pd.Timestamp.now(tz="Asia/Tokyo").strftime("%Y-%m-%d %H:%M"), days=days[::-1], total=tot)
     with open(OUT, "w", encoding="utf-8") as fp:

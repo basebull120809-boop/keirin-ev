@@ -323,6 +323,9 @@ def main():
     elif a.cmd == "bank":                        # バンク（競輪場）ごとの傾向（決まり手・S/B・位置・風）→ site/bank.json
         from keirin_ev.bank import build as bank_build
         bank_build()
+    elif a.cmd == "ridermkt":                    # 研究テーマ10：選手ごとの市場とのずれ → site/rider_mkt.json（研究の予想で使う）
+        from keirin_ev.ridermkt import build as rm_build
+        rm_build()
     elif a.cmd == "record":                      # サイトに出した予想の実績（展開・本命・おすすめ・的中重視・ライン3人）→ site/record.json
         from keirin_ev.record import build as rec_build
         rec_build()

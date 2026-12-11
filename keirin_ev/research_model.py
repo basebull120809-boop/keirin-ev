@@ -14,7 +14,12 @@ BUY_EV, BUY_OMAX = 0.9, 100
 
 
 def load():
-    return json.load(open(os.path.join(ROOT, "site", "research_model.json"), encoding="utf-8"))
+    M = json.load(open(os.path.join(ROOT, "site", "research_model.json"), encoding="utf-8"))
+    try:
+        M["riders"] = json.load(open(os.path.join(ROOT, "site", "rider_mkt.json"), encoding="utf-8"))["riders"]
+    except Exception:
+        M["riders"] = {}
+    return M
 
 
 def probs(riders, odds, bank=None, M=None):
@@ -40,6 +45,9 @@ def probs(riders, odds, bank=None, M=None):
             except (TypeError, ValueError):
                 pass
     hc = heads[0]["car"] if len(heads) == 1 else None
+    from .ridermkt import key as rkey
+    RM = M.get("riders") or {}
+    rv = {x["car"]: RM.get(rkey(x.get("name"), x.get("pref"), x.get("term")), [0, 0, 0, 0]) for x in riders}   # 選手ごとのずれ（テーマ10）
     rank = {k: i + 1 for i, (k, _) in enumerate(sorted(odds.items(), key=lambda kv: kv[1]))}
     Z0 = sum(1 / v for v in odds.values()); W, a = M["w"], M["alpha"]
     win1 = {}
@@ -59,7 +67,8 @@ def probs(riders, odds, bank=None, M=None):
                  line123_many=many and s12 and s23, bara_many=bmany and not s12 and not s23 and not s13, hb_333=bank == 333 and HB,
                  rank100=rank[k] > 100, rank300=rank[k] > 300,
                  HH12=multi(x) and multi(y) and not s12 and L[x]["pos"] == 1 and L[y]["pos"] == 1, fav1=x == fav)
-        z[k] = a * math.log(1 / o / Z0) + sum(W.get(n, 0) for n, v in f.items() if v)
+        z[k] = a * math.log(1 / o / Z0) + sum(W.get(n, 0) for n, v in f.items() if v) \
+            + W.get("r1", 0) * rv[x][0] + W.get("r2", 0) * rv[y][1] + W.get("r3", 0) * rv[c][2]
     if not z:
         return {}
     mx = max(z.values()); e = {k: math.exp(v - mx) for k, v in z.items()}; S = sum(e.values())
@@ -68,3 +77,19 @@ def probs(riders, odds, bank=None, M=None):
 
 def buys(p, odds):
     return [k for k, v in p.items() if v * odds[k] >= BUY_EV and odds[k] <= BUY_OMAX]
+
+
+Q_EV, Q_OMAX = 1.0, 50
+
+
+def quinella(p):
+    """3連単の研究の見込み → 2車複の見込み"""
+    out = {}
+    for k, v in p.items():
+        a, b, _ = map(int, k.split("-")); kk = f"{min(a, b)}={max(a, b)}"; out[kk] = out.get(kk, 0) + v
+    return out
+
+
+def q_buys(pq, qodds):
+    """2車複の研究の買い目（試験中）：期待値1.0以上・50倍以下"""
+    return [k for k, o in qodds.items() if pq.get(k, 0) * o >= Q_EV and o <= Q_OMAX]
