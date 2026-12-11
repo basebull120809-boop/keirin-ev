@@ -924,13 +924,16 @@ function rsModel(r, O) {
   const hc = heads.length === 1 ? heads[0].car : null, bank = BK?.v?.[r.venue]?.bank;
   const srt = [...O.o].sort((p, q) => p[1] - q[1]), rank = new Map(srt.map(([k], i) => [k, i + 1]));
   let Z0 = 0; for (const o of O.o.values()) Z0 += 1 / o;
+  const w1 = new Map(); for (const [k, o] of O.o) { const c0 = +k.split("-")[0]; w1.set(c0, (w1.get(c0) || 0) + 1 / o); }
+  const fav = [...w1].sort((p, q) => q[1] - p[1])[0]?.[0];
   const z = new Map();
   for (const [k, o] of O.o) {
     const [x, y, c] = k.split("-").map(Number); if (!L.has(x) || !L.has(y) || !L.has(c)) continue;
     const s12 = same(x, y), s23 = same(y, c), s13 = same(x, c), HB = s12 && L.get(x).pos === 1 && L.get(y).pos === 2, bara = !s12 && !s23 && !s13;
     const f = { HB, HBT: HB && s23 && L.get(c).pos === 3, line123: s12 && s23, bara, sole_h1: x === hc, sole_hb: HB && x === hc,
       bstr_hb: HB && bstr.has(x + "-" + y), bstr_sp_hb: HB && bsp.has(x + "-" + y), area3_1: area3.has(x), b1: multi(x) && L.get(x).pos === 2, t1: multi(x) && L.get(x).pos >= 3,
-      line123_many: many && s12 && s23, bara_many: bmany && bara, hb_333: bank === 333 && HB, rank100: rank.get(k) > 100, rank300: rank.get(k) > 300 };
+      line123_many: many && s12 && s23, bara_many: bmany && bara, hb_333: bank === 333 && HB, rank100: rank.get(k) > 100, rank300: rank.get(k) > 300,
+      HH12: multi(x) && multi(y) && !s12 && L.get(x).pos === 1 && L.get(y).pos === 1, fav1: x === fav };
     let v = a * Math.log(1 / o / Z0); for (const n in f) if (f[n]) v += W[n] || 0; z.set(k, v);
   }
   const mx = Math.max(...z.values()); let S = 0; const e = new Map(); for (const [k, v] of z) { const t = Math.exp(v - mx); e.set(k, t); S += t; }
@@ -951,7 +954,7 @@ function rsmHTML(r) {
     <div class="fl">研究の見込みが高い並び</div>${top.map((k, i) => row(k, i + 1)).join("")}
     <div class="fl" style="margin-top:12px">研究の買い目（期待値0.9以上・100倍以下）${buy.length ? ` ${buy.length}点` : ""}</div>
     ${buy.length ? buy.map((k, i) => row(k, i + 1)).join("") : '<div class="note" style="margin:0">このレースは該当なし（見送り）。</div>'}
-    <div class="note">市場（オッズ）の見込みを土台に、研究で市場とずれが確かめられた形（先行ライン1本の先頭・番手が強いライン・ライン決着・333バンクなど）を上乗せし、大穴や3番手の1着などの買われすぎを割り引いたもの。1年目で補正を決め、2年目（${c.buy.pts.toLocaleString()}点）で確かめると、市場より当たり（平均対数確率 ${c.ll_mkt}→${c.ll_model}）、研究の買い目の回収は${Math.round(c.buy.roi * 100)}%（確定オッズ）。100%は超えていないので、買うかどうかの参考に。</div></div>`;
+    <div class="note">市場（オッズ）の見込みを土台に、研究で市場とずれが確かめられた形（先行ライン1本の先頭・番手が強いライン・ライン決着・別ラインの先頭同士の1・2着・333バンクなど）を上乗せし、大穴や3番手の1着などの買われすぎを割り引いたもの。1年目で補正を決め、2年目（${c.buy.pts.toLocaleString()}点）で確かめると、市場より当たり（平均対数確率 ${c.ll_mkt}→${c.ll_model}）、研究の買い目の回収は${Math.round(c.buy.roi * 100)}%（確定オッズ）。100%は超えていないので、買うかどうかの参考に。</div></div>`;
 }
 /* 研究ノート（site/research.json） */
 let RSN = null;

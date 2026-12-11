@@ -42,6 +42,10 @@ def probs(riders, odds, bank=None, M=None):
     hc = heads[0]["car"] if len(heads) == 1 else None
     rank = {k: i + 1 for i, (k, _) in enumerate(sorted(odds.items(), key=lambda kv: kv[1]))}
     Z0 = sum(1 / v for v in odds.values()); W, a = M["w"], M["alpha"]
+    win1 = {}
+    for k, o in odds.items():
+        c0 = int(k.split("-")[0]); win1[c0] = win1.get(c0, 0) + 1 / o
+    fav = max(win1, key=win1.get) if win1 else None                # 市場の1着の本命
     z = {}
     for k, o in odds.items():
         x, y, c = map(int, k.split("-"))
@@ -53,8 +57,9 @@ def probs(riders, odds, bank=None, M=None):
                  sole_h1=x == hc, sole_hb=HB and x == hc, bstr_hb=HB and (x, y) in bstr, bstr_sp_hb=HB and (x, y) in bstr_sp,
                  area3_1=x in area3, b1=multi(x) and L[x]["pos"] == 2, t1=multi(x) and L[x]["pos"] >= 3,
                  line123_many=many and s12 and s23, bara_many=bmany and not s12 and not s23 and not s13, hb_333=bank == 333 and HB,
-                 rank100=rank[k] > 100, rank300=rank[k] > 300)
-        z[k] = a * math.log(1 / o / Z0) + sum(W[n] for n, v in f.items() if v)
+                 rank100=rank[k] > 100, rank300=rank[k] > 300,
+                 HH12=multi(x) and multi(y) and not s12 and L[x]["pos"] == 1 and L[y]["pos"] == 1, fav1=x == fav)
+        z[k] = a * math.log(1 / o / Z0) + sum(W.get(n, 0) for n, v in f.items() if v)
     if not z:
         return {}
     mx = max(z.values()); e = {k: math.exp(v - mx) for k, v in z.items()}; S = sum(e.values())
