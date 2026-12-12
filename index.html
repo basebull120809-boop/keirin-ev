@@ -1541,6 +1541,7 @@ function recordHTML() {
     <div class="tw2"><table class="ot rc"><tbody>
       <tr><td>当たった並びの見込み<br><small>${sm.n}レース・平均対数確率（大きいほど良い）</small></td><td>市場 ${(sm.ll_m / sm.n).toFixed(3)}</td><td>研究 <b>${(sm.ll_r / sm.n).toFixed(3)}</b></td></tr>
       <tr><td>研究の買い目<br><small>期待値0.9以上・100倍以下・${sm.races}レース</small></td><td>的中<b>${sm.hit}</b>本・${sm.pts}点</td><td>回収<b>${P(sm.pay, sm.pts * 100)}</b></td></tr>
+      ${T.rsa1 && T.rsa1.pts ? `<tr><td><b>A級1班だけ</b>の研究の買い目（勝てる隙の候補）<br><small>2年の検証では回収103%・${T.rsa1.races}レース</small></td><td>的中<b>${T.rsa1.hit}</b>本・${T.rsa1.pts}点</td><td>回収<b>${P(T.rsa1.pay, T.rsa1.pts * 100)}</b></td></tr>` : ""}
       ${T.rsq && T.rsq.pts ? `<tr><td>2車複の研究の買い目（試験中）<br><small>期待値1.0以上・50倍以下・${T.rsq.races}レース</small></td><td>的中<b>${T.rsq.hit}</b>本・${T.rsq.pts}点</td><td>回収<b>${P(T.rsq.pay, T.rsq.pts * 100)}</b></td></tr>` : ""}</tbody></table></div>` : ""}
     ${rsr.length ? `<div class="fl" style="margin-top:12px">研究の見方は本当に効いているか（人気で100回のはず→実際の回数）</div>
     <div class="tw2"><table class="ot rc"><tbody>${rsr.map(r => `<tr><td>${r[0]}<br><small>${r[3]}</small></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</tbody></table></div>` : ""}
