@@ -329,6 +329,7 @@ table.ot td.evg{color:var(--good)}table.ot td.dn2{color:var(--red)}
 .kts{list-style:none;padding:0;margin:8px 0}.kts li{font-size:14px;line-height:1.8;padding:6px 0;border-bottom:1px dashed var(--line)}.kts li span{display:inline-block;font-size:11px;font-weight:900;border-radius:4px;padding:0 6px;margin-right:6px;vertical-align:2px}.kts li.up span{background:#e3f5ea;color:var(--good)}.kts li.dn span{background:var(--red2);color:var(--red)}
 .pdr{display:grid;grid-template-columns:44px 1fr;gap:6px;align-items:start;padding:8px 2px;border-bottom:1px solid var(--line);font-size:14px}.pdr small{color:var(--mute);font-size:12px}.pdr small b{color:var(--red)}.pdl{font-size:12px;font-weight:900;color:#fff;background:var(--navy);border-radius:6px;text-align:center;padding:3px 0;margin-top:2px}.pd1 .pdl{background:var(--red)}.pdw{font-size:12.5px;line-height:1.7;margin-top:2px}
 .sml{border:1px solid var(--line);border-radius:10px;padding:6px 8px;margin:6px 0}.smh{font-size:14px;font-weight:900;display:grid;grid-template-columns:auto auto 1fr;gap:6px;align-items:center}.smh b{font-family:var(--num);color:var(--red)}.smk{display:grid;grid-template-columns:78px 1fr 64px;gap:6px;align-items:center;font-size:12.5px;padding:3px 0 3px 8px;border-top:1px dashed var(--line)}.smk b{text-align:right;font-family:var(--num)}.smw{grid-column:1/4;font-size:11.5px;color:var(--mute)}.smt{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}.smt th:first-child{width:36%}.smt th{font-size:11px;color:var(--mute);font-weight:700;padding:3px}.smt td{padding:4px 3px;text-align:right;font-family:var(--num);border-bottom:1px solid var(--line)}.smt td:first-child{text-align:left;font-family:inherit;white-space:nowrap;overflow:hidden}.smt .smo{color:var(--mute)}.smr{color:var(--red);font-size:10px;margin-left:2px}.smp{margin:4px 0;padding-left:18px;font-size:13px;line-height:1.8}.smx{display:flex;align-items:center;gap:4px;font-size:15px;padding:5px 4px;border-bottom:1px solid var(--line)}.smx i{font-style:normal;color:var(--mute)}.smx b{margin-left:auto;font-family:var(--num)}
+.smlog{font-size:12px;line-height:1.7;margin:4px 0;color:var(--ink)}.sbw{position:relative}.sbr{position:absolute;left:0;right:0;top:0;height:28px;display:grid;grid-template-columns:92px 1fr 64px;gap:6px;align-items:center;font-size:12.5px;transition:transform .25s}.sbr b{text-align:right;font-family:var(--num)}.sbr .pb i{transition:none}
 .kod{margin:12px 0 4px;border:1px solid var(--line);border-radius:10px;padding:8px 10px}.kod summary{font-size:13px;font-weight:900;color:var(--navy);cursor:pointer}.kod summary small{font-weight:400;color:var(--mute);margin-left:6px}
 .ktl{font-size:12px;font-weight:900;color:var(--red);margin:10px 0 4px}.ktb{display:flex;align-items:center;gap:4px;font-size:16px;padding:6px 4px;border-bottom:1px solid var(--line)}.ktb i{font-style:normal;color:var(--mute);margin:0 1px}.ktb .mk{font-weight:900;color:var(--red);width:20px}.ktb .o{margin-left:auto;font-family:var(--num);font-weight:900}
 .ktf{font-size:11px;color:var(--mute);margin-top:8px;line-height:1.6}.morebtn{display:block;width:100%;border:1px dashed var(--navy);background:#fff;color:var(--navy);border-radius:12px;padding:12px;font-weight:900;font-size:14px;margin:12px 0;font-family:inherit}
@@ -1317,7 +1318,7 @@ function simRace(r, li, kk, out) {
   let seed = 20261213; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
   const pickW = w => { let s = 0; for (const v of w) s += v; let x = rnd() * s; for (let i = 0; i < w.length; i++) { x -= w[i]; if (x <= 0) return i; } return w.length - 1; };
   const sm = z => { const m = Math.max(...z); return z.map(v => Math.exp(v - m)); };
-  const N = 10000, tri = new Map(), fin = cars.map(() => [0, 0, 0]), scen = new Map();
+  const N = 10000, tri = new Map(), fin = cars.map(() => [0, 0, 0]), scen = new Map(), wins = new Int8Array(N), samples = [];
   const memo = new Map();
   for (let t = 0; t < N; t++) {
     const sc = T[pickW(T.map(x => x.p))], k = kk || SIMK[pickW(SIMK.map(z => sc.out[z] || 0))];
@@ -1338,10 +1339,88 @@ function simRace(r, li, kk, out) {
     if (!m3) { const c3 = cars.map((_, j) => j).filter(j => j !== a && j !== b); m3 = [c3, sm(c3.map(j => { const q = rel(a, j), u = rel(b, j); return util(3, k, j, { inL: inL(j), inL_h: inLh(j), w_next: q[0], w_prev: q[1], w_same: q[2], s_next: u[0], s_prev: u[1], s_same: u[2] }); }))]; memo.set(k3, m3); }
     const c = m3[0][pickW(m3[1])];
     const key = `${cars[a]}-${cars[b]}-${cars[c]}`; tri.set(key, (tri.get(key) || 0) + 1);
-    fin[a][0]++; fin[b][1]++; fin[c][2]++;
+    fin[a][0]++; fin[b][1]++; fin[c][2]++; wins[t] = a;
+    if (samples.length < 400) samples.push({ i: sc.i, line: sc.line, k, top: [cars[a], cars[b], cars[c]] });
     const sk = `${sc.i}|${k}`; const e = scen.get(sk) || { i: sc.i, line: sc.line, k, n: 0, win: new Map() }; e.n++; e.win.set(cars[a], (e.win.get(cars[a]) || 0) + 1); scen.set(sk, e);
   }
-  return { N, cars, tri, fin, scen, R };
+  return { N, cars, tri, fin, scen, R, wins, samples };
+}
+/* ---- 動くシミュレーター：仮想レース1回をバンクの上で再現／1着の回数が1万回まで伸びる表 ---- */
+const SIMA = { n: 0, raf: null };
+function trackPt(u, lane) {   // u：周の位置（0〜1、0＝ゴール線）、lane：外へのずれ → SVGの座標
+  const W = 150, R = 52, cx = 175, cy = 92, P = 2 * W + 2 * Math.PI * R; let d = ((u % 1) + 1) % 1 * P;
+  const r = R + 9 + lane * 9;
+  if (d < W) return [cx + W / 2 - d, cy + r];                                   // ホームの直線（右→左）
+  d -= W; if (d < Math.PI * R) { const a = Math.PI / 2 + d / R; return [cx - W / 2 + r * Math.cos(a), cy + r * Math.sin(a)]; }
+  d -= Math.PI * R; if (d < W) return [cx - W / 2 + d, cy - r];                  // バックの直線（左→右）
+  d -= W; const a = -Math.PI / 2 + d / R; return [cx + W / 2 + r * Math.cos(a), cy + r * Math.sin(a)];
+}
+function trackSVG(r) {
+  const R = 52, W = 150, cx = 175, cy = 92, path = rr => `M${cx + W / 2},${cy + rr} H${cx - W / 2} A${rr},${rr} 0 0 1 ${cx - W / 2},${cy - rr} H${cx + W / 2} A${rr},${rr} 0 0 1 ${cx + W / 2},${cy + rr} Z`;
+  const riders = r.riders.slice().sort((a, b) => b.car - a.car).map(x => `<g class="srd" data-c="${x.car}" transform="translate(-50,-50)"><circle r="8.5" fill="var(--c${x.car})" stroke="#333" stroke-width="1"/><text text-anchor="middle" dy="3.6" font-size="10" font-weight="900" fill="var(--t${x.car})">${x.car}</text></g>`).join("");
+  return `<svg id="simtrack" viewBox="0 0 350 190" style="width:100%;display:block;background:#2f6b3a;border-radius:12px">
+    <path d="${path(R + 34)}" fill="#c9a77a"/><path d="${path(R - 2)}" fill="#2f6b3a"/>
+    <path d="${path(R + 9)}" fill="none" stroke="#fff" stroke-width=".6" stroke-dasharray="3 3" opacity=".7"/>
+    <line x1="${cx + 40}" y1="${cy + R - 2}" x2="${cx + 40}" y2="${cy + R + 34}" stroke="#fff" stroke-width="2"/><text x="${cx + 40}" y="${cy + R + 44}" text-anchor="middle" font-size="9" fill="#fff">ゴール</text>
+    <text x="${cx}" y="${cy - 8}" text-anchor="middle" font-size="12" font-weight="900" fill="#fff" id="simphase">▶を押すと1回走ります</text>
+    <text x="${cx}" y="${cy + 10}" text-anchor="middle" font-size="10" fill="#e8f3ea" id="simsub"></text>${riders}</svg>`;
+}
+function simPlay(r) {
+  const S0 = SIMS.cache, svg = document.getElementById("simtrack"); if (!S0 || !svg || !S0.samples.length) return;
+  cancelAnimationFrame(SIMA.raf);
+  const sp = S0.samples[SIMA.n++ % S0.samples.length], cars = S0.cars, L = sp.line;
+  const lines = (r.lines || []).map(l => l.cars.filter(c => cars.includes(c))).filter(l => l.length);
+  const st = r.start?.lines?.[0]?.[0] || lines[0] || [];
+  const stL = lines.find(l => l.join() === st.filter(c => cars.includes(c)).join()) || lines[0];
+  // 初手：前受けのライン → ほか → 主導権ラインは後ろから（後ろ攻め）
+  let O0 = [...stL, ...lines.filter(l => l !== stL && l.join() !== L.join()).flat()]; if (stL.join() !== L.join()) O0 = O0.concat(L);
+  O0 = O0.concat(cars.filter(c => !O0.includes(c)));
+  const O1 = [...L, ...O0.filter(c => !L.includes(c))];                         // 打鐘：主導権ラインが前へ
+  const rest = O1.filter(c => !sp.top.includes(c)), O3 = [...sp.top, ...rest];  // ゴール
+  const idx = (O, c) => O.indexOf(c), sm = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+  const winLine = lines.find(l => l.includes(sp.top[0])) || [sp.top[0]];
+  const KN = { nige: "逃げ切り", bante: "番手から", makuri: "別線の捲り", sashi: "別線の差し" };
+  const nmc = c => `${c}番${(r.riders.find(x => x.car === c)?.name || "").slice(0, 3)}`;
+  const ph = document.getElementById("simphase"), sub = document.getElementById("simsub"), nodes = [...svg.querySelectorAll(".srd")];
+  const T = 9000, t0 = performance.now(), LAPS = 2.25, G = .03;
+  const frame = now => {
+    const t = Math.min((now - t0) / T, 1);
+    ph.textContent = t < .3 ? "周回中（初手）" : t < .5 ? "赤板〜打鐘：主導権の取り合い" : t < .72 ? `${L.join("-")}${L.length > 1 ? "ライン" : "番"}が主導権` : t < .97 ? "最終バック〜4角" : `ゴール：${sp.top.join("-")}`;
+    sub.textContent = t < .72 ? "" : t < .97 ? `決まり方：${KN[sp.k]}` : `${KN[sp.k]}で ${nmc(sp.top[0])} が1着`;
+    const a = sm((t - .3) / .2), b = sm((t - .74) / .24);
+    const lead = -0.25 + LAPS * t + 35 / (300 + 2 * Math.PI * 52);   // 先頭がちょうどゴール線で終わる
+    for (const g of nodes) {
+      const c = +g.dataset.c; if (!cars.includes(c)) { g.setAttribute("opacity", "0"); continue; }
+      const i0 = idx(O0, c), i1 = idx(O1, c), i3 = idx(O3, c);
+      const p = t < .5 ? i0 + (i1 - i0) * a : i1 + (i3 - i1) * b;
+      let lane = 0;
+      if (t >= .3 && t < .5 && L.includes(c) && i1 < i0) lane = Math.sin(Math.PI * a) * 1.2;                     // 主導権ラインは外から上がる
+      if (t >= .74 && i3 < i1) lane = (sp.k === "sashi" && c === sp.top[0] ? -.6 : 1) * Math.sin(Math.PI * Math.min(b * 1.15, 1)) * 1.2;   // 捲り・差し
+      if (t >= .74 && sp.k === "makuri" && winLine.includes(c) && i3 < i1) lane = Math.max(lane, Math.sin(Math.PI * Math.min(b * 1.1, 1)) * 1.4);
+      const [x, y] = trackPt(lead - G * p, lane);
+      g.setAttribute("transform", `translate(${x.toFixed(1)},${y.toFixed(1)})`); g.setAttribute("opacity", "1");
+    }
+    if (t < 1) SIMA.raf = requestAnimationFrame(frame);
+    else { const box = document.getElementById("simlog"); if (box) box.innerHTML = `<b>${SIMA.n}回目</b>：${L.join("-")}${L.length > 1 ? "ライン" : "番"}が主導権 → ${KN[sp.k]} → <b>${sp.top.join("-")}</b>` + (box.innerHTML ? "<br>" + box.innerHTML.split("<br>").slice(0, 4).join("<br>") : ""); }
+  };
+  SIMA.raf = requestAnimationFrame(frame);
+}
+function simRun() {   // 1着の回数が、仮想レース1万回ぶん伸びていく表
+  const S0 = SIMS.cache, box = document.getElementById("simbars"); if (!S0 || !box) return;
+  cancelAnimationFrame(SIMA.raf2);
+  const { N, wins, cars } = S0, cnt = cars.map(() => 0), T = 4000, t0 = performance.now(); let done = 0;
+  const rows = [...box.querySelectorAll(".sbr")], cnum = document.getElementById("simcnt");
+  const frame = now => {
+    const t = Math.min((now - t0) / T, 1), upto = Math.floor(N * t * t);
+    for (; done < upto; done++) cnt[wins[done]]++;
+    const mx = Math.max(1, ...cnt);
+    const ord = cars.map((c, i) => [c, cnt[i]]).sort((a, b) => b[1] - a[1]);
+    ord.forEach(([c, v], k) => { const el = rows.find(e => +e.dataset.c === c); if (!el) return; el.style.transform = `translateY(${k * 30}px)`;
+      el.querySelector("i").style.width = `${(v / mx * 100).toFixed(1)}%`; el.querySelector("b").textContent = v.toLocaleString() + "回"; });
+    cnum.textContent = `${done.toLocaleString()}回走らせた`;
+    if (t < 1) SIMA.raf2 = requestAnimationFrame(frame);
+  };
+  SIMA.raf2 = requestAnimationFrame(frame);
 }
 function simHTML2(r) {
   if (r.noNara || !r.tenkai || !r.tenkai.length) return "";
@@ -1388,6 +1467,11 @@ function simHTML2(r) {
   const tops = top(8).map(([k, v]) => `<div class="smx${k === win ? " hitbg" : ""}"><span>${k.split("-").map(c => car(c)).join("<i>▶</i>")}</span><b>${fmt(v)}回</b></div>`).join("");
   return `<div class="card"><div class="h2">レースシミュレーター <small>仮想レース1万回</small></div>
     ${ctl}
+    <div class="ktl">1回走らせてみる（バンクの上で再現）</div>${trackSVG(r)}
+    <div class="pkr" style="margin-top:6px"><button class="pkb wide on" data-splay="1">▶ 1回走らせる</button><button class="pkb wide on" data-srun="1">⏩ 1万回を早送り</button></div>
+    <div id="simlog" class="smlog"></div>
+    <div class="ktl">1着の回数（早送りで1万回まで伸びます）<small id="simcnt" style="font-weight:400;color:var(--mute);margin-left:6px">1万回走らせた</small></div>
+    <div id="simbars" class="sbw" style="height:${cars.length * 30}px">${cars.map((c, i) => [c, fin[i][0]]).sort((a, b) => b[1] - a[1]).map(([c, v], k) => `<div class="sbr" data-c="${c}" style="transform:translateY(${k * 30}px)"><span>${car(c)}${esc((Lm.get(c)?.name || "").slice(0, 3))}</span><span class="pb"><i style="width:${(v / Math.max(...fin.map(f => f[0])) * 100).toFixed(1)}%"></i></span><b>${fmt(v)}回</b></div>`).join("")}</div>
     <div class="ktl">展開の分かれ道（1万回のうち）</div>${tree}
     <div class="ktl">着順の分布（1万回のうち、何回その着か）</div>${dist}
     <div class="ktl">要点</div><ul class="smp">${pts.map(t => `<li>${t}</li>`).join("")}</ul>
@@ -1869,7 +1953,7 @@ function openVenue(v) {
 
 /* ---- 操作 ---- */
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-v],[data-venue],[data-strat],[data-nota],[data-tbl],[data-easy],[data-pk],[data-wl],[data-wk],[data-sl],[data-sk],[data-so],#openall,#back,#menu,#mClose,#mReload,#mAbout,#fabUp,#fabType,#prev,#nextR");
+  const t = e.target.closest("[data-v],[data-venue],[data-strat],[data-nota],[data-tbl],[data-easy],[data-pk],[data-wl],[data-wk],[data-sl],[data-sk],[data-so],[data-splay],[data-srun],#openall,#back,#menu,#mClose,#mReload,#mAbout,#fabUp,#fabType,#prev,#nextR");
   if (!t) { if (e.target.id === "sheet") $("#sheet").hidden = true; return; }
   if (t.dataset.v) { if (t.dataset.v === "race" && !S.venue && venuesOf().length) return openVenue(venuesOf()[0]); return go(t.dataset.v); }
   if (t.dataset.venue) return openVenue(t.dataset.venue);
@@ -1878,6 +1962,8 @@ document.addEventListener("click", e => {
   if (t.dataset.tbl) { S.tbl = t.dataset.tbl; saveP(); return render(); }
   if (t.dataset.easy) { S.easy = t.dataset.easy === "1"; saveP(); return render(); }
   if (t.dataset.pk) { const [i, c] = t.dataset.pk.split(":").map(Number); PK.a[i].has(c) ? PK.a[i].delete(c) : PK.a[i].add(c); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  if (t.dataset.splay) { const r = raceOf(S.venue, S.rno); if (r) simPlay(r); return; }
+  if (t.dataset.srun) { simRun(); return; }
   if (t.dataset.sl) { SIMS.li = t.dataset.sl === "-" ? null : +t.dataset.sl; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (t.dataset.sk) { SIMS.k = t.dataset.sk === "-" ? null : t.dataset.sk; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (t.dataset.so) { const c = +t.dataset.so; SIMS.out.has(c) ? SIMS.out.delete(c) : SIMS.out.add(c); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
