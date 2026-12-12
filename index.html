@@ -1003,7 +1003,7 @@ function rsmHTML(r) {
     const qb = [...QO.o].filter(([k, o]) => (pq.get(k) || 0) * o >= 1 && o <= 50).sort((a, b) => a[1] - b[1]);
     const qw = xr ? `${Math.min(+xr.first, +xr.second)}=${Math.max(+xr.first, +xr.second)}` : null;
     qhtml = `<div class="fl" style="margin-top:12px">2車複の研究の買い目 <span class="ks">試験中</span>（期待値1.0以上・50倍以下）${qb.length ? ` ${qb.length}点` : ""}</div>
-      ${qb.length ? qb.map(([k, o], i) => `<div class="orow${k === qw ? " hitbg" : ""}"><span class="no">${i + 1}</span><span class="cs">${k.split("=").map(n => car(n)).join("<i>=</i>")}${k === qw ? '<span class="hitm">　的中</span>' : ""}</span><span class="od">${o.toFixed(1)}<small>倍</small></span><span class="ev good">研究 ${pct(pq.get(k), 1)}<br><small>期待値 ${(pq.get(k) * o).toFixed(2)}</small></span></div>`).join("") : '<div class="note" style="margin:0">該当なし（見送り）。</div>'}
+      ${qb.length ? qb.map(([k, o], i) => `<div class="orow${k === qw ? " hitbg" : ""}"><span class="no">${i + 1}</span><span class="cs">${k.split("=").map(n => car(n)).join("<i>=</i>")}${k === qw ? '<span class="hitm">　的中</span>' : ""}</span><span class="od">${o.toFixed(1)}<small>倍</small></span><span class="ev good">研究 ${pct(pq.get(k), 1)}<br><small>期待値 ${(pq.get(k) * o).toFixed(2)}</small></span></div>`).join("") : '<div class="note" style="margin:0">今のオッズでは、割安な2車複は見当たりません。</div>'}
       <div class="note">3連単のオッズから計算した見込みは、2車複のオッズより正確です（2年分で確認）。研究の見込みで割安な2車複を出していますが、確定オッズでは回収103%でも、締切1分前のオッズでは今のところ87%なので試験中です。</div>`;
   }
   const rk = r.riders.map(x => [x, rmkOf(x)]).filter(([, v]) => v && v[3] >= 20 && Math.abs(v[0]) >= .14);
@@ -1011,7 +1011,7 @@ function rsmHTML(r) {
   return `<div class="card"><div class="h2">研究の予想 <small>${O.kind === "late" ? "締切1分前" : "締切6分前"}のオッズ×EV BANKの研究</small></div>
     <div class="fl">研究の見込みが高い並び</div>${top.map((k, i) => row(k, i + 1)).join("")}
     <div class="fl" style="margin-top:12px">研究の買い目（期待値0.9以上・100倍以下）${buy.length ? ` ${buy.length}点` : ""}</div>
-    ${buy.length ? buy.map((k, i) => row(k, i + 1)).join("") : '<div class="note" style="margin:0">このレースは該当なし（見送り）。</div>'}
+    ${buy.length ? buy.map((k, i) => row(k, i + 1)).join("") : '<div class="note" style="margin:0">今のオッズでは、人気より割安な並びは見当たりません。</div>'}
     ${lineFinishHTML(r, M)}${qhtml}${rkh}${fallHTML(r)}
     <div class="note">市場（オッズ）の見込みを土台に、研究で市場とずれが確かめられた形（先行ライン1本の先頭・番手が強いライン・ライン決着・別ラインの先頭同士の1・2着・333バンクなど）を上乗せし、大穴や3番手の1着・落車明けなどの買われすぎを割り引き、選手ごとの市場とのずれ（過去2年）も加えたもの。1年目で補正を決め、2年目（${c.buy.pts.toLocaleString()}点）で確かめると、市場より当たり（平均対数確率 ${c.ll_mkt}→${c.ll_model}）、研究の買い目の回収は${Math.round(c.buy.roi * 100)}%（確定オッズ）。100%は超えていないので、買うかどうかの参考に。</div></div>`;
 }
@@ -1118,7 +1118,7 @@ function line3HTML(r, O) {
   const [h, b, t] = m, ks = [`${h}-${b}-${t}`, `${b}-${h}-${t}`, `${h}-${t}-${b}`, `${b}-${t}-${h}`];
   const xr = resOf(r), win = xr ? `${xr.first}-${xr.second}-${xr.third}` : null;
   const rows = ks.map(k => { const o = O?.o.get(k), ok = o != null && o < 30;
-    return `<div class="orow${k === win ? " hitbg" : ""}"><span class="no">${ok ? '<b class="hitm">対象</b>' : ""}</span><span class="cs">${k.split("-").map(c => car(c)).join("<i>▶</i>")}</span><span class="od">${o != null ? o.toFixed(1) + "<small>倍</small>" : "—"}</span><span class="ev">${o == null ? "オッズ待ち" : ok ? "30倍未満" : "30倍以上は見送り"}${k === win ? '<br><b class="hitm">的中</b>' : ""}</span></div>`; }).join("");
+    return `<div class="orow${k === win ? " hitbg" : ""}"><span class="no">${ok ? '<b class="hitm">対象</b>' : ""}</span><span class="cs">${k.split("-").map(c => car(c)).join("<i>▶</i>")}</span><span class="od">${o != null ? o.toFixed(1) + "<small>倍</small>" : "—"}</span><span class="ev">${o == null ? "オッズ待ち" : ok ? "30倍未満" : "30倍以上は割に合わない"}${k === win ? '<br><b class="hitm">的中</b>' : ""}</span></div>`; }).join("");
   return `<div class="fl" style="margin-top:12px">ライン3番手の押さえ（${m.slice(0, 3).join("-")}で決まり、3番手が2・3着）</div>${rows}
     <div class="note">本命のラインが3車以上のとき、3番手の${t}番を2着・3着に入れたライン決着の4点。オッズ30倍未満の並びだけ買う。過去2年の確定オッズで、30倍未満の並びのうち3番手が2・3着に入るライン決着は回収83.6%（それ以外74.3%）。AI予想の後半1万レースの検証でも、30倍未満だけ買うと的中25.8%・回収86.0%（前半88%・後半84%）。30倍以上や、3番手の1着は割に合いません。</div>`;
 }
@@ -1323,9 +1323,9 @@ function whatifHTML(r) {
   }
   return `<div class="card"><div class="h2">もしもの展開 <small>自分の読みで走らせ直す</small></div><div class="fl">前を取るライン（EV BANKの見込み）</div><div class="pkr wrap">${lb}</div><div class="fl" style="margin-top:8px">決まり方</div><div class="pkr wrap">${kb}</div>${body}</div>`;
 }
-/* ---- EV BANKの結論（かんたん表示の中心）：判定・狙いの一言・買い目を、数字なしの言葉で ---- */
+/* ---- EV BANKの見立て（かんたん表示の中心）：展開・狙いと注意の一言・割安な並びを、数字なしの言葉で。判定はしない（予想の補助） ---- */
 function ketsuronHTML(r) {
-  if (r.noNara) return `<div class="card kt"><div class="kth">EV BANKの結論</div><div class="ktj wait">並び待ち</div><div class="ktn">記者の並び予想が出たら判定します（夜のレースは夕方以降）。</div></div>`;
+  if (r.noNara) return `<div class="card kt"><div class="kth">EV BANKの見立て</div><div class="ktn">記者の並び予想が出たら、見立てを出します（夜のレースは夕方以降）。</div></div>`;
   const R = r.riders, L = new Map(R.map(x => [x.car, x])), nm = c => `${car(c)}${esc((L.get(c)?.name || "").slice(0, 4))}`;
   const O = oddsOf(r), M = rsModel(r, O), xr = resOf(r), win = xr ? `${xr.first}-${xr.second}-${xr.third}` : null;
   // 狙いの一言（研究で確かめた形だけ。強い順に最大3つ）
@@ -1348,21 +1348,21 @@ function ketsuronHTML(r) {
   if (T && T.length) { const sc = []; for (const t of T) for (const k of ["nige", "bante", "makuri", "sashi"]) { const w = t.who[k]; if (w != null) sc.push({ p: t.p * t.out[k], k, t, w }); }
     sc.sort((a, b) => b.p - a.p); const x = sc[0];
     if (x) tale = `${x.t.line.join("-")}${x.t.line.length > 1 ? "ライン" : "番"}が前を取り、${nm(x.w)}が${{ nige: "逃げ切る", bante: "番手から差す", makuri: "まくる", sashi: "差し込む" }[x.k]}`; }
-  // 判定と買い目
-  let judge, cls, buys = [];
-  if (!M) { judge = "オッズ待ち"; cls = "wait"; }
-  else {
+  // 割安な並び（なければ研究の見込みが高い並び）
+  let buys = [], tops = [];
+  if (M) {
     buys = M.buy.map(k => [k, M.p.get(k) * O.o.get(k), O.o.get(k)]).sort((a, b) => b[1] - a[1]).slice(0, 5);
-    if (!buys.length) { judge = "見送り"; cls = "pass"; } else if (buys[0][1] >= 1) { judge = "買い"; cls = "buy"; } else { judge = "少しだけ"; cls = "small"; }
+    if (!buys.length) tops = [...M.p].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => [k, v * O.o.get(k), O.o.get(k)]);
   }
-  const why = { buy: "人気より来る並びが、オッズに対して割安です。", small: "やや割安な並びがあります。買うなら少額で。", pass: "割安な並びがありません。このレースは見送りがおすすめ。", wait: `締切6分前ごろにオッズが出たら判定します${r.deadline ? `（${String(Math.floor((mins(r.deadline) - 6) / 60)).padStart(2, "0")}:${String((mins(r.deadline) - 6) % 60).padStart(2, "0")}ごろ）` : ""}。` }[cls];
-  const chips = buys.map(([k, ev, o]) => `<div class="ktb${k === win ? " hitbg" : ""}"><span class="mk">${ev >= 1 ? "◎" : "○"}</span>${k.split("-").map(c => car(c)).join("<i>▶</i>")}<span class="o">${o.toFixed(1)}倍</span>${k === win ? '<b class="hitm">的中</b>' : ""}</div>`).join("");
-  return `<div class="card kt"><div class="kth">EV BANKの結論 <small>${O ? (O.kind === "late" ? "締切1分前" : "締切6分前") + "のオッズで判定" : ""}</small></div>
-    <div class="ktj ${cls}">${judge}</div><div class="ktn">${why}</div>
+  const chip = ([k, ev, o], mk) => `<div class="ktb${k === win ? " hitbg" : ""}"><span class="mk">${mk}</span>${k.split("-").map(c => car(c)).join("<i>▶</i>")}<span class="o">${o.toFixed(1)}倍</span>${k === win ? '<b class="hitm">的中</b>' : ""}</div>`;
+  const list = !M ? `<div class="ktn">締切6分前ごろにオッズが出ると、人気より割安な並びをここに出します${r.deadline ? `（${String(Math.floor((mins(r.deadline) - 6) / 60)).padStart(2, "0")}:${String((mins(r.deadline) - 6) % 60).padStart(2, "0")}ごろ）` : ""}。</div>`
+    : buys.length ? `<div class="ktl">人気より割安な並び（◎＝しっかり割安・○＝少し割安）</div>${buys.map(x => chip(x, x[1] >= 1 ? "◎" : "○")).join("")}`
+    : `<div class="ktl">研究の見込みが高い並び（今のオッズでは、人気どおりの値段）</div>${tops.map(x => chip(x, "・")).join("")}`;
+  return `<div class="card kt"><div class="kth">EV BANKの見立て <small>${O ? (O.kind === "late" ? "締切1分前" : "締切6分前") + "のオッズで" : ""}</small></div>
     ${tale ? `<div class="ktt">一番ありそうな展開：${tale}</div>` : ""}
-    ${say.length ? `<ul class="kts">${say.slice(0, 4).map(([c, t]) => `<li class="${c}"><span>${c === "up" ? "狙い" : "注意"}</span>${t}</li>`).join("")}</ul>` : ""}
-    ${chips ? `<div class="ktl">買うならこれ（◎＝しっかり割安・○＝少し割安）</div>${chips}` : ""}
-    <div class="ktf">EV BANKの研究（過去2年・5万5千レース）で、人気（オッズ）より来ると確かめた形だけを使っています。必ず当たるわけではありません。研究の買い目は、過去の検証で回収92%です。</div></div>`;
+    ${say.length ? `<ul class="kts">${say.slice(0, 4).map(([c, t]) => `<li class="${c}"><span>${c === "up" ? "狙い" : "注意"}</span>${t}</li>`).join("")}</ul>` : '<div class="ktn">研究で確かめた「人気とのずれ」が当てはまる形は、このレースにはありません。</div>'}
+    ${list}
+    <div class="ktf">予想は自分で。EV BANKは、過去2年・5万5千レースの研究で「人気（オッズ）より来る・来ない」と確かめた形を伝える補助です。必ず当たるわけではありません。</div></div>`;
 }
 function easyBar() {
   return `<div class="easy"><button data-easy="1"${S.easy ? ' aria-current="page"' : ""}>かんたん</button><button data-easy="0"${!S.easy ? ' aria-current="page"' : ""}>くわしく</button></div>`;
