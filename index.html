@@ -1407,8 +1407,13 @@ function predHTML(r) {
     const close = ts[1] && ts[0].p - ts[1].p < .1;
     tale = close ? `<b>${lname(t.line)}と${lname(ts[1].line)}のどちらが前を取るか</b>が分かれ目（10回に${ten(t.p)}回と${ten(ts[1].p)}回）。`
       : `<b>${lname(t.line)}が前を取る</b>形が一番多い（10回に${ten(t.p)}回）。`;
-    tale += `<br>${lname(t.line)}が前なら、${k ? `${nm(t.who[k])}が${WAY[k]}形` : "混戦"}が一番ありそう。`;
-    if (ts[1] && ts[1].p >= .1) { const j = k2(ts[1]); tale += `<br>${lname(ts[1].line)}が前なら、${j ? `${nm(ts[1].who[j])}が${WAY[j]}形` : "混戦"}が一番ありそう。`; }
+    // 前を取ったラインが「そのまま残る」か「後ろにやられる」か（勝つ人の内訳）
+    const keep = t2 => { const inl = c => c != null && t2.line.includes(c); let a = 0; for (const k in t2.out) if (inl(t2.who[k])) a += t2.out[k]; return a; };
+    const say2 = t2 => { const j = k2(t2), kp = keep(t2); if (!j) return "混戦";
+      if (t2.line.length < 2) return `${nm(t2.who[j])}が${WAY[j]}形が一番ありそう`;
+      return `ラインの誰かが勝つのは10回に${ten(kp)}回、後ろにやられるのは10回に${10 - ten(kp)}回。一番ありそうなのは${nm(t2.who[j])}が${WAY[j]}形`; };
+    tale += `<br>${lname(t.line)}が前なら、${say2(t)}。`;
+    if (ts[1] && ts[1].p >= .1) tale += `<br>${lname(ts[1].line)}が前なら、${say2(ts[1])}。`;
   }
   // 勝ち方の内訳（展開から）：選手ごとに「逃げ切り・番手から・捲り・差し」のどれで勝つか
   const route = new Map();
@@ -1493,8 +1498,10 @@ function styleWords(x) {
   if ((r = g("makuri")) != null && r <= B.makuri.lo) out.push(`捲るしかない展開でも、<b>捲って届くことが少ない</b>（前を取れなかったとき捲って3着以内は100回に${hun(r)}回。平均は100回に${hun(B.makuri.avg)}回）`);
   else if (r != null && r >= B.makuri.hi) out.push(`<b>捲りが得意</b>（前を取れなかったとき捲って3着以内は100回に${hun(r)}回。平均は100回に${hun(B.makuri.avg)}回）`);
   const cnt = k => v[k] ? Math.round(v[k][0] * v[k][1]) : 0;
-  if ((r = g("yoko_p")) != null && r >= B.yoko_p.hi && cnt("yoko_p") >= 2) out.push(`<b>横の動きに強い</b>（競り勝ち・牽制・中割り・内すくいなど。${v.yoko_p[1]}走で${cnt("yoko_p")}回。平均は100走に${hun(B.yoko_p.avg)}回）`);
-  if ((r = g("yoko_m")) != null && r >= B.yoko_m.hi && cnt("yoko_m") >= 2) out.push(`<b>横の動きで負けやすい</b>（捌かれる・すくわれる・競り負けなど。${v.yoko_m[1]}走で${cnt("yoko_m")}回。平均は100走に${hun(B.yoko_m.avg)}回）`);
+  const yp = g("yoko_p") != null && g("yoko_p") >= B.yoko_p.hi && cnt("yoko_p") >= 2, ym = g("yoko_m") != null && g("yoko_m") >= B.yoko_m.hi && cnt("yoko_m") >= 2;
+  if (yp && ym) out.push(`<b>横の動きが多い</b>（勝つことも負けることもある。競り・牽制・中割りなどで勝ったのが${v.yoko_p[1]}走で${cnt("yoko_p")}回、捌かれ・すくわれなどで負けたのが${cnt("yoko_m")}回）`);
+  else if ((r = g("yoko_p")) != null && r >= B.yoko_p.hi && cnt("yoko_p") >= 2) out.push(`<b>横の動きに強い</b>（競り勝ち・牽制・中割り・内すくいなど。${v.yoko_p[1]}走で${cnt("yoko_p")}回。平均は100走に${hun(B.yoko_p.avg)}回）`);
+  else if ((r = g("yoko_m")) != null && r >= B.yoko_m.hi && cnt("yoko_m") >= 2) out.push(`<b>横の動きで負けやすい</b>（捌かれる・すくわれる・競り負けなど。${v.yoko_m[1]}走で${cnt("yoko_m")}回。平均は100走に${hun(B.yoko_m.avg)}回）`);
   if ((r = g("tate_p")) != null && r >= B.tate_p.hi && cnt("tate_p") >= 2) out.push(`<b>直線でよく伸びる</b>（縦の脚。伸び・強襲・一気など。先頭以外で${v.tate_p[1]}走して${cnt("tate_p")}回。平均は100走に${hun(B.tate_p.avg)}回）`);
   if ((r = g("tate_m")) != null && r >= Math.max(B.tate_m.hi, B.tate_m.avg * 2) && cnt("tate_m") >= 2) out.push(`<b>伸びない・置かれる</b>ことがある（${v.tate_m[1]}走で${cnt("tate_m")}回。平均は100走に${hun(B.tate_m.avg)}回）`);
   return out;
