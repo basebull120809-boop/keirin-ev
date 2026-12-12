@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0f1f3d">
 <title>EV BANK 競輪</title>
@@ -389,6 +390,15 @@ table.bkt td{white-space:normal;font-size:12px}table.bkt td:first-child{width:44
 </style>
 </head>
 <body>
+<div id="gate" style="position:fixed;inset:0;z-index:9999;background:#0f1d3a;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px">
+  <form id="gateF" style="width:100%;max-width:340px;text-align:center">
+    <div style="font-style:italic;font-weight:900;font-size:30px">EV BANK <span style="font-style:normal;background:#e0262c;font-size:15px;padding:2px 8px;border-radius:5px;vertical-align:5px">競輪</span></div>
+    <p style="margin:22px 0 14px;font-size:15px;line-height:1.7">このサイトは承認制です。<br>合言葉を入れてください。</p>
+    <input id="gateI" type="password" autocomplete="current-password" placeholder="合言葉" style="width:100%;font-size:18px;padding:12px;border-radius:10px;border:0;text-align:center">
+    <button style="width:100%;margin-top:12px;font-size:17px;font-weight:900;padding:12px;border:0;border-radius:10px;background:#e0262c;color:#fff">入る</button>
+    <p id="gateE" style="min-height:1.5em;margin-top:10px;color:#ffb3b6;font-size:14px"></p>
+  </form>
+</div>
 <div class="hdr"><div class="hbox">
   <div class="brand"><b>EV BANK</b><span>競輪</span><span class="sp"></span><span id="clock"></span></div>
   <div class="hrow">
@@ -2093,9 +2103,22 @@ function fromHash() {
   const v = location.hash.slice(1); if (["all", "guide", "race", "money"].includes(v)) S.v = v;
 }
 addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !== Y?.date) await loadDate(S.date); S.date = null; render(); });
-fromHash();
-load();
-setInterval(() => { if (!document.hidden && !document.querySelector("select:focus")) { S.date = Y?.date; load(); } }, 60000);
+/* 承認制：合言葉（SHA-256で照合。一度入ればこの端末では次から聞かない） */
+const GATE = "431fa7ca2e9b81c1946082ef87d1d648ea4fe43937827ab57e07a5c911aca628";
+async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
+function start() {
+  document.getElementById("gate")?.remove();
+  fromHash();
+  load();
+  setInterval(() => { if (!document.hidden && !document.querySelector("select:focus")) { S.date = Y?.date; load(); } }, 60000);
+}
+(() => { let ok = null; try { ok = localStorage.getItem("evb_gate"); } catch (e) {}
+  if (ok === GATE) return start();
+  document.getElementById("gateF").addEventListener("submit", async e => { e.preventDefault();
+    const h = await gateHash(document.getElementById("gateI").value.trim());
+    if (h === GATE) { try { localStorage.setItem("evb_gate", h); } catch (e) {} start(); }
+    else document.getElementById("gateE").textContent = "合言葉がちがいます"; });
+  document.getElementById("gateI").focus(); })();
 </script>
 </body>
 </html>
