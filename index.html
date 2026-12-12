@@ -329,6 +329,9 @@ table.ot td.evg{color:var(--good)}table.ot td.dn2{color:var(--red)}
 .kts{list-style:none;padding:0;margin:8px 0}.kts li{font-size:14px;line-height:1.8;padding:6px 0;border-bottom:1px dashed var(--line)}.kts li span{display:inline-block;font-size:11px;font-weight:900;border-radius:4px;padding:0 6px;margin-right:6px;vertical-align:2px}.kts li.up span{background:#e3f5ea;color:var(--good)}.kts li.dn span{background:var(--red2);color:var(--red)}
 .ktl{font-size:12px;font-weight:900;color:var(--red);margin:10px 0 4px}.ktb{display:flex;align-items:center;gap:4px;font-size:16px;padding:6px 4px;border-bottom:1px solid var(--line)}.ktb i{font-style:normal;color:var(--mute);margin:0 1px}.ktb .mk{font-weight:900;color:var(--red);width:20px}.ktb .o{margin-left:auto;font-family:var(--num);font-weight:900}
 .ktf{font-size:11px;color:var(--mute);margin-top:8px;line-height:1.6}.morebtn{display:block;width:100%;border:1px dashed var(--navy);background:#fff;color:var(--navy);border-radius:12px;padding:12px;font-weight:900;font-size:14px;margin:12px 0;font-family:inherit}
+.pkr{display:flex;align-items:center;gap:4px;margin:4px 0}.pkr.wrap{flex-wrap:wrap}.pkl{width:34px;font-size:12px;font-weight:900;color:var(--mute)}.pkb{border:2px solid var(--line);background:#fff;border-radius:8px;padding:2px;opacity:.45;font-family:inherit}.pkb.on{border-color:var(--red);opacity:1;background:var(--red2)}.pkb.wide{padding:4px 8px;font-size:13px;font-weight:700;opacity:.75}.pkb.wide.on{opacity:1}.pkb small{margin-left:4px;color:var(--mute);font-weight:400}
+.pkh{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;margin:10px 0 6px;padding:8px;background:var(--b4);border-radius:8px}.pkh b{font-size:16px}
+.pkx{display:grid;grid-template-columns:1fr 104px 54px 34px;gap:4px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.pkx.hd{font-size:10px;color:var(--mute);font-weight:700;padding:2px 0}.pkx .cs i{font-style:normal;color:var(--mute);margin:0 1px}.pkx .fo{color:var(--mute);font-size:12px}.pkx .no2{text-align:right;font-family:var(--num);font-weight:900}.pkx .jd{font-size:11px;font-weight:900;text-align:center;border-radius:4px}.pkx .jd.g{background:#e3f5ea;color:var(--good)}.pkx .jd.b{background:var(--red2);color:var(--red)}
 .dna{font-size:10px;font-weight:700;color:var(--navy);background:var(--b4);border-radius:4px;padding:1px 5px;margin-left:4px;white-space:nowrap}.rs{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}.rs:first-of-type{border-top:0;margin-top:0;padding-top:0}.rst{font-weight:900;font-size:14px;margin-bottom:4px}.rst small{font-weight:400;color:var(--mute)}.rni{display:grid;grid-template-columns:48px 1fr;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.rni small{color:var(--mute)}.rv{font-size:11px;font-weight:900;border-radius:4px;text-align:center;padding:2px 0;height:fit-content}.rv1{background:#e3f5ea;color:var(--good)}.rv2{background:#fff4d6;color:#8a6200}.rv3{background:var(--b4);color:var(--mute)}.rv0{background:var(--red2);color:var(--red)}.ks{font-size:10px;font-weight:900;color:var(--red);background:var(--red2);border-radius:4px;padding:0 4px;white-space:nowrap}.kesi{background:var(--red2);border-radius:8px;padding:8px 10px;margin:0 0 10px;font-size:13px}.kesi b{color:var(--red)}
 .tk .o small{font-size:12px;color:var(--mute)}
 .hrw{padding:10px 0;border-bottom:1px solid var(--line)}
@@ -1239,6 +1242,87 @@ function habitHTML(r) {
     <div class="note">ネット競輪の条件別成績（過去3年）と出走表の決まり手・S・B（直近4か月）から、決まった言い回しで自動で作っています。「EV BANK 独自データ」は、過去2年の確定データ（並び・着順・B/S・勝敗因）を独自に集計したもの。番手の「前残し」は、その番手の後ろについたときに前の選手の3着内がふだんよりどれだけ多いか（回数が少ないと0に寄せた値。期間を前後半に分けても同じ傾向が続く：相関${Y.orig?.check?.bw_corr ?? "—"}）。「得意・苦手」は、その選手の全体の3着内率（位置別の合計）と比べて、位置は8ポイント、条件は12ポイント以上の差があるもの（8走以上）。</div></div>`;
 }
 
+/* ---- A. 買い目の添削：自分のフォーメーションを、適正オッズ（研究の予想から）と今のオッズで目利きし、割安な置き換えを提案 ---- */
+const PK = { rid: null, a: [new Set(), new Set(), new Set()] };
+function pickProbs(r) {
+  const O = oddsOf(r), M = rsModel(r, O);
+  if (M) return { p: M.p, O, src: "研究の予想" };
+  const m = aiProb(r); let t = 0; for (const v of m.values()) t += v; return { p: new Map([...m].map(([k, v]) => [k, v / t])), O: null, src: "AIの見込み" };
+}
+function tensakuHTML(r) {
+  if (r.noNara) return "";
+  if (PK.rid !== String(r.race_id)) { PK.rid = String(r.race_id); PK.a = [new Set(), new Set(), new Set()]; }
+  const cars = r.riders.map(x => x.car).sort((a, b) => a - b);
+  const rows = ["1着", "2着", "3着"].map((lab, i) => `<div class="pkr"><span class="pkl">${lab}</span>${cars.map(c => `<button class="pkb${PK.a[i].has(c) ? " on" : ""}" data-pk="${i}:${c}">${car(c)}</button>`).join("")}</div>`).join("");
+  const ks = []; for (const a of PK.a[0]) for (const b of PK.a[1]) for (const c of PK.a[2]) if (a !== b && b !== c && a !== c) ks.push(`${a}-${b}-${c}`);
+  let body = `<div class="note" style="margin:6px 0 0">1着・2着・3着の欄で車番をタップして、自分の買い目を作ってください（何頭でも）。</div>`;
+  if (ks.length) {
+    const { p, O, src } = pickProbs(r);
+    const fair = k => p.get(k) ? 1 / p.get(k) : null;
+    const xr = resOf(r), win = xr ? `${xr.first}-${xr.second}-${xr.third}` : null;
+    const lines = ks.sort((x, y) => (p.get(y) || 0) - (p.get(x) || 0)).map(k => { const f = fair(k), o = O?.o.get(k), good = o && f && o >= f;
+      return `<div class="pkx${k === win ? " hitbg" : ""}"><span class="cs">${k.split("-").map(c => car(c)).join("<i>▶</i>")}</span><span class="fo">適正 ${f ? f.toFixed(1) : "—"}倍</span><span class="no2">${o ? o.toFixed(1) + "倍" : "—"}</span><span class="jd ${o ? (good ? "g" : "b") : ""}">${o ? (good ? "お得" : "損") : ""}</span></div>`; }).join("");
+    const P = ks.reduce((a, k) => a + (p.get(k) || 0), 0);
+    let ret = null; if (O) { const ev = ks.reduce((a, k) => a + (p.get(k) || 0) * (O.o.get(k) || 0), 0); ret = ev / ks.length; }
+    // 置き換えの提案：損な並びごとに、1着が同じで当たりやすさが7割以上あり、より割安な並び
+    const sug = [];
+    if (O) for (const k of ks) { const o = O.o.get(k), f = fair(k); if (!o || !f || o >= f) continue;
+      const [a] = k.split("-"); const pk = p.get(k) || 0;
+      const alt = [...p].filter(([k2, v]) => k2 !== k && !ks.includes(k2) && k2.split("-")[0] === a && v >= pk * .7 && O.o.get(k2) && O.o.get(k2) * v > o * pk * 1.15)
+        .sort((x, y) => O.o.get(y[0]) * y[1] - O.o.get(x[0]) * x[1])[0];
+      if (alt) sug.push(`${k.split("-").map(c => car(c)).join("<i>▶</i>")} → ${alt[0].split("-").map(c => car(c)).join("<i>▶</i>")}（当たる見込み ${pct(pk, 1)}→${pct(alt[1], 1)}・${O.o.get(alt[0]).toFixed(1)}倍）`);
+    }
+    body = `<div class="pkh"><span>${ks.length}点</span><span>当たる見込み <b>${pct(P, 1)}</b></span>${ret != null ? `<span>見込みの払戻 <b class="${ret >= .9 ? "evg" : ret < .75 ? "dn2" : ""}">${Math.round(ret * 100)}%</b></span>` : ""}</div>
+      <div class="pkx hd"><span class="cs">並び</span><span class="fo">適正オッズ</span><span class="no2">今</span><span class="jd"></span></div>${lines}
+      ${sug.length ? `<div class="fl" style="margin-top:10px">置き換えの提案（同じ1着で、より割安）</div><div class="note" style="margin:0;line-height:2">${sug.slice(0, 5).join("<br>")}</div>` : ""}
+      <div class="note">適正オッズ＝${src}から見た「このオッズ以上ならお得」の倍率（当たる見込みが10%なら10倍）。今のオッズが適正以上なら「お得」。見込みの払戻＝100円ずつ買ったとき、見込みで何円戻るか（普通は75%前後）。${O ? "" : "締切前のオッズが出ると、今のオッズと比べます。"}</div>`;
+  }
+  return `<div class="card"><div class="h2">買い目の添削 <small>自分の買い目を、EV BANKが目利き</small></div>${rows}${body}</div>`;
+}
+/* ---- B. もしもの展開：前を取るライン・決まり方を選ぶと、その展開で仮想レースを走らせ直す ---- */
+const WI = { rid: null, li: null, k: null };
+function whatifSim(r, li, kind) {
+  const T = r.tenkai, t = T[li], R = r.riders, cars = R.map(x => x.car), ci = new Map(cars.map((c, i) => [c, i]));
+  const p1 = R.map(x => Math.max(x.p[0], 1e-4)), p2 = R.map(x => Math.max(x.p[1], 1e-4)), p3 = R.map(x => Math.max(x.p[2], 1e-4));
+  const jir = R.map(x => (x.style === "逃" || x.style === "両") ? 1.5 : 1);
+  const adj = { other: .664, same_next: 1.669, same_line: 1.533 }, Lm = new Map(R.map(x => [x.car, x]));
+  const rel = (a, b) => { const A = Lm.get(a), B = Lm.get(b); if (!A || !B || (A.lsize || 1) <= 1 || A.line !== B.line) return adj.other; return Math.abs(A.pos - B.pos) === 1 ? adj.same_next : adj.same_line; };
+  let seed = 12345; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const pick = (items, w) => { let s = 0; for (const v of w) s += v; let x = rnd() * s; for (let i = 0; i < items.length; i++) { x -= w[i]; if (x <= 0) return items[i]; } return items[items.length - 1]; };
+  const L = t.line.filter(c => ci.has(c)), K = ["nige", "bante", "makuri", "sashi"], cnt = new Map(), N = 5000;
+  for (let n = 0; n < N; n++) {
+    const k = kind || pick(K, K.map(z => t.out[z] || 0));
+    let cand, w;
+    if (k === "nige") { cand = L.slice(0, 1); w = [1]; }
+    else if (k === "bante") { cand = L.length > 1 ? L.slice(1) : L.slice(0, 1); w = cand.map(c => p1[ci.get(c)]); }
+    else { cand = cars.filter(c => !L.includes(c)); if (!cand.length) cand = cars; w = cand.map(c => p1[ci.get(c)] * (k === "makuri" ? jir[ci.get(c)] : 1)); }
+    const a = pick(cand, w); let rest = cars.filter(c => c !== a);
+    const b = pick(rest, rest.map(c => p2[ci.get(c)] * rel(a, c))); rest = rest.filter(c => c !== b);
+    const c3 = pick(rest, rest.map(c => p3[ci.get(c)] * (rel(b, c) + rel(a, c)) / 2));
+    const key = `${a}-${b}-${c3}`; cnt.set(key, (cnt.get(key) || 0) + 1);
+  }
+  return new Map([...cnt].map(([k, v]) => [k, v / N]));
+}
+function whatifHTML(r) {
+  const T = r.tenkai; if (!T || !T.length || r.noNara) return "";
+  if (WI.rid !== String(r.race_id)) { WI.rid = String(r.race_id); WI.li = null; WI.k = null; }
+  const ls = T.map((t, i) => [t, i]).filter(([t]) => t.p >= .02);
+  const lb = ls.map(([t, i]) => `<button class="pkb wide${WI.li === i ? " on" : ""}" data-wl="${i}">${t.line.map(c => car(c)).join("")}<small>${pct(t.p, 0)}</small></button>`).join("");
+  const KN = { nige: "逃げ切り", bante: "番手から", makuri: "別線まくり", sashi: "別線差し" };
+  const kb = [["", "おまかせ"], ...Object.entries(KN)].map(([k, l]) => `<button class="pkb wide${(WI.k || "") === k ? " on" : ""}" data-wk="${k || "-"}">${l}</button>`).join("");
+  let body = `<div class="note" style="margin:6px 0 0">前を取る（主導権を握る）ラインを選んでください。決まり方も選べます。</div>`;
+  if (WI.li != null && T[WI.li]) {
+    const P = whatifSim(r, WI.li, WI.k), O = oddsOf(r), xr = resOf(r), win = xr ? `${xr.first}-${xr.second}-${xr.third}` : null;
+    const top = [...P].sort((a, b) => b[1] - a[1]).slice(0, 8);
+    const w1 = new Map(); for (const [k, v] of P) { const a = +k.split("-")[0]; w1.set(a, (w1.get(a) || 0) + v); }
+    const fav = [...w1].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c, v]) => `${car(c)}${pct(v, 0)}`).join("　");
+    body = `<div class="ktt">この展開なら、1着は ${fav}</div>
+      <div class="pkx hd"><span class="cs">並び</span><span class="fo">この展開での見込み</span><span class="no2">今</span><span class="jd"></span></div>
+      ${top.map(([k, v]) => { const o = O?.o.get(k), good = o && o * v >= 1; return `<div class="pkx${k === win ? " hitbg" : ""}"><span class="cs">${k.split("-").map(c => car(c)).join("<i>▶</i>")}</span><span class="fo">${pct(v, 1)}<br>適正${(1 / v).toFixed(1)}倍</span><span class="no2">${o ? o.toFixed(1) + "倍" : "—"}</span><span class="jd ${o ? (good ? "g" : "b") : ""}">${o ? (good ? "お得" : "損") : ""}</span></div>`; }).join("")}
+      <div class="note">選んだ展開で仮想レースを5,000回走らせ直した結果。この展開になると読むなら、「お得」の並びが、その読みに対して今のオッズが割安な買い目です。</div>`;
+  }
+  return `<div class="card"><div class="h2">もしもの展開 <small>自分の読みで走らせ直す</small></div><div class="fl">前を取るライン（EV BANKの見込み）</div><div class="pkr wrap">${lb}</div><div class="fl" style="margin-top:8px">決まり方</div><div class="pkr wrap">${kb}</div>${body}</div>`;
+}
 /* ---- EV BANKの結論（かんたん表示の中心）：判定・狙いの一言・買い目を、数字なしの言葉で ---- */
 function ketsuronHTML(r) {
   if (r.noNara) return `<div class="card kt"><div class="kth">EV BANKの結論</div><div class="ktj wait">並び待ち</div><div class="ktn">記者の並び予想が出たら判定します（夜のレースは夕方以降）。</div></div>`;
@@ -1287,8 +1371,8 @@ function renderRace() {
   if (!S.venue || !venuesOf().includes(S.venue)) return renderAll();
   const r = raceOf(S.venue, S.rno);
   if (!r) return `<div class="empty">レースが見つかりません</div>`;
-  if (S.easy) return easyBar() + ketsuronHTML(r) + naraHTML(r) + storyHTML(r) + `<button class="morebtn" data-easy="0">くわしいデータを見る（研究・展開・オッズ・選手など）</button>`;
-  return easyBar() + ketsuronHTML(r) + trendHTML(r) + aiHTML(r) + proHTML(r) + researchHTML(r) + rsmHTML(r) + tenkaiHTML(r) + storyHTML(r) + simHTML(r) + oddsHTML(r) + naraHTML(r) + bankHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
+  if (S.easy) return easyBar() + ketsuronHTML(r) + tensakuHTML(r) + whatifHTML(r) + naraHTML(r) + storyHTML(r) + `<button class="morebtn" data-easy="0">くわしいデータを見る（研究・展開・オッズ・選手など）</button>`;
+  return easyBar() + ketsuronHTML(r) + tensakuHTML(r) + whatifHTML(r) + trendHTML(r) + aiHTML(r) + proHTML(r) + researchHTML(r) + rsmHTML(r) + tenkaiHTML(r) + storyHTML(r) + simHTML(r) + oddsHTML(r) + naraHTML(r) + bankHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
 }
 
 /* ---- 攻略 ---- */
@@ -1537,7 +1621,7 @@ function openVenue(v) {
 
 /* ---- 操作 ---- */
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-v],[data-venue],[data-strat],[data-nota],[data-tbl],[data-easy],#openall,#back,#menu,#mClose,#mReload,#mAbout,#fabUp,#fabType,#prev,#nextR");
+  const t = e.target.closest("[data-v],[data-venue],[data-strat],[data-nota],[data-tbl],[data-easy],[data-pk],[data-wl],[data-wk],#openall,#back,#menu,#mClose,#mReload,#mAbout,#fabUp,#fabType,#prev,#nextR");
   if (!t) { if (e.target.id === "sheet") $("#sheet").hidden = true; return; }
   if (t.dataset.v) { if (t.dataset.v === "race" && !S.venue && venuesOf().length) return openVenue(venuesOf()[0]); return go(t.dataset.v); }
   if (t.dataset.venue) return openVenue(t.dataset.venue);
@@ -1545,6 +1629,9 @@ document.addEventListener("click", e => {
   if (t.dataset.nota) { S.nota = t.dataset.nota; saveP(); return render(); }
   if (t.dataset.tbl) { S.tbl = t.dataset.tbl; saveP(); return render(); }
   if (t.dataset.easy) { S.easy = t.dataset.easy === "1"; saveP(); return render(); }
+  if (t.dataset.pk) { const [i, c] = t.dataset.pk.split(":").map(Number); PK.a[i].has(c) ? PK.a[i].delete(c) : PK.a[i].add(c); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  if (t.dataset.wl) { const i = +t.dataset.wl; WI.li = WI.li === i ? null : i; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  if (t.dataset.wk) { WI.k = t.dataset.wk === "-" ? null : t.dataset.wk; if (WI.li == null) WI.li = 0; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (t.id === "openall") { const r = raceOf(S.venue, S.rno), cs = r.riders.map(x => x.car); S.open = S.open.size >= cs.length ? new Set() : new Set(cs); return render(); }
   if (t.id === "back") return go("all");
   if (t.id === "menu") return $("#sheet").hidden = false;
