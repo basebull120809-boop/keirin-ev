@@ -934,6 +934,13 @@ const dnaOf = x => { if (!DNA) return null; let t = String(x.term ?? ""); const 
   const v = DNA.riders[`${String(x.name || "").replace(/[ 　]/g, "")}|${String(x.pref || "").replace(/　/g, "").trim()}|${t}`]; return v ? DNA.names[v[0]] : null; };
 const rmkOf = x => { if (!RMK) return null; let t = String(x.term ?? ""); const n = parseFloat(t); if (!isNaN(n)) t = String(Math.trunc(n));
   return RMK[`${String(x.name || "").replace(/[ 　]/g, "")}|${String(x.pref || "").replace(/　/g, "").trim()}|${t}`] || null; };
+const styOf = x => { if (!STY) return null; let t = String(x.term ?? ""); const n = parseFloat(t); if (!isNaN(n)) t = String(Math.trunc(n));
+  return STY.riders[`${String(x.name || "").replace(/[ 　]/g, "")}|${String(x.pref || "").replace(/　/g, "").trim()}|${t}`] || null; };
+function styFlags(x) {   // 研究の予想用：[差せない番手か, 捲れない選手か, インネバの偏差]（keirin_ev/riderstyle.py の flags と同じ）
+  const v = styOf(x), B = STY?.base; if (!v || !B) return [0, 0, 0];
+  const s = v.sashi, m = v.makuri, i = v.inneba;
+  return [s && s[1] >= 8 && s[0] <= B.sashi.lo ? 1 : 0, m && m[1] >= 8 && m[0] <= B.makuri.lo ? 1 : 0, i && i[1] >= 8 && B.inneba.std ? (i[0] - B.inneba.mean) / B.inneba.std : 0];
+}
 function rsModel(r, O) {
   if (!RSM || !O || !O.o.size || r.noNara) return null;
   const R = r.riders, L = new Map(R.map(x => [x.car, x])), W = RSM.w, a = RSM.alpha;
@@ -950,6 +957,8 @@ function rsModel(r, O) {
   const hc = heads.length === 1 ? heads[0].car : null, bank = BK?.v?.[r.venue]?.bank;
   const rv = new Map(R.map(x => [x.car, rmkOf(x) || [0, 0, 0, 0]]));   // 選手ごとのずれ（テーマ10）
   const fall = new Map(R.map(x => [x.car, (x.hist || []).slice(-3).some(h => h.r === "落") ? 1 : 0]));   // 直近3走に落車
+  const sty = new Map(R.map(x => [x.car, styFlags(x)]));   // 差せない番手・捲れない選手・インネバ（テーマ18）
+  const sl = new Map(R.map(x => [x.car, sty.get(x.car)[0] && multi(x.car) && x.pos === 2 ? 1 : 0]));
   const srt = [...O.o].sort((p, q) => p[1] - q[1]), rank = new Map(srt.map(([k], i) => [k, i + 1]));
   let Z0 = 0; for (const o of O.o.values()) Z0 += 1 / o;
   const w1 = new Map(); for (const [k, o] of O.o) { const c0 = +k.split("-")[0]; w1.set(c0, (w1.get(c0) || 0) + 1 / o); }
@@ -963,7 +972,8 @@ function rsModel(r, O) {
       line123_many: many && s12 && s23, bara_many: bmany && bara, hb_333: bank === 333 && HB, rank100: rank.get(k) > 100, rank300: rank.get(k) > 300,
       HH12: multi(x) && multi(y) && !s12 && L.get(x).pos === 1 && L.get(y).pos === 1, fav1: x === fav };
     let v = a * Math.log(1 / o / Z0); for (const n in f) if (f[n]) v += W[n] || 0;
-    v += (W.r1 || 0) * rv.get(x)[0] + (W.r2 || 0) * rv.get(y)[1] + (W.r3 || 0) * rv.get(c)[2] + (W.fall1 || 0) * fall.get(x) + (W.fall23 || 0) * (fall.get(y) + fall.get(c)); z.set(k, v);
+    v += (W.r1 || 0) * rv.get(x)[0] + (W.r2 || 0) * rv.get(y)[1] + (W.r3 || 0) * rv.get(c)[2] + (W.fall1 || 0) * fall.get(x) + (W.fall23 || 0) * (fall.get(y) + fall.get(c))
+      + (W.sashi_lo1 || 0) * sl.get(x) + (W.makuri_lo1 || 0) * sty.get(x)[1] + (W.inn1 || 0) * sty.get(x)[2] + (W.inn2 || 0) * sty.get(y)[2]; z.set(k, v);
   }
   const mx = Math.max(...z.values()); let S = 0; const e = new Map(); for (const [k, v] of z) { const t = Math.exp(v - mx); e.set(k, t); S += t; }
   const p = new Map([...e].map(([k, v]) => [k, v / S]));
@@ -1023,7 +1033,7 @@ function researchNoteHTML() {
   if (!RSN) return "";
   const vc = v => v === "採用" ? "rv1" : v === "参考" ? "rv2" : v === "既知" ? "rv3" : "rv0";
   return `<div class="card"><div class="h2">研究ノート <small>独自の見方・採用と不採用</small></div>${RSN.themes.map(t => `<div class="rs"><div class="rst">テーマ${t.no}　${esc(t.name)}</div><div class="note" style="margin-top:2px">${esc(t.summary)}</div>
-    ${t.items.map(i => `<div class="rni"><span class="rv ${vc(i.v)}">${esc(i.v)}</span><div><b>${esc(i.t)}</b><br><small>${i.cnt ? `2年で${i.cnt[0].toLocaleString()}${i.cnt[1]}中、オッズでは${i.cnt[2].toLocaleString()}回のはずが実際は<b>${i.cnt[3].toLocaleString()}回</b>。` : ""}人気で100回のはずが<b>${Math.round(i.r * 100)}回</b>（前半${Math.round(i.h1 * 100)}回・後半${Math.round(i.h2 * 100)}回）・${esc(i.n)}。${esc(i.note.replace(/(\d\.\d+)倍/g, (m, v) => +v < 1.8 ? Math.round(+v * 100) + "回" : m))}</small></div></div>`).join("")}</div>`).join("")}
+    ${t.items.map(i => `<div class="rni"><span class="rv ${vc(i.v)}">${esc(i.v)}</span><div><b>${esc(i.t)}</b><br><small>${i.cnt ? `2年で${i.cnt[0].toLocaleString()}${i.cnt[1]}中、オッズでは${i.cnt[2].toLocaleString()}回のはずが実際は<b>${i.cnt[3].toLocaleString()}回</b>。` : ""}${i.r != null ? `人気で100回のはずが<b>${Math.round(i.r * 100)}回</b>${i.h1 != null ? `（前半${Math.round(i.h1 * 100)}回・後半${Math.round(i.h2 * 100)}回）` : ""}・` : ""}${esc(i.n)}。${esc(i.note.replace(/(\d\.\d+)倍/g, (m, v) => +v < 1.8 ? Math.round(+v * 100) + "回" : m))}</small></div></div>`).join("")}</div>`).join("")}
     <div class="note">${esc(RSN.rule)}</div></div>`;
 }
 function tenkaiHTML(r) {
@@ -1419,13 +1429,17 @@ function styleWords(x) {
   if ((r = g("hanare")) != null && r >= B.hanare.hi && r > 0) out.push(`番手を回ると、<b>前の選手から離れる</b>ことがある（番手で走ったレースの100回に${hun(r)}回。平均は100回に${hun(B.hanare.avg)}回）`);
   if ((r = g("nokosazu")) != null && r >= B.nokosazu.hi) out.push(`番手から勝つとき、<b>前の選手を残さない</b>ことが多い（前が4着以下だったのは10回に${ten(r)}回。平均は10回に${ten(B.nokosazu.avg)}回）`);
   else if (r != null && r <= B.nokosazu.lo) out.push(`番手から勝つとき、<b>前の選手もよく残す</b>（前も3着以内だったのは10回に${ten(1 - r)}回。平均は10回に${ten(1 - B.nokosazu.avg)}回）`);
+  if ((r = g("sashi")) != null && r <= B.sashi.lo) out.push(`番手で、<b>先頭を差すことが少ない</b>（先頭が逃げ切りやすい。先頭がバックを取ったとき先頭より先に来たのは10回に${ten(r)}回。平均は10回に${ten(B.sashi.avg)}回）`);
+  else if (r != null && r >= B.sashi.hi) out.push(`番手から<b>先頭をよく差す</b>（先頭がバックを取ったとき先頭より先に来たのは10回に${ten(r)}回。平均は10回に${ten(B.sashi.avg)}回）`);
+  if ((r = g("makuri")) != null && r <= B.makuri.lo) out.push(`捲るしかない展開でも、<b>捲って届くことが少ない</b>（前を取れなかったとき捲って3着以内は100回に${hun(r)}回。平均は100回に${hun(B.makuri.avg)}回）`);
+  else if (r != null && r >= B.makuri.hi) out.push(`<b>捲りが得意</b>（前を取れなかったとき捲って3着以内は100回に${hun(r)}回。平均は100回に${hun(B.makuri.avg)}回）`);
   return out;
 }
 function styleHTML(r) {
   const rows = r.riders.slice().sort((a, b) => a.car - b.car).map(x => [x, styleWords(x)]).filter(([, w]) => w.length);
   if (!rows.length) return "";
   return `<div class="ktl">選手の走りの性格（直近1年）</div>${rows.map(([x, w]) => `<div class="sty">${car(x.car)}<b>${esc(x.name.slice(0, 4))}</b><ul>${w.map(t => `<li>${t}</li>`).join("")}</ul></div>`).join("")}
-    <div class="ktf" style="margin-top:2px">成績と短評から数えた、全選手の中で目立つ癖だけを出しています。予想を当てる力は小さく（研究ノートのテーマ17）、選手を知るための材料です。</div>`;
+    <div class="ktf" style="margin-top:2px">成績と短評から数えた、全選手の中で目立つ癖だけを出しています。多くは予想を当てる力が小さく（研究ノートのテーマ17）、選手を知るための材料です。差せない番手・捲れない選手・インネバは研究の予想にも少し入れています（テーマ18）。</div>`;
 }
 function easyBar() {
   return `<div class="easy"><button data-easy="1"${S.easy ? ' aria-current="page"' : ""}>かんたん</button><button data-easy="0"${!S.easy ? ' aria-current="page"' : ""}>くわしく</button></div>`;

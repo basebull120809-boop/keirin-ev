@@ -19,6 +19,10 @@ def load():
         M["riders"] = json.load(open(os.path.join(ROOT, "site", "rider_mkt.json"), encoding="utf-8"))["riders"]
     except Exception:
         M["riders"] = {}
+    try:
+        M["style"] = json.load(open(os.path.join(ROOT, "site", "rider_style.json"), encoding="utf-8"))
+    except Exception:
+        M["style"] = {}
     return M
 
 
@@ -49,6 +53,9 @@ def probs(riders, odds, bank=None, M=None):
     RM = M.get("riders") or {}
     rv = {x["car"]: RM.get(rkey(x.get("name"), x.get("pref"), x.get("term")), [0, 0, 0, 0]) for x in riders}   # 選手ごとのずれ（テーマ10）
     fall = {x["car"]: int(any(h.get("r") == "落" for h in (x.get("hist") or [])[-3:])) for x in riders}   # 直近3走に落車（落車明け）
+    from .riderstyle import flags
+    sty = {x["car"]: flags(M.get("style") or {}, x) for x in riders}      # 差せない番手・捲れない選手・インネバ（テーマ18）
+    sl = {c: int(v[0] and multi(c) and L[c]["pos"] == 2) for c, v in sty.items()}
     rank = {k: i + 1 for i, (k, _) in enumerate(sorted(odds.items(), key=lambda kv: kv[1]))}
     Z0 = sum(1 / v for v in odds.values()); W, a = M["w"], M["alpha"]
     win1 = {}
@@ -70,7 +77,8 @@ def probs(riders, odds, bank=None, M=None):
                  HH12=multi(x) and multi(y) and not s12 and L[x]["pos"] == 1 and L[y]["pos"] == 1, fav1=x == fav)
         z[k] = a * math.log(1 / o / Z0) + sum(W.get(n, 0) for n, v in f.items() if v) \
             + W.get("r1", 0) * rv[x][0] + W.get("r2", 0) * rv[y][1] + W.get("r3", 0) * rv[c][2] \
-            + W.get("fall1", 0) * fall[x] + W.get("fall23", 0) * (fall[y] + fall[c])
+            + W.get("fall1", 0) * fall[x] + W.get("fall23", 0) * (fall[y] + fall[c]) \
+            + W.get("sashi_lo1", 0) * sl[x] + W.get("makuri_lo1", 0) * sty[x][1] + W.get("inn1", 0) * sty[x][2] + W.get("inn2", 0) * sty[y][2]
     if not z:
         return {}
     mx = max(z.values()); e = {k: math.exp(v - mx) for k, v in z.items()}; S = sum(e.values())
