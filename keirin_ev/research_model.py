@@ -48,6 +48,7 @@ def probs(riders, odds, bank=None, M=None):
     from .ridermkt import key as rkey
     RM = M.get("riders") or {}
     rv = {x["car"]: RM.get(rkey(x.get("name"), x.get("pref"), x.get("term")), [0, 0, 0, 0]) for x in riders}   # 選手ごとのずれ（テーマ10）
+    fall = {x["car"]: int(any(h.get("r") == "落" for h in (x.get("hist") or [])[-3:])) for x in riders}   # 直近3走に落車（落車明け）
     rank = {k: i + 1 for i, (k, _) in enumerate(sorted(odds.items(), key=lambda kv: kv[1]))}
     Z0 = sum(1 / v for v in odds.values()); W, a = M["w"], M["alpha"]
     win1 = {}
@@ -68,7 +69,8 @@ def probs(riders, odds, bank=None, M=None):
                  rank100=rank[k] > 100, rank300=rank[k] > 300,
                  HH12=multi(x) and multi(y) and not s12 and L[x]["pos"] == 1 and L[y]["pos"] == 1, fav1=x == fav)
         z[k] = a * math.log(1 / o / Z0) + sum(W.get(n, 0) for n, v in f.items() if v) \
-            + W.get("r1", 0) * rv[x][0] + W.get("r2", 0) * rv[y][1] + W.get("r3", 0) * rv[c][2]
+            + W.get("r1", 0) * rv[x][0] + W.get("r2", 0) * rv[y][1] + W.get("r3", 0) * rv[c][2] \
+            + W.get("fall1", 0) * fall[x] + W.get("fall23", 0) * (fall[y] + fall[c])
     if not z:
         return {}
     mx = max(z.values()); e = {k: math.exp(v - mx) for k, v in z.items()}; S = sum(e.values())

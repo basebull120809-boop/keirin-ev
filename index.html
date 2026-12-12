@@ -310,6 +310,7 @@ table.ot td{border-bottom:1px solid var(--line);padding:6px;text-align:right;whi
 table.ot td:first-child{text-align:left;font-family:inherit;font-size:13px;color:var(--ink);font-weight:700}
 table.ot td b{color:var(--ink);font-size:18px}
 table.ot.rc td{font-size:13px;white-space:normal}table.ot.rc td small{font-size:10px;color:var(--mute);font-weight:400}table.ot.rc td b{font-size:16px}table.ot.rc2 td{font-size:13px;padding:5px 4px}
+table.ot.lf td{font-size:13px;padding:5px 4px}table.ot.lf td b{font-size:14px}
 table.ot.gp td{font-size:13px;padding:6px 4px}table.ot.gp td b{font-size:15px}table.ot.gp td small{font-size:10px;color:var(--mute);font-weight:400}
 table.ot td.evg{color:var(--good)}table.ot td.dn2{color:var(--red)}
 .mk2{display:inline-block;width:18px;font-weight:900;color:var(--navy)}
@@ -927,6 +928,7 @@ function rsModel(r, O) {
   }
   const hc = heads.length === 1 ? heads[0].car : null, bank = BK?.v?.[r.venue]?.bank;
   const rv = new Map(R.map(x => [x.car, rmkOf(x) || [0, 0, 0, 0]]));   // 選手ごとのずれ（テーマ10）
+  const fall = new Map(R.map(x => [x.car, (x.hist || []).slice(-3).some(h => h.r === "落") ? 1 : 0]));   // 直近3走に落車
   const srt = [...O.o].sort((p, q) => p[1] - q[1]), rank = new Map(srt.map(([k], i) => [k, i + 1]));
   let Z0 = 0; for (const o of O.o.values()) Z0 += 1 / o;
   const w1 = new Map(); for (const [k, o] of O.o) { const c0 = +k.split("-")[0]; w1.set(c0, (w1.get(c0) || 0) + 1 / o); }
@@ -940,11 +942,30 @@ function rsModel(r, O) {
       line123_many: many && s12 && s23, bara_many: bmany && bara, hb_333: bank === 333 && HB, rank100: rank.get(k) > 100, rank300: rank.get(k) > 300,
       HH12: multi(x) && multi(y) && !s12 && L.get(x).pos === 1 && L.get(y).pos === 1, fav1: x === fav };
     let v = a * Math.log(1 / o / Z0); for (const n in f) if (f[n]) v += W[n] || 0;
-    v += (W.r1 || 0) * rv.get(x)[0] + (W.r2 || 0) * rv.get(y)[1] + (W.r3 || 0) * rv.get(c)[2]; z.set(k, v);
+    v += (W.r1 || 0) * rv.get(x)[0] + (W.r2 || 0) * rv.get(y)[1] + (W.r3 || 0) * rv.get(c)[2] + (W.fall1 || 0) * fall.get(x) + (W.fall23 || 0) * (fall.get(y) + fall.get(c)); z.set(k, v);
   }
   const mx = Math.max(...z.values()); let S = 0; const e = new Map(); for (const [k, v] of z) { const t = Math.exp(v - mx); e.set(k, t); S += t; }
   const p = new Map([...e].map(([k, v]) => [k, v / S]));
   return { p, q: new Map([...O.o].map(([k, o]) => [k, 1 / o / Z0])), buy: [...p].filter(([k, v]) => v * O.o.get(k) >= .9 && O.o.get(k) <= 100).map(([k]) => k) };
+}
+function lineFinishHTML(r, M) {
+  const ls = [...new Set(r.riders.filter(x => (x.lsize || 1) > 1).map(x => x.line))].map(l => r.riders.filter(x => x.line === l).sort((a, b) => a.pos - b.pos).map(x => x.car));
+  if (!ls.length) return "";
+  const sum = (mp, f) => { let a = 0; for (const [k, v] of mp) if (f(k.split("-").map(Number))) a += v; return a; };
+  const xr = resOf(r), w = xr ? [+xr.first, +xr.second, +xr.third] : null;
+  const rows = ls.sort((a, b) => sum(M.p, k => a.includes(k[0])) > sum(M.p, k => b.includes(k[0])) ? -1 : 1).map(cs => {
+    const f12 = k => cs.includes(k[0]) && cs.includes(k[1]), f123 = k => f12(k) && cs.includes(k[2]);
+    const q12 = sum(M.q, f12), p12 = sum(M.p, f12), q3 = cs.length >= 3 ? sum(M.q, f123) : null, p3 = cs.length >= 3 ? sum(M.p, f123) : null;
+    const h12 = w && f12(w), h3 = w && cs.length >= 3 && f123(w);
+    const cell = (q, p, h) => q == null ? "<td>—</td>" : `<td>${pct(q, 1)}→<b class="${p / q >= 1.1 ? "evg" : p / q <= .9 ? "dn2" : ""}">${pct(p, 1)}</b>${h ? ' <b class="hitm">的中</b>' : ""}</td>`;
+    return `<tr><td>${cs.map(c => car(c)).join("")}</td>${cell(q12, p12, h12)}${cell(q3, p3, h3)}</tr>`; }).join("");
+  return `<div class="fl" style="margin-top:12px">ラインごとの決着の見込み（市場→研究の予想）</div>
+    <div class="tw2"><table class="ot lf"><thead><tr><th>ライン</th><th>ワンツー</th><th>3人独占</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="note" style="margin-top:4px">ワンツー＝1・2着がそのラインの2人（順不同）。緑は研究の予想が市場より1割以上高い（割安）、赤は1割以上低い。過去2年では、一番強いラインのワンツーは市場どおり（1.01倍）、2番手・3番手のラインは1.08〜1.10倍、3人独占は1.16〜1.17倍で、弱いラインほどラインで決まる形が低く見られています。</div>`;
+}
+function fallHTML(r) {
+  const f = r.riders.filter(x => (x.hist || []).slice(-3).some(h => h.r === "落"));
+  return f.length ? `<div class="fl" style="margin-top:12px">落車明けの選手</div><div class="note" style="margin:0">${f.map(x => `${car(x.car)} ${esc(x.name.slice(0, 4))}（直近：${(x.hist || []).slice(-3).map(h => esc(h.r)).join("・")}）`).join("<br>")}<br><small>直近3走に落車がある選手は、過去2年で1着が市場の見込みの0.87倍（7,907人）。研究の予想では1着×0.84・2・3着×0.90の割引を入れています。</small></div>` : "";
 }
 function rsmHTML(r) {
   if (r.noNara || !RSM) return "";
@@ -972,8 +993,8 @@ function rsmHTML(r) {
     <div class="fl">研究の見込みが高い並び</div>${top.map((k, i) => row(k, i + 1)).join("")}
     <div class="fl" style="margin-top:12px">研究の買い目（期待値0.9以上・100倍以下）${buy.length ? ` ${buy.length}点` : ""}</div>
     ${buy.length ? buy.map((k, i) => row(k, i + 1)).join("") : '<div class="note" style="margin:0">このレースは該当なし（見送り）。</div>'}
-    ${qhtml}${rkh}
-    <div class="note">市場（オッズ）の見込みを土台に、研究で市場とずれが確かめられた形（先行ライン1本の先頭・番手が強いライン・ライン決着・別ラインの先頭同士の1・2着・333バンクなど）を上乗せし、大穴や3番手の1着などの買われすぎを割り引き、選手ごとの市場とのずれ（過去2年）も加えたもの。1年目で補正を決め、2年目（${c.buy.pts.toLocaleString()}点）で確かめると、市場より当たり（平均対数確率 ${c.ll_mkt}→${c.ll_model}）、研究の買い目の回収は${Math.round(c.buy.roi * 100)}%（確定オッズ）。100%は超えていないので、買うかどうかの参考に。</div></div>`;
+    ${lineFinishHTML(r, M)}${qhtml}${rkh}${fallHTML(r)}
+    <div class="note">市場（オッズ）の見込みを土台に、研究で市場とずれが確かめられた形（先行ライン1本の先頭・番手が強いライン・ライン決着・別ラインの先頭同士の1・2着・333バンクなど）を上乗せし、大穴や3番手の1着・落車明けなどの買われすぎを割り引き、選手ごとの市場とのずれ（過去2年）も加えたもの。1年目で補正を決め、2年目（${c.buy.pts.toLocaleString()}点）で確かめると、市場より当たり（平均対数確率 ${c.ll_mkt}→${c.ll_model}）、研究の買い目の回収は${Math.round(c.buy.roi * 100)}%（確定オッズ）。100%は超えていないので、買うかどうかの参考に。</div></div>`;
 }
 /* 研究ノート（site/research.json） */
 let RSN = null;
