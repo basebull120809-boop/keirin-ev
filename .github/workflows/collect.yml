@@ -46,7 +46,7 @@ jobs:
       - name: 展開シナリオのモデルを学習し直す（月曜だけ）
         run: if [ "$(date +%u)" = "1" ]; then python main.py tenkai-train || echo "tenkai-train failed"; fi
       - name: 選手ごとの市場とのずれ（研究テーマ10。月曜だけ）
-        run: if [ "$(date +%u)" = "1" ]; then python main.py ridermkt || echo "ridermkt failed"; python main.py riderdna || echo "riderdna failed"; fi
+        run: if [ "$(date +%u)" = "1" ]; then python main.py ridermkt || echo "ridermkt failed"; python main.py riderdna || echo "riderdna failed"; python main.py riderstyle || echo "riderstyle failed"; fi
       - name: バンクごとの傾向（決まり手・S/B・位置・風）
         run: python main.py bank || echo "bank failed"
       - name: 独自データの集計の確認（連携実績・番手の仕事）

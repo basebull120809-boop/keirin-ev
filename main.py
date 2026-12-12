@@ -329,6 +329,9 @@ def main():
     elif a.cmd == "riderdna":                    # 研究C：選手の走りの型（表示用）→ site/rider_dna.json
         from keirin_ev.riderdna import build as dna_build
         dna_build()
+    elif a.cmd == "riderstyle":                  # 選手の走りの性格（独りよがり・突っ張り・インネバ・離れ・前を残さない）→ site/rider_style.json
+        from keirin_ev.riderstyle import build as rs_build
+        rs_build()
     elif a.cmd == "record":                      # サイトに出した予想の実績（展開・本命・おすすめ・的中重視・ライン3人）→ site/record.json
         from keirin_ev.record import build as rec_build
         rec_build()
