@@ -1437,6 +1437,16 @@ function predHTML(r) {
     return `<div class="pdr${i === 0 ? " pd1" : ""}${fin >= 0 ? " hitbg" : ""}"><span class="pdl">${LB[i]}</span><div>${nm(x.car)} <small>1着 10回に${ten(p1)}回・3着以内 10回に${ten(p3)}回${fin >= 0 ? `　→ <b>${fin + 1}着</b>` : ""}</small>
       <div class="pdw">${why(x)}${st.length ? `。<br>走りの癖：${st.join("・")}` : ""}</div></div></div>`;
   };
+  // 展開の「一番ありそう」と本命が違うときは、本命の理由を展開の欄でつなぐ
+  const hon = by[0];
+  if (tale && hon && ts.length) {
+    const said = new Set(ts.slice(0, 2).map(t => { const k = Object.keys(t.out).filter(k => t.who[k] != null).sort((a, b) => t.out[b] - t.out[a])[0]; return k ? t.who[k] : null; }));
+    if (!said.has(hon.car)) {
+      const m = route.get(hon.car), k = m ? Object.keys(m).sort((a, b) => m[b] - m[a])[0] : null;
+      const tl = T.find(t => t.line.includes(hon.car));
+      tale += `<br>ただし本命は${nm(hon.car)}。${tl ? `${lname(tl.line)}が前を取れば（10回に${ten(tl.p)}回）` : ""}${k ? `${RW[k]}で勝てる形があり、` : ""}最近の成績（1着${Math.round(hon.win || 0)}%）も合わせると、1着に来る見込みが一番高い。`;
+    }
+  }
   return `${tale ? `<div class="ktl">展開の予想</div><div class="ktt">${tale}</div>` : ""}
     ${by.length ? `<div class="ktl">着の予想</div>${pick.map(row).join("")}` : ""}`;
 }
