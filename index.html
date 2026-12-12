@@ -332,6 +332,8 @@ table.ot td.evg{color:var(--good)}table.ot td.dn2{color:var(--red)}
 .pkr{display:flex;align-items:center;gap:4px;margin:4px 0}.pkr.wrap{flex-wrap:wrap}.pkl{width:34px;font-size:12px;font-weight:900;color:var(--mute)}.pkb{border:2px solid var(--line);background:#fff;border-radius:8px;padding:2px;opacity:.45;font-family:inherit}.pkb.on{border-color:var(--red);opacity:1;background:var(--red2)}.pkb.wide{padding:4px 8px;font-size:13px;font-weight:700;opacity:.75}.pkb.wide.on{opacity:1}.pkb small{margin-left:4px;color:var(--mute);font-weight:400}
 .pkh{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;margin:10px 0 6px;padding:8px;background:var(--b4);border-radius:8px}.pkh b{font-size:16px}
 .pkx{display:grid;grid-template-columns:1fr 104px 54px 34px;gap:4px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.pkx.hd{font-size:10px;color:var(--mute);font-weight:700;padding:2px 0}.pkx .cs i{font-style:normal;color:var(--mute);margin:0 1px}.pkx .fo{color:var(--mute);font-size:12px}.pkx .no2{text-align:right;font-family:var(--num);font-weight:900}.pkx .jd{font-size:11px;font-weight:900;text-align:center;border-radius:4px}.pkx .jd.g{background:#e3f5ea;color:var(--good)}.pkx .jd.b{background:var(--red2);color:var(--red)}
+.sd{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0}.sdh{font-weight:900;font-size:14px;margin-bottom:4px}.sdh small{font-weight:400;color:var(--mute)}.sdc{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sdl{font-size:11px;font-weight:900;color:var(--mute)}
+.sdr{display:grid;grid-template-columns:auto 1fr 32px;gap:4px;align-items:center;font-size:12px;padding:2px 0}.sdr .pb{height:6px}.sdr b{text-align:right;font-family:var(--num)}.sdk{font-size:11px;color:var(--ink);margin-top:4px;line-height:1.5}
 .dna{font-size:10px;font-weight:700;color:var(--navy);background:var(--b4);border-radius:4px;padding:1px 5px;margin-left:4px;white-space:nowrap}.rs{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}.rs:first-of-type{border-top:0;margin-top:0;padding-top:0}.rst{font-weight:900;font-size:14px;margin-bottom:4px}.rst small{font-weight:400;color:var(--mute)}.rni{display:grid;grid-template-columns:48px 1fr;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.rni small{color:var(--mute)}.rv{font-size:11px;font-weight:900;border-radius:4px;text-align:center;padding:2px 0;height:fit-content}.rv1{background:#e3f5ea;color:var(--good)}.rv2{background:#fff4d6;color:#8a6200}.rv3{background:var(--b4);color:var(--mute)}.rv0{background:var(--red2);color:var(--red)}.ks{font-size:10px;font-weight:900;color:var(--red);background:var(--red2);border-radius:4px;padding:0 4px;white-space:nowrap}.kesi{background:var(--red2);border-radius:8px;padding:8px 10px;margin:0 0 10px;font-size:13px}.kesi b{color:var(--red)}
 .tk .o small{font-size:12px;color:var(--mute)}
 .hrw{padding:10px 0;border-bottom:1px solid var(--line)}
@@ -1362,7 +1364,31 @@ function ketsuronHTML(r) {
     ${tale ? `<div class="ktt">一番ありそうな展開：${tale}</div>` : ""}
     ${say.length ? `<ul class="kts">${say.slice(0, 4).map(([c, t]) => `<li class="${c}"><span>${c === "up" ? "狙い" : "注意"}</span>${t}</li>`).join("")}</ul>` : '<div class="ktn">研究で確かめた「人気とのずれ」が当てはまる形は、このレースにはありません。</div>'}
     ${list}
+    ${secondHTML(r, M, O)}
     <div class="ktf">予想は自分で。EV BANKは、過去2年・5万5千レースの研究で「人気（オッズ）より来る・来ない」と確かめた形を伝える補助です。必ず当たるわけではありません。</div></div>`;
+}
+/* 1着が決まったときの2着・3着の候補：研究の予想（なければAI）から、1着を固定した見込みと「どこまで広げれば何割押さえられるか」 */
+function secondHTML(r, M, O) {
+  const P = M ? M.p : (() => { const m = aiProb(r); let t = 0; for (const v of m.values()) t += v; return new Map([...m].map(([k, v]) => [k, v / t])); })();
+  if (!P || !P.size) return "";
+  const R = new Map(r.riders.map(x => [x.car, x])), nm = c => `${car(c)}${esc((R.get(c)?.name || "").slice(0, 4))}`;
+  const xr = resOf(r);
+  const w1 = new Map(); for (const [k, v] of P) { const a = +k.split("-")[0]; w1.set(a, (w1.get(a) || 0) + v); }
+  const heads = [...w1].sort((a, b) => b[1] - a[1]).slice(0, 2).filter(([, v]) => v >= .12);
+  if (!heads.length) return "";
+  const block = ([a, pa]) => {
+    const s2 = new Map(), s3 = new Map();
+    for (const [k, v] of P) { const [x, y, z] = k.split("-").map(Number); if (x !== a) continue; s2.set(y, (s2.get(y) || 0) + v / pa); s3.set(z, (s3.get(z) || 0) + v / pa); }
+    const cover = m => { const srt = [...m].sort((x, y) => y[1] - x[1]); let c = 0, out = []; for (const [k, v] of srt) { out.push(k); c += v; if (c >= .8) break; } return [out, c]; };
+    const [c2, v2] = cover(s2), [c3, v3] = cover(s3);
+    const hit2 = xr && +xr.first === a ? +xr.second : null, hit3 = xr && +xr.first === a ? +xr.third : null;
+    const bars = (m, hit) => [...m].sort((x, y) => y[1] - x[1]).slice(0, 5).map(([c, v]) => `<div class="sdr${c === hit ? " hitbg" : ""}"><span>${nm(c)}</span><span class="pb"><i style="width:${Math.round(v * 100)}%"></i></span><b>${Math.round(v * 100)}%</b></div>`).join("");
+    return `<div class="sd"><div class="sdh">${nm(a)}が1着なら <small>（1着の見込み${Math.round(pa * 100)}%）</small></div>
+      <div class="sdc"><div><div class="sdl">2着</div>${bars(s2, hit2)}<div class="sdk">2着を <b>${c2.join("・")}</b> まで広げると${Math.round(v2 * 100)}%</div></div>
+      <div><div class="sdl">3着</div>${bars(s3, hit3)}<div class="sdk">3着を <b>${c3.join("・")}</b> まで広げると${Math.round(v3 * 100)}%</div></div></div></div>`;
+  };
+  return `<div class="ktl">1着が決まったら：2着・3着の候補</div>${heads.map(block).join("")}
+    <div class="ktf" style="margin-top:4px">1着を当てても2着を外すレースは多くあります。番手が一番人気の2着候補でも、半分近くは他の選手です。2着・3着をどこまで広げるかの目安に使ってください（${M ? "研究の予想" : "AIの見込み"}から）。</div>`;
 }
 function easyBar() {
   return `<div class="easy"><button data-easy="1"${S.easy ? ' aria-current="page"' : ""}>かんたん</button><button data-easy="0"${!S.easy ? ' aria-current="page"' : ""}>くわしく</button></div>`;
