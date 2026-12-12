@@ -2112,8 +2112,11 @@ function start() {
   load();
   setInterval(() => { if (!document.hidden && !document.querySelector("select:focus")) { S.date = Y?.date; load(); } }, 60000);
 }
-(() => { let ok = null; try { ok = localStorage.getItem("evb_gate"); } catch (e) {}
-  if (ok === GATE) return start();
+const OWNER = "71f87632e8562e2980fecae0b5c96b3b3b5b523e7a45c643d9af9e97ede07ff6";   // 持ち主の鍵：?owner=鍵 で一度開けば、その端末は合言葉を変えても聞かれない
+(async () => { let ok = null, ow = null; try { ok = localStorage.getItem("evb_gate"); ow = localStorage.getItem("evb_owner"); } catch (e) {}
+  const q = new URLSearchParams(location.search).get("owner");
+  if (q && await gateHash(q) === OWNER) { try { localStorage.setItem("evb_owner", OWNER); } catch (e) {} history.replaceState(null, "", location.pathname + location.hash); return start(); }
+  if (ow === OWNER || ok === GATE) return start();
   document.getElementById("gateF").addEventListener("submit", async e => { e.preventDefault();
     const h = await gateHash(document.getElementById("gateI").value.trim());
     if (h === GATE) { try { localStorage.setItem("evb_gate", h); } catch (e) {} start(); }
