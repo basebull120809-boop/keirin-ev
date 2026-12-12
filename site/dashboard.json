@@ -211,7 +211,7 @@
    }
   ]
  },
- "updated_at": "2026-12-12 11:56",
+ "updated_at": "2026-12-12 11:58",
  "picks": {
   "date": "2026-12-12",
   "races": [
@@ -3752,7 +3752,10 @@
     "race_no": 2,
     "deadline": "11:43",
     "judged_at": "11:37:14",
-    "result": null,
+    "result": {
+     "combo": "2-4-1",
+     "payout": 1850
+    },
     "bets": [],
     "invest": [],
     "ex": [],
@@ -3763,7 +3766,7 @@
       "odds": 2.9,
       "p": 0.3267,
       "ev": 0.815,
-      "hit": null
+      "hit": false
      },
      {
       "combo": "1=2=5",
@@ -3771,12 +3774,16 @@
       "odds": 5.5,
       "p": 0.17,
       "ev": 0.804,
-      "hit": null
+      "hit": false
      }
     ],
     "qn": [],
     "wide": [],
-    "wide_result": null,
+    "wide_result": {
+     "combo": "1=2",
+     "payout": 220,
+     "all": "1=2・1=4・2=4"
+    },
     "tenkai": [],
     "pool": [],
     "hit4": [],
@@ -3788,7 +3795,7 @@
       "odds": 27.2,
       "p": 0.0401,
       "ev": 1.014,
-      "hit": null
+      "hit": false
      }
     ],
     "cmp2": [],
@@ -3798,9 +3805,18 @@
     "evk2": [],
     "hit_side": [],
     "hit_side_kind": null,
-    "qn_result": null,
-    "ex_result": null,
-    "trio_result": null,
+    "qn_result": {
+     "combo": "2=4",
+     "payout": 340
+    },
+    "ex_result": {
+     "combo": "2-4",
+     "payout": 560
+    },
+    "trio_result": {
+     "combo": "1=2=4",
+     "payout": 650
+    },
     "notes": [
      "1着が出るライン：2-5-6 が 71%",
      "上がり最速：2 宮田龍一（直近平均 12.2秒、2位と0.1秒差）",
@@ -9793,12 +9809,12 @@
   },
   "evr2": {
    "total": {
-    "stake": 129200,
+    "stake": 129300,
     "payout": 99780.0,
-    "roi": 0.7723,
-    "points": 1292,
+    "roi": 0.7717,
+    "points": 1293,
     "hits": 137,
-    "races": 811,
+    "races": 812,
     "race_hits": 137,
     "days": 24
    },
@@ -10058,14 +10074,14 @@
     },
     {
      "date": "2026-12-12",
-     "stake": 800,
+     "stake": 900,
      "payout": 0.0,
-     "points": 8,
+     "points": 9,
      "hits": 0,
-     "races": 5,
+     "races": 6,
      "race_hits": 0,
      "roi": 0.0,
-     "cum": -29420.0
+     "cum": -29520.0
     }
    ]
   },
@@ -11411,12 +11427,12 @@
   },
   "trio": {
    "total": {
-    "stake": 1345700,
+    "stake": 1346700,
     "payout": 976820.0,
-    "roi": 0.7259,
-    "points": 3232,
+    "roi": 0.7253,
+    "points": 3234,
     "hits": 406,
-    "races": 913,
+    "races": 914,
     "race_hits": 406,
     "days": 30
    },
@@ -11742,14 +11758,14 @@
     },
     {
      "date": "2026-12-12",
-     "stake": 11600,
+     "stake": 12600,
      "payout": 5360.0,
-     "points": 40,
+     "points": 42,
      "hits": 3,
-     "races": 9,
+     "races": 10,
      "race_hits": 3,
-     "roi": 0.4621,
-     "cum": -368880.0
+     "roi": 0.4254,
+     "cum": -369880.0
     }
    ]
   },
@@ -11805,12 +11821,12 @@
   },
   "rec": {
    "total": {
-    "stake": 1143700,
+    "stake": 1144700,
     "payout": 851030.0,
-    "roi": 0.7441,
-    "points": 3257,
+    "roi": 0.7435,
+    "points": 3259,
     "hits": 508,
-    "races": 974,
+    "races": 975,
     "race_hits": 491,
     "days": 19
    },
@@ -12015,25 +12031,25 @@
     },
     {
      "date": "2026-12-12",
-     "stake": 12400,
+     "stake": 13400,
      "payout": 7010.0,
-     "points": 43,
+     "points": 45,
      "hits": 4,
-     "races": 10,
+     "races": 11,
      "race_hits": 4,
-     "roi": 0.5653,
-     "cum": -292670.0
+     "roi": 0.5231,
+     "cum": -293670.0
     }
    ]
   },
   "evr": {
    "total": {
-    "stake": 215400,
+    "stake": 215500,
     "payout": 189350.0,
-    "roi": 0.8791,
-    "points": 2154,
+    "roi": 0.8787,
+    "points": 2155,
     "hits": 211,
-    "races": 1009,
+    "races": 1010,
     "race_hits": 193,
     "days": 24
    },
@@ -12293,14 +12309,14 @@
     },
     {
      "date": "2026-12-12",
-     "stake": 1200,
+     "stake": 1300,
      "payout": 0.0,
-     "points": 12,
+     "points": 13,
      "hits": 0,
-     "races": 6,
+     "races": 7,
      "race_hits": 0,
      "roi": 0.0,
-     "cum": -26050.0
+     "cum": -26150.0
     }
    ]
   },
