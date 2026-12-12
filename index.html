@@ -327,6 +327,8 @@ table.ot td.evg{color:var(--good)}table.ot td.dn2{color:var(--red)}
 .ktj{font-size:34px;font-weight:900;text-align:center;border-radius:12px;padding:6px 0;margin:8px 0 4px;letter-spacing:.1em}.ktj.buy{background:#e3f5ea;color:var(--good)}.ktj.small{background:#fff4d6;color:#8a6200}.ktj.pass{background:var(--b4);color:var(--mute)}.ktj.wait{background:var(--b4);color:var(--navy);font-size:24px}
 .ktn{text-align:center;font-size:13px;color:var(--mute);margin-bottom:8px}.ktt{font-size:14px;background:var(--b4);border-radius:8px;padding:8px 10px;margin:6px 0;line-height:1.8}
 .kts{list-style:none;padding:0;margin:8px 0}.kts li{font-size:14px;line-height:1.8;padding:6px 0;border-bottom:1px dashed var(--line)}.kts li span{display:inline-block;font-size:11px;font-weight:900;border-radius:4px;padding:0 6px;margin-right:6px;vertical-align:2px}.kts li.up span{background:#e3f5ea;color:var(--good)}.kts li.dn span{background:var(--red2);color:var(--red)}
+.pdr{display:grid;grid-template-columns:44px 1fr;gap:6px;align-items:start;padding:8px 2px;border-bottom:1px solid var(--line);font-size:14px}.pdr small{color:var(--mute);font-size:12px}.pdr small b{color:var(--red)}.pdl{font-size:12px;font-weight:900;color:#fff;background:var(--navy);border-radius:6px;text-align:center;padding:3px 0;margin-top:2px}.pd1 .pdl{background:var(--red)}.pdw{font-size:12.5px;line-height:1.7;margin-top:2px}
+.kod{margin:12px 0 4px;border:1px solid var(--line);border-radius:10px;padding:8px 10px}.kod summary{font-size:13px;font-weight:900;color:var(--navy);cursor:pointer}.kod summary small{font-weight:400;color:var(--mute);margin-left:6px}
 .ktl{font-size:12px;font-weight:900;color:var(--red);margin:10px 0 4px}.ktb{display:flex;align-items:center;gap:4px;font-size:16px;padding:6px 4px;border-bottom:1px solid var(--line)}.ktb i{font-style:normal;color:var(--mute);margin:0 1px}.ktb .mk{font-weight:900;color:var(--red);width:20px}.ktb .o{margin-left:auto;font-family:var(--num);font-weight:900}
 .ktf{font-size:11px;color:var(--mute);margin-top:8px;line-height:1.6}.morebtn{display:block;width:100%;border:1px dashed var(--navy);background:#fff;color:var(--navy);border-radius:12px;padding:12px;font-weight:900;font-size:14px;margin:12px 0;font-family:inherit}
 .pkr{display:flex;align-items:center;gap:4px;margin:4px 0}.pkr.wrap{flex-wrap:wrap}.pkl{width:34px;font-size:12px;font-weight:900;color:var(--mute)}.pkb{border:2px solid var(--line);background:#fff;border-radius:8px;padding:2px;opacity:.45;font-family:inherit}.pkb.on{border-color:var(--red);opacity:1;background:var(--red2)}.pkb.wide{padding:4px 8px;font-size:13px;font-weight:700;opacity:.75}.pkb.wide.on{opacity:1}.pkb small{margin-left:4px;color:var(--mute);font-weight:400}
@@ -1335,9 +1337,9 @@ function whatifHTML(r) {
   }
   return `<div class="card"><div class="h2">もしもの展開 <small>自分の読みで走らせ直す</small></div><div class="fl">前を取るライン（EV BANKの見込み）</div><div class="pkr wrap">${lb}</div><div class="fl" style="margin-top:8px">決まり方</div><div class="pkr wrap">${kb}</div>${body}</div>`;
 }
-/* ---- EV BANKの見立て（かんたん表示の中心）：展開・狙いと注意の一言・割安な並びを、数字なしの言葉で。判定はしない（予想の補助） ---- */
+/* ---- EV BANKの予想（かんたん表示の中心）：オッズを使わず、展開・着の予想・2着3着の候補・走りの癖を言葉で。オッズとの比べは下の折りたたみ（予想の補助） ---- */
 function ketsuronHTML(r) {
-  if (r.noNara) return `<div class="card kt"><div class="kth">EV BANKの見立て</div><div class="ktn">記者の並び予想が出たら、見立てを出します（夜のレースは夕方以降）。</div></div>`;
+  if (r.noNara) return `<div class="card kt"><div class="kth">EV BANKの予想</div><div class="ktn">記者の並び予想が出たら、予想を出します（夜のレースは夕方以降）。</div></div>`;
   const R = r.riders, L = new Map(R.map(x => [x.car, x])), nm = c => `${car(c)}${esc((L.get(c)?.name || "").slice(0, 4))}`;
   const O = oddsOf(r), M = rsModel(r, O), xr = resOf(r), win = xr ? `${xr.first}-${xr.second}-${xr.third}` : null;
   // 狙い・注意の一言：研究で確かめた形のうち、このレースで「人気（市場）→研究」の見込みが1割以上変わったものだけ。数字を添える
@@ -1366,12 +1368,6 @@ function ketsuronHTML(r) {
   for (const x of R) if (x.pos === 3 && /[2-4２-４]番手/.test(x.comment || "")) add("dn", `${nm(x.car)}は地区の3番手。1着`, P1(x.car));
   for (const x of R) { const v = rmkOf(x); if (v && v[3] >= 20 && Math.abs(v[0]) >= .14) add(v[0] > 0 ? "up" : "dn", `${nm(x.car)}の1着（過去2年の勝ち方の癖から）`, P1(x.car)); }
   say.sort((x, y) => (y[2] || 0) - (x[2] || 0));
-  // 一番ありそうな展開
-  let tale = "";
-  const T = r.tenkai;
-  if (T && T.length) { const sc = []; for (const t of T) for (const k of ["nige", "bante", "makuri", "sashi"]) { const w = t.who[k]; if (w != null) sc.push({ p: t.p * t.out[k], k, t, w }); }
-    sc.sort((a, b) => b.p - a.p); const x = sc[0];
-    if (x) tale = `${x.t.line.join("-")}${x.t.line.length > 1 ? "ライン" : "番"}が前を取り、${nm(x.w)}が${{ nige: "逃げ切る", bante: "番手から差す", makuri: "まくる", sashi: "差し込む" }[x.k]}`; }
   // 割安な並び（なければ研究の見込みが高い並び）
   let buys = [], tops = [];
   if (M) {
@@ -1382,14 +1378,67 @@ function ketsuronHTML(r) {
   const list = !M ? `<div class="ktn">締切6分前ごろにオッズが出ると、人気より割安な並びをここに出します${r.deadline ? `（${String(Math.floor((mins(r.deadline) - 6) / 60)).padStart(2, "0")}:${String((mins(r.deadline) - 6) % 60).padStart(2, "0")}ごろ）` : ""}。</div>`
     : buys.length ? `<div class="ktl">人気より割安な並び（◎＝しっかり割安・○＝少し割安）</div>${buys.map(x => chip(x, x[1] >= 1 ? "◎" : "○")).join("")}`
     : `<div class="ktl">研究の見込みが高い並び（今のオッズでは、人気どおりの値段）</div>${tops.map(x => chip(x, "・")).join("")}`;
-  return `<div class="card kt"><div class="kth">EV BANKの見立て <small>${O ? (O.kind === "late" ? "締切1分前" : "締切6分前") + "のオッズで" : ""}</small></div>
-    ${tale ? `<div class="ktt">一番ありそうな展開：${tale}</div>` : ""}
-    ${say.length ? `<ul class="kts">${say.slice(0, 4).map(([c, t]) => `<li class="${c}"><span>${c === "up" ? "狙い" : "注意"}</span>${t}</li>`).join("")}</ul>` : `<div class="ktn">${M ? "このレースは、研究で確かめた形があっても人気との差が小さく、ほぼ人気どおりです。" : "研究で確かめた「人気とのずれ」が当てはまる形は、このレースにはありません。"}</div>`}
-    ${M ? "" : say.length ? '<div class="ktf" style="margin-top:0">オッズが出ると、人気と比べてどれだけ来やすいか（来にくいか）を数字で出します。</div>' : ""}
-    ${list}
-    ${secondHTML(r, M, O)}
+  const odd = M ? `${say.length ? `<ul class="kts">${say.slice(0, 4).map(([c, t]) => `<li class="${c}"><span>${c === "up" ? "狙い" : "注意"}</span>${t}</li>`).join("")}</ul>` : `<div class="ktn">人気との差が大きい形は、このレースにはありません。</div>`}${list}`
+    : `<div class="ktn">締切6分前ごろにオッズが出ると、人気と比べた見方をここに出します${r.deadline ? `（${String(Math.floor((mins(r.deadline) - 6) / 60)).padStart(2, "0")}:${String((mins(r.deadline) - 6) % 60).padStart(2, "0")}ごろ）` : ""}。</div>`;
+  return `<div class="card kt"><div class="kth">EV BANKの予想</div>
+    ${predHTML(r)}
+    ${secondHTML(r, null, null)}
     ${styleHTML(r)}
-    <div class="ktf">予想は自分で。EV BANKは、過去2年・5万5千レースの研究で「人気（オッズ）より来る・来ない」と確かめた形を伝える補助です。必ず当たるわけではありません。</div></div>`;
+    <details class="kod"><summary>オッズと比べると（人気より来る・来ない並び）${O ? `<small>${O.kind === "late" ? "締切1分前" : "締切6分前"}のオッズ</small>` : ""}</summary>${odd}
+      <div class="ktf">過去2年・5万5千レースの研究で「人気より来る・来ない」と確かめた形です。値段の目安で、予想そのものではありません。</div></details>
+    <div class="ktf">予想は自分で。EV BANKは、並び・展開・選手の成績と走りの癖から、予想の材料を出す補助です。必ず当たるわけではありません。</div></div>`;
+}
+/* EV BANKの予想：オッズを使わず、並び・展開・選手の成績と癖から（AIの見込み r.riders[].p と展開 r.tenkai） */
+function styleShort(x) {   // 走りの性格を短い言葉で（予想の理由に添える）
+  const w = styleWords(x).map(t => (t.match(/<b>(.*?)<\/b>/) || [])[1]).filter(Boolean);
+  return w.slice(0, 2);
+}
+function predHTML(r) {
+  const R = r.riders, L = new Map(R.map(x => [x.car, x])), nm = c => `${car(c)}<b>${esc((L.get(c)?.name || "").slice(0, 5))}</b>`;
+  const T = r.tenkai || [], xr = resOf(r), ten = v => Math.round(v * 10);
+  // 展開：どのラインが前を取るか
+  const ts = T.slice().sort((a, b) => b.p - a.p);
+  const lname = l => l.length > 1 ? `${l.join("-")}ライン` : `${l[0]}番（単騎）`;
+  let tale = "";
+  if (ts.length) {
+    const t = ts[0], WAY = { nige: "そのまま逃げ切る", bante: "番手が差す", makuri: "後ろから捲る", sashi: "後ろから差し込む" };
+    const k = Object.keys(t.out).filter(k => t.who[k] != null).sort((a, b) => t.out[b] - t.out[a])[0];
+    const k2 = t2 => Object.keys(t2.out).filter(k => t2.who[k] != null).sort((a, b) => t2.out[b] - t2.out[a])[0];
+    const close = ts[1] && ts[0].p - ts[1].p < .1;
+    tale = close ? `<b>${lname(t.line)}と${lname(ts[1].line)}のどちらが前を取るか</b>が分かれ目（10回に${ten(t.p)}回と${ten(ts[1].p)}回）。`
+      : `<b>${lname(t.line)}が前を取る</b>形が一番多い（10回に${ten(t.p)}回）。`;
+    tale += `<br>${lname(t.line)}が前なら、${k ? `${nm(t.who[k])}が${WAY[k]}形` : "混戦"}が一番ありそう。`;
+    if (ts[1] && ts[1].p >= .1) { const j = k2(ts[1]); tale += `<br>${lname(ts[1].line)}が前なら、${j ? `${nm(ts[1].who[j])}が${WAY[j]}形` : "混戦"}が一番ありそう。`; }
+  }
+  // 勝ち方の内訳（展開から）：選手ごとに「逃げ切り・番手から・捲り・差し」のどれで勝つか
+  const route = new Map();
+  for (const t of T) for (const k in t.out) { const c = t.who[k]; if (c == null) continue; const m = route.get(c) || {}; m[k] = (m[k] || 0) + t.p * t.out[k]; route.set(c, m); }
+  const RW = { nige: "逃げ切り", bante: "番手から", makuri: "捲り", sashi: "差し" };
+  const why = x => {
+    const out = [];
+    const ln = r.lines.find(l => l.cars.includes(x.car))?.cars || [x.car];
+    const front = T.find(t => t.line.includes(x.car))?.p;
+    if (ln.length > 1) out.push(`${ln.join("-")}ラインの${x.pos === 1 ? "先頭" : x.pos === 2 ? "番手" : `${x.pos}番手`}${front != null && x.pos === 1 ? `（前を取るのは10回に${ten(front)}回）` : ""}`);
+    else out.push("単騎");
+    const m = route.get(x.car); if (m) { const k = Object.keys(m).sort((a, b) => m[b] - m[a])[0]; if (k) out.push(`勝つなら${RW[k]}`); }
+    if (x.win != null && x.san != null) out.push(`最近の成績 1着${Math.round(x.win)}%・3着以内${Math.round(x.san)}%`);
+    return out.join("。");
+  };
+  const sc = x => (x.p?.[0] || 0) + .5 * (x.p?.[1] || 0) + .25 * (x.p?.[2] || 0);
+  const by = R.filter(x => x.p).slice().sort((a, b) => sc(b) - sc(a));
+  if (!by.length && !tale) return "";
+  const LB = ["本命", "対抗", "3番手", "穴"];
+  // 穴：上位3人以外で、3着以内の見込みが高いのに1着の見込みが低い選手（2・3着で来る）
+  const top3 = by.slice(0, 3), ana = by.slice(3).sort((a, b) => (b.p[1] + b.p[2]) - (a.p[1] + a.p[2]))[0];
+  const pick = ana ? [...top3, ana] : top3;
+  const row = (x, i) => {
+    const p1 = x.p[0], p3 = x.p[0] + x.p[1] + x.p[2], fin = xr ? [+xr.first, +xr.second, +xr.third].indexOf(x.car) : -1;
+    const st = styleShort(x);
+    return `<div class="pdr${i === 0 ? " pd1" : ""}${fin >= 0 ? " hitbg" : ""}"><span class="pdl">${LB[i]}</span><div>${nm(x.car)} <small>1着 10回に${ten(p1)}回・3着以内 10回に${ten(p3)}回${fin >= 0 ? `　→ <b>${fin + 1}着</b>` : ""}</small>
+      <div class="pdw">${why(x)}${st.length ? `。<br>走りの癖：${st.join("・")}` : ""}</div></div></div>`;
+  };
+  return `${tale ? `<div class="ktl">展開の予想</div><div class="ktt">${tale}</div>` : ""}
+    ${by.length ? `<div class="ktl">着の予想</div>${pick.map(row).join("")}` : ""}`;
 }
 /* 1着が決まったときの2着・3着の候補：研究の予想（なければAI）から、1着を固定した見込みと「どこまで広げれば何割押さえられるか」 */
 function secondHTML(r, M, O) {
@@ -1412,7 +1461,7 @@ function secondHTML(r, M, O) {
       <div><div class="sdl">3着</div>${bars(s3, hit3)}<div class="sdk">3着を <b>${c3.join("・")}</b> まで広げると${Math.round(v3 * 100)}%</div></div></div></div>`;
   };
   return `<div class="ktl">1着が決まったら：2着・3着の候補</div>${heads.map(block).join("")}
-    <div class="ktf" style="margin-top:4px">1着を当てても2着を外すレースは多くあります。番手が一番人気の2着候補でも、半分近くは他の選手です。2着・3着をどこまで広げるかの目安に使ってください（${M ? "研究の予想" : "AIの見込み"}から）。</div>`;
+    <div class="ktf" style="margin-top:4px">1着を当てても2着を外すレースは多くあります。番手が一番人気の2着候補でも、半分近くは他の選手です。2着・3着をどこまで広げるかの目安に使ってください（並び・展開・成績から。オッズは使っていません）。</div>`;
 }
 /* 選手の走りの性格を言葉で（site/rider_style.json：直近1年、全選手の上位2割・下位2割のものだけ） */
 function styleWords(x) {
