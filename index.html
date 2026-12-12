@@ -322,7 +322,7 @@ table.ot td.evg{color:var(--good)}table.ot td.dn2{color:var(--red)}
 .orow .od{font-family:var(--num);font-weight:800;font-size:22px;text-align:right}.orow .od small{font-size:11px;color:var(--mute)}
 .orow .ev{font-size:11px;color:var(--mute);text-align:right;line-height:1.35}
 .orow .ev.good{color:var(--good);font-weight:900}
-.evg{color:var(--good);font-weight:900}.dn2{color:var(--red);font-weight:900}.story{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}.sth{font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center}.sth b{color:var(--red);font-size:16px}.stx{font-size:14px;line-height:1.9;margin:6px 0}.sbuy{font-size:13px;border-top:1px dashed var(--line);padding-top:6px}.sbuy i{font-style:normal;color:var(--mute);margin:0 2px}.od.rt{font-size:15px;white-space:nowrap}.dna{font-size:10px;font-weight:700;color:var(--navy);background:var(--b4);border-radius:4px;padding:1px 5px;margin-left:4px;white-space:nowrap}.rs{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}.rs:first-of-type{border-top:0;margin-top:0;padding-top:0}.rst{font-weight:900;font-size:14px;margin-bottom:4px}.rst small{font-weight:400;color:var(--mute)}.rni{display:grid;grid-template-columns:48px 1fr;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.rni small{color:var(--mute)}.rv{font-size:11px;font-weight:900;border-radius:4px;text-align:center;padding:2px 0;height:fit-content}.rv1{background:#e3f5ea;color:var(--good)}.rv2{background:#fff4d6;color:#8a6200}.rv3{background:var(--b4);color:var(--mute)}.rv0{background:var(--red2);color:var(--red)}.ks{font-size:10px;font-weight:900;color:var(--red);background:var(--red2);border-radius:4px;padding:0 4px;white-space:nowrap}.kesi{background:var(--red2);border-radius:8px;padding:8px 10px;margin:0 0 10px;font-size:13px}.kesi b{color:var(--red)}
+.evg{color:var(--good);font-weight:900}.dn2{color:var(--red);font-weight:900}.story{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}.sth{font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center}.sth b{color:var(--red);font-size:16px}.stx{font-size:14px;line-height:1.9;margin:6px 0}.sbuy{font-size:13px;border-top:1px dashed var(--line);padding-top:6px}.sbuy i{font-style:normal;color:var(--mute);margin:0 2px}.od.rt{font-size:15px;white-space:nowrap}.cnt{font-size:12px;color:var(--ink);background:var(--b4);border-radius:6px;padding:4px 8px;margin:4px 0}.cnt b{font-size:13px}.dna{font-size:10px;font-weight:700;color:var(--navy);background:var(--b4);border-radius:4px;padding:1px 5px;margin-left:4px;white-space:nowrap}.rs{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}.rs:first-of-type{border-top:0;margin-top:0;padding-top:0}.rst{font-weight:900;font-size:14px;margin-bottom:4px}.rst small{font-weight:400;color:var(--mute)}.rni{display:grid;grid-template-columns:48px 1fr;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.rni small{color:var(--mute)}.rv{font-size:11px;font-weight:900;border-radius:4px;text-align:center;padding:2px 0;height:fit-content}.rv1{background:#e3f5ea;color:var(--good)}.rv2{background:#fff4d6;color:#8a6200}.rv3{background:var(--b4);color:var(--mute)}.rv0{background:var(--red2);color:var(--red)}.ks{font-size:10px;font-weight:900;color:var(--red);background:var(--red2);border-radius:4px;padding:0 4px;white-space:nowrap}.kesi{background:var(--red2);border-radius:8px;padding:8px 10px;margin:0 0 10px;font-size:13px}.kesi b{color:var(--red)}
 .tk .o small{font-size:12px;color:var(--mute)}
 .hrw{padding:10px 0;border-bottom:1px solid var(--line)}
 .hrw:last-of-type{border-bottom:0}
@@ -830,6 +830,9 @@ function proHTML(r) {
 }
 /* ---- 研究の見方（EV BANKの独自研究で、市場の見込みとずれが確かめられたもの） ---- */
 const SEN_T = ["先行", "押え先", "カマシ"];
+const CNT = {"sen2_h1": [25562, "レース", 10542, 10833], "l123_nl4": [2092, "レース", 178, 238], "l123_9": [4591, "レース", 608, 788], "l123_sen3": [14763, "レース", 1781, 2111], "l123_s1": [5997, "レース", 816, 955], "l123_nl3": [26492, "レース", 3518, 4000], "bara_9": [4591, "レース", 971, 837], "bara_ns0": [26066, "レース", 3069, 2697], "hb_333": [8120, "レース", 2014, 2350], "hbt": [54772, "レース", 3886, 4647], "hbt_nl3": [26492, "レース", 1394, 1720], "hbt_sen3": [14763, "レース", 706, 908], "bstr": [64364, "本のライン", 4167, 4920], "bstr_plus": [23096, "本のライン", 1428, 1778], "area3": [18246, "人", 485, 391], "sole_h1": [9964, "レース", 3377, 3794], "sole_hb": [9964, "レース", 1846, 2185], "sen0_h1": [1712, "レース", 276, 286], "sen2_b1": [25562, "レース", 9263, 9043], "fall": [7907, "人", 943, 818]};
+const cntHTML = (k, what) => { const c = CNT[k]; if (!c) return ""; return `<div class="cnt">${what ? what + "：" : ""}2年で${c[0].toLocaleString()}${c[1]}中、オッズでは<b>${c[2].toLocaleString()}回</b>のはずが、実際は<b class="${c[3] >= c[2] ? "evg" : "dn2"}">${c[3].toLocaleString()}回</b></div>`; };
+
 function researchHTML(r) {
   if (r.noNara) return `<div class="card"><div class="h2">研究の見方 <small>EV BANKの独自研究・市場の見込みとのずれ</small></div><div class="rs"><div class="rst">記者の並び予想がまだ出ていません</div><div class="note">先行ラインの本数は並びから判定するので、並びが出たら表示します（夜のレースは夕方以降に出ることがあります）。</div></div></div>`;
   const R = r.riders, heads = R.filter(x => x.pos === 1 && x.lsize > 1 && SEN_T.includes(x.tactic));
@@ -846,6 +849,7 @@ function researchHTML(r) {
     items.push(`<div class="rs"><div class="rst">先行ラインは ${mem.map(x => car(x.car)).join("")} の1本だけ（市場とのずれあり） <small>（${esc(h.tactic)}）</small></div>
       <div class="orow${hit1 ? " hitbg" : ""}"><span class="no"></span><span class="cs">${car(h.car)} 1着</span><span class="od rt">100→112回</span><span class="ev">${m1 != null ? `市場 ${fx(m1)}<br>実績補正 <b>${fx(m1 * 1.12)}</b>` : "オッズ待ち"}${hit1 ? '<br><b class="hitm">的中</b>' : ""}</span></div>
       ${b ? `<div class="orow${hit12 ? " hitbg" : ""}"><span class="no"></span><span class="cs">${car(h.car)}<i>▶</i>${car(b.car)} 1・2着</span><span class="od rt">100→118回</span><span class="ev">${m12 != null ? `市場 ${fx(m12)}<br>実績補正 <b>${fx(m12 * 1.18)}</b>` : "オッズ待ち"}${hit12 ? '<br><b class="hitm">的中</b>' : ""}</span></div>` : ""}
+      ${cntHTML("sole_h1", "先頭の1着")}${cntHTML("sole_hb", "先頭1着・番手2着")}
       <div class="note">先行を狙うラインが1本だけのレースでは、その先頭の1着が人気で100回のはずが112回、先頭1着・番手2着が118回来ています（過去2年・約1万レース、前半・後半とも）。逆に先頭が3着に残らない形は100回のはずが90回で、買われすぎ気味です。</div></div>`);
   } else if (heads.length >= 3) {
     items.push(`<div class="rs"><div class="rst">先行ラインが${heads.length}本（${heads.map(x => car(x.car)).join("")}）の先行争い</div>
@@ -853,6 +857,7 @@ function researchHTML(r) {
   }
   if (heads.length === 2) {
     items.push(`<div class="rs"><div class="rst">先行ラインは2本（${heads.map(x => car(x.car)).join("・")}）</div>
+      ${cntHTML("sen2_h1", "先行ラインの先頭の1着")}${cntHTML("sen2_b1", "番手の1着")}
       <div class="note">先行ラインが2本のレースでは、先頭の1着は人気で100回のはずが103回、番手の1着は98回で、ほぼ市場どおりです。この形では、先行の数からはオッズとのずれは見つかっていません。</div></div>`);
   } else if (!heads.length) {
     const noTac = R.every(x => !x.tactic);
@@ -864,6 +869,7 @@ function researchHTML(r) {
     const m1 = msum(k => k[0] === x.car), hit = xr && +xr.first === x.car;
     items.push(`<div class="rs"><div class="rst">${car(x.car)} ${esc(x.name.slice(0, 4))}は地区の3番手（コメント「${esc(x.comment)}」）</div>
       <div class="orow${hit ? " hitbg" : ""}"><span class="no"></span><span class="cs">${car(x.car)} 1着</span><span class="od rt dn2">100→81回</span><span class="ev">${m1 != null ? `市場 ${fx(m1)}<br>実績補正 <b>${fx(m1 * .81)}</b>` : "オッズ待ち"}${hit ? '<br><b class="hitm">的中</b>' : ""}</span></div>
+      ${cntHTML("area3", "地区の3番手の1着")}
       <div class="note">ラインの3番手で「〇〇3番手」と地区でまとまって付く選手の1着は、人気で100回のはずが81回（過去2年・1万8千人、前半・後半とも）。3着内は102回でほぼ市場どおりなので、1着より2・3着で。</div></div>`);
   }
   // テーマ4：番手の競走得点が先頭より高いライン → 先頭1着・番手2着（同県・2回以上組んだコンビならさらに）
@@ -877,13 +883,14 @@ function researchHTML(r) {
     const why = [`番手の競走得点が${(+b.score - +h.score).toFixed(1)}点高い`, sp ? `同県（${esc(h.pref)}）` : "", cnt >= 2 ? `過去2年で${cnt}回組んだ` : ""].filter(Boolean).join("・");
     items.push(`<div class="rs"><div class="rst">${car(h.car)}${car(b.car)} は番手の方が強いライン <small>（${why}）</small></div>
       <div class="orow${hit ? " hitbg" : ""}"><span class="no"></span><span class="cs">${car(h.car)}<i>▶</i>${car(b.car)} 1・2着</span><span class="od rt">100→${Math.round(f * 100)}回</span><span class="ev">${m12 != null ? `市場 ${fx(m12)}<br>実績補正 <b>${fx(m12 * f)}</b>` : "オッズ待ち"}${hit ? '<br><b class="hitm">的中</b>' : ""}</span></div>
+      ${cntHTML(strong ? "bstr_plus" : "bstr", strong ? "番手が強い＋同県か2回以上組んだライン" : "番手が強いライン")}
       <div class="note">番手の競走得点が先頭より高いと、市場は「番手が抜いて1着」と見がちですが、実際は先頭が残って番手が2着の形が人気で100回のはずが118回（過去2年・6万4千本、前半・後半とも）。同県か、2回以上組んだコンビなら124回。番手1着・先頭2着はほぼ市場どおりです。</div></div>`);
   }
   // テーマ5：レースの形で、ライン3人で決まる形・ばらばらの形・先頭1着番手2着が市場とずれる
   const nR = R.length, bank = BK?.v?.[r.venue]?.bank, nl = new Set(R.filter(x => x.lsize > 1).map(x => x.line)).size, nsg = R.filter(x => x.lsize === 1).length;
   const s1 = R.filter(x => x.cls === "S1").length * 2 > nR;
-  const lc = [[nl >= 4, "ライン4本", 1.34], [nR >= 9, "9車立て", 1.30], [heads.length >= 3, "先行ライン3本以上", 1.19], [s1, "S級1班", 1.17], [nl === 3, "ライン3本", 1.14]].filter(c => c[0]);
-  const bc = [[nR >= 9, "9車立て", .86], [nsg === 0, "単騎なし", .88]].filter(c => c[0]);
+  const lc = [[nl >= 4, "ライン4本", 1.34, "l123_nl4"], [nR >= 9, "9車立て", 1.30, "l123_9"], [heads.length >= 3, "先行ライン3本以上", 1.19, "l123_sen3"], [s1, "S級1班", 1.17, "l123_s1"], [nl === 3, "ライン3本", 1.14, "l123_nl3"]].filter(c => c[0]);
+  const bc = [[nR >= 9, "9車立て", .86, "bara_9"], [nsg === 0, "単騎なし", .88, "bara_ns0"]].filter(c => c[0]);
   const shape = k => { const L = new Map(R.map(x => [x.car, x])), sm = (a, b) => L.get(a)?.lsize > 1 && L.get(a)?.line === L.get(b)?.line; const [a, b, c] = k; return sm(a, b) && sm(b, c) ? "line" : !sm(a, b) && !sm(b, c) && !sm(a, c) ? "bara" : "mix"; };
   if (lc.length || bc.length || bank === 333) {
     const fL = lc.length ? lc[0][2] : null, fB = bc.length ? Math.min(...bc.map(c => c[2])) : null;
@@ -892,6 +899,7 @@ function researchHTML(r) {
     items.push(`<div class="rs"><div class="rst">このレースの形 <small>（${[...lc.map(c => c[1]), ...bc.map(c => c[1]), bank === 333 ? "333バンク" : ""].filter((v, i, a) => v && a.indexOf(v) === i).join("・")}）</small></div>
       ${fL ? `<div class="orow${hitL ? " hitbg" : ""}"><span class="no"></span><span class="cs">ライン3人で決まる</span><span class="od rt">100→${Math.round(fL * 100)}回</span><span class="ev">${mL != null ? `市場 ${fx(mL)}<br>実績補正 <b>${fx(mL * fL)}</b>` : "オッズ待ち"}${hitL ? '<br><b class="hitm">的中</b>' : ""}</span></div>` : ""}
       ${fB ? `<div class="orow${hitB ? " hitbg" : ""}"><span class="no"></span><span class="cs">3人ともばらばら</span><span class="od rt dn2">100→${Math.round(fB * 100)}回</span><span class="ev">${mB != null ? `市場 ${fx(mB)}<br>実績補正 <b>${fx(mB * fB)}</b>` : "オッズ待ち"}${hitB ? '<br><b class="hitm">的中</b>' : ""}</span></div>` : ""}
+      ${lc.length ? cntHTML(lc[0][3], `${lc[0][1]}のライン3人決着`) : ""}${bc.length ? cntHTML(bc[0][3], `${bc[0][1]}のばらばら決着`) : ""}${bank === 333 ? cntHTML("hb_333", "333バンクの先頭1着・番手2着") : ""}
       <div class="note">${lc.length ? `ラインが多く長いレースほど、市場は「ライン3人で決まる形」を低く見ています（人気で100回のはずが、ライン4本134回・9車立て130回・先行ライン3本以上119回・S級1班117回・ライン3本114回。当てはまる中で一番大きい回数を表示）。` : ""}${bc.length ? `9車立てや単騎なしのレースでは、3人ともばらばらのラインで決まる形は買われすぎ（86〜88回）。` : ""}${bank === 333 ? `333バンクでは、どのラインでも先頭1着・番手2着が人気で100回のはずが117回（400・500は108回）。` : ""}過去2年・5万4千レース、前半・後半とも。</div></div>`);
   }
   // テーマ6：先頭-番手-3番手（そのラインで1〜3着）。ラインごとの行をひとまとめにする
@@ -903,6 +911,7 @@ function researchHTML(r) {
     t6.push(`<div class="orow${hit ? " hitbg" : ""}"><span class="no"></span><span class="cs">${car(h.car)}<i>▶</i>${car(b.car)}<i>▶</i>${car(t.car)}</span><span class="od rt">100→${Math.round(f6 * 100)}回</span><span class="ev">${mt != null ? `市場 ${fx(mt)}<br>実績補正 <b>${fx(mt * f6)}</b>` : "オッズ待ち"}${hit ? '<br><b class="hitm">的中</b>' : ""}</span></div>`);
   }
   if (t6.length) items.push(`<div class="rs"><div class="rst">ライン決着（先頭-番手-3番手）</div>${t6.join("")}
+      ${cntHTML(heads.length >= 3 ? "hbt_sen3" : nl === 3 ? "hbt_nl3" : "hbt", "先頭-番手-3番手")}
       <div class="note">先頭1着・番手2着のとき、3着がそのラインの3番手になる形は人気で100回のはずが120回（ライン3本のレースは123回、先行ライン3本以上は129回）。3着が別ラインの番手以降はほぼ市場どおり。過去2年、前半・後半とも。</div></div>`);
   return `<div class="card"><div class="h2">研究の見方 <small>EV BANKの独自研究・人気とのずれ</small></div><div class="note" style="margin:0 0 6px">「100→118回」は、人気（オッズ）から見て100回来るはずの形が、過去2年で実際は118回来たという意味。100より多ければ人気より来る（狙い目）、少なければ買われすぎ。</div>${items.join("")}
     <div class="note">市場＝今のオッズから計算した見込み。実績補正＝その見込みを、過去2年に実際に来た回数で直したもの（100→118回なら1.18倍に）。研究の中身と採用・不採用の理由は「データ」の研究ノートにあります。</div></div>`;
@@ -965,7 +974,7 @@ function lineFinishHTML(r, M) {
 }
 function fallHTML(r) {
   const f = r.riders.filter(x => (x.hist || []).slice(-3).some(h => h.r === "落"));
-  return f.length ? `<div class="fl" style="margin-top:12px">落車明けの選手</div><div class="note" style="margin:0">${f.map(x => `${car(x.car)} ${esc(x.name.slice(0, 4))}（直近：${(x.hist || []).slice(-3).map(h => esc(h.r)).join("・")}）`).join("<br>")}<br><small>直近3走に落車がある選手は、過去2年で1着が人気で100回のはずが87回（7,907人）。研究の予想では1着×0.84・2・3着×0.90の割引を入れています。</small></div>` : "";
+  return f.length ? `<div class="fl" style="margin-top:12px">落車明けの選手</div><div class="note" style="margin:0">${f.map(x => `${car(x.car)} ${esc(x.name.slice(0, 4))}（直近：${(x.hist || []).slice(-3).map(h => esc(h.r)).join("・")}）`).join("<br>")}${cntHTML("fall", "落車明けの選手の1着")}<small>直近3走に落車がある選手は、過去2年で1着が人気で100回のはずが87回（7,907人）。研究の予想では1着×0.84・2・3着×0.90の割引を入れています。</small></div>` : "";
 }
 function rsmHTML(r) {
   if (r.noNara || !RSM) return "";
@@ -1002,7 +1011,7 @@ function researchNoteHTML() {
   if (!RSN) return "";
   const vc = v => v === "採用" ? "rv1" : v === "参考" ? "rv2" : v === "既知" ? "rv3" : "rv0";
   return `<div class="card"><div class="h2">研究ノート <small>独自の見方・採用と不採用</small></div>${RSN.themes.map(t => `<div class="rs"><div class="rst">テーマ${t.no}　${esc(t.name)}</div><div class="note" style="margin-top:2px">${esc(t.summary)}</div>
-    ${t.items.map(i => `<div class="rni"><span class="rv ${vc(i.v)}">${esc(i.v)}</span><div><b>${esc(i.t)}</b><br><small>人気で100回のはずが<b>${Math.round(i.r * 100)}回</b>（前半${Math.round(i.h1 * 100)}回・後半${Math.round(i.h2 * 100)}回）・${esc(i.n)}。${esc(i.note.replace(/(\d\.\d+)倍/g, (m, v) => +v < 1.8 ? Math.round(+v * 100) + "回" : m))}</small></div></div>`).join("")}</div>`).join("")}
+    ${t.items.map(i => `<div class="rni"><span class="rv ${vc(i.v)}">${esc(i.v)}</span><div><b>${esc(i.t)}</b><br><small>${i.cnt ? `2年で${i.cnt[0].toLocaleString()}${i.cnt[1]}中、オッズでは${i.cnt[2].toLocaleString()}回のはずが実際は<b>${i.cnt[3].toLocaleString()}回</b>。` : ""}人気で100回のはずが<b>${Math.round(i.r * 100)}回</b>（前半${Math.round(i.h1 * 100)}回・後半${Math.round(i.h2 * 100)}回）・${esc(i.n)}。${esc(i.note.replace(/(\d\.\d+)倍/g, (m, v) => +v < 1.8 ? Math.round(+v * 100) + "回" : m))}</small></div></div>`).join("")}</div>`).join("")}
     <div class="note">${esc(RSN.rule)}</div></div>`;
 }
 function tenkaiHTML(r) {
