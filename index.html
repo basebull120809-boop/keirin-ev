@@ -322,7 +322,7 @@ table.ot td.evg{color:var(--good)}table.ot td.dn2{color:var(--red)}
 .orow .od{font-family:var(--num);font-weight:800;font-size:22px;text-align:right}.orow .od small{font-size:11px;color:var(--mute)}
 .orow .ev{font-size:11px;color:var(--mute);text-align:right;line-height:1.35}
 .orow .ev.good{color:var(--good);font-weight:900}
-.evg{color:var(--good);font-weight:900}.dn2{color:var(--red);font-weight:900}.story{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}.sth{font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center}.sth b{color:var(--red);font-size:16px}.stx{font-size:14px;line-height:1.9;margin:6px 0}.sbuy{font-size:13px;border-top:1px dashed var(--line);padding-top:6px}.sbuy i{font-style:normal;color:var(--mute);margin:0 2px}.dna{font-size:10px;font-weight:700;color:var(--navy);background:var(--b4);border-radius:4px;padding:1px 5px;margin-left:4px;white-space:nowrap}.rs{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}.rs:first-of-type{border-top:0;margin-top:0;padding-top:0}.rst{font-weight:900;font-size:14px;margin-bottom:4px}.rst small{font-weight:400;color:var(--mute)}.rni{display:grid;grid-template-columns:48px 1fr;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.rni small{color:var(--mute)}.rv{font-size:11px;font-weight:900;border-radius:4px;text-align:center;padding:2px 0;height:fit-content}.rv1{background:#e3f5ea;color:var(--good)}.rv2{background:#fff4d6;color:#8a6200}.rv3{background:var(--b4);color:var(--mute)}.rv0{background:var(--red2);color:var(--red)}.ks{font-size:10px;font-weight:900;color:var(--red);background:var(--red2);border-radius:4px;padding:0 4px;white-space:nowrap}.kesi{background:var(--red2);border-radius:8px;padding:8px 10px;margin:0 0 10px;font-size:13px}.kesi b{color:var(--red)}
+.evg{color:var(--good);font-weight:900}.dn2{color:var(--red);font-weight:900}.story{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}.sth{font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center}.sth b{color:var(--red);font-size:16px}.stx{font-size:14px;line-height:1.9;margin:6px 0}.sbuy{font-size:13px;border-top:1px dashed var(--line);padding-top:6px}.sbuy i{font-style:normal;color:var(--mute);margin:0 2px}.od.rt{font-size:15px;white-space:nowrap}.dna{font-size:10px;font-weight:700;color:var(--navy);background:var(--b4);border-radius:4px;padding:1px 5px;margin-left:4px;white-space:nowrap}.rs{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}.rs:first-of-type{border-top:0;margin-top:0;padding-top:0}.rst{font-weight:900;font-size:14px;margin-bottom:4px}.rst small{font-weight:400;color:var(--mute)}.rni{display:grid;grid-template-columns:48px 1fr;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.rni small{color:var(--mute)}.rv{font-size:11px;font-weight:900;border-radius:4px;text-align:center;padding:2px 0;height:fit-content}.rv1{background:#e3f5ea;color:var(--good)}.rv2{background:#fff4d6;color:#8a6200}.rv3{background:var(--b4);color:var(--mute)}.rv0{background:var(--red2);color:var(--red)}.ks{font-size:10px;font-weight:900;color:var(--red);background:var(--red2);border-radius:4px;padding:0 4px;white-space:nowrap}.kesi{background:var(--red2);border-radius:8px;padding:8px 10px;margin:0 0 10px;font-size:13px}.kesi b{color:var(--red)}
 .tk .o small{font-size:12px;color:var(--mute)}
 .hrw{padding:10px 0;border-bottom:1px solid var(--line)}
 .hrw:last-of-type{border-bottom:0}
@@ -844,27 +844,27 @@ function researchHTML(r) {
     const m1 = msum(k => k[0] === h.car), m12 = b ? msum(k => k[0] === h.car && k[1] === b.car) : null;
     const hit1 = xr && +xr.first === h.car, hit12 = xr && b && +xr.first === h.car && +xr.second === b.car;
     items.push(`<div class="rs"><div class="rst">先行ラインは ${mem.map(x => car(x.car)).join("")} の1本だけ（市場とのずれあり） <small>（${esc(h.tactic)}）</small></div>
-      <div class="orow${hit1 ? " hitbg" : ""}"><span class="no"></span><span class="cs">${car(h.car)} 1着</span><span class="od">×1.12</span><span class="ev">${m1 != null ? `市場 ${fx(m1)}<br>実績補正 <b>${fx(m1 * 1.12)}</b>` : "オッズ待ち"}${hit1 ? '<br><b class="hitm">的中</b>' : ""}</span></div>
-      ${b ? `<div class="orow${hit12 ? " hitbg" : ""}"><span class="no"></span><span class="cs">${car(h.car)}<i>▶</i>${car(b.car)} 1・2着</span><span class="od">×1.18</span><span class="ev">${m12 != null ? `市場 ${fx(m12)}<br>実績補正 <b>${fx(m12 * 1.18)}</b>` : "オッズ待ち"}${hit12 ? '<br><b class="hitm">的中</b>' : ""}</span></div>` : ""}
-      <div class="note">先行を狙うラインが1本だけのレースでは、その先頭の1着が市場の見込みの1.12倍、先頭1着・番手2着が1.18倍来ています（過去2年・約1万レース、前半・後半とも）。逆に先頭が3着に残らない形は0.90倍で、買われすぎ気味です。</div></div>`);
+      <div class="orow${hit1 ? " hitbg" : ""}"><span class="no"></span><span class="cs">${car(h.car)} 1着</span><span class="od rt">100→112回</span><span class="ev">${m1 != null ? `市場 ${fx(m1)}<br>実績補正 <b>${fx(m1 * 1.12)}</b>` : "オッズ待ち"}${hit1 ? '<br><b class="hitm">的中</b>' : ""}</span></div>
+      ${b ? `<div class="orow${hit12 ? " hitbg" : ""}"><span class="no"></span><span class="cs">${car(h.car)}<i>▶</i>${car(b.car)} 1・2着</span><span class="od rt">100→118回</span><span class="ev">${m12 != null ? `市場 ${fx(m12)}<br>実績補正 <b>${fx(m12 * 1.18)}</b>` : "オッズ待ち"}${hit12 ? '<br><b class="hitm">的中</b>' : ""}</span></div>` : ""}
+      <div class="note">先行を狙うラインが1本だけのレースでは、その先頭の1着が人気で100回のはずが112回、先頭1着・番手2着が118回来ています（過去2年・約1万レース、前半・後半とも）。逆に先頭が3着に残らない形は100回のはずが90回で、買われすぎ気味です。</div></div>`);
   } else if (heads.length >= 3) {
     items.push(`<div class="rs"><div class="rst">先行ラインが${heads.length}本（${heads.map(x => car(x.car)).join("")}）の先行争い</div>
-      <div class="note">先行争いになっても、まくり・差しのラインが市場の見込みより来るとは言えません（研究ノート）。むしろ先行ラインの先頭の1着は市場の1.06倍で、番手より先頭を重く見るのが実績どおりです。</div></div>`);
+      <div class="note">先行争いになっても、まくり・差しのラインが市場の見込みより来るとは言えません（研究ノート）。むしろ先行ラインの先頭の1着は人気で100回のはずが106回で、番手より先頭を重く見るのが実績どおりです。</div></div>`);
   }
   if (heads.length === 2) {
     items.push(`<div class="rs"><div class="rst">先行ラインは2本（${heads.map(x => car(x.car)).join("・")}）</div>
-      <div class="note">先行ラインが2本のレースでは、先頭の1着は市場の見込みの1.03倍、番手の1着は0.98倍で、ほぼ市場どおりです。この形では、先行の数からはオッズとのずれは見つかっていません。</div></div>`);
+      <div class="note">先行ラインが2本のレースでは、先頭の1着は人気で100回のはずが103回、番手の1着は98回で、ほぼ市場どおりです。この形では、先行の数からはオッズとのずれは見つかっていません。</div></div>`);
   } else if (!heads.length) {
     const noTac = R.every(x => !x.tactic);
     items.push(`<div class="rs"><div class="rst">${noTac ? "記者の作戦予想がまだ出ていません" : "先行を狙うラインなし"}</div>
-      <div class="note">${noTac ? "先行・押え先・カマシなどの作戦予想が出ていないので、先行ラインの本数を判定できません。" : "作戦が先行・押え先・カマシの先頭がいないレースです。この形では、市場とのずれは見つかっていません（先頭の1着1.04倍・単騎の1着0.99倍）。"}</div></div>`);
+      <div class="note">${noTac ? "先行・押え先・カマシなどの作戦予想が出ていないので、先行ラインの本数を判定できません。" : "作戦が先行・押え先・カマシの先頭がいないレースです。この形では、市場とのずれは見つかっていません（人気で100回のはずが、先頭の1着104回・単騎の1着99回）。"}</div></div>`);
   }
   const ab = R.filter(x => x.pos === 3 && /[2-4２-４]番手/.test(x.comment || ""));
   for (const x of ab) {
     const m1 = msum(k => k[0] === x.car), hit = xr && +xr.first === x.car;
     items.push(`<div class="rs"><div class="rst">${car(x.car)} ${esc(x.name.slice(0, 4))}は地区の3番手（コメント「${esc(x.comment)}」）</div>
-      <div class="orow${hit ? " hitbg" : ""}"><span class="no"></span><span class="cs">${car(x.car)} 1着</span><span class="od dn2">×0.81</span><span class="ev">${m1 != null ? `市場 ${fx(m1)}<br>実績補正 <b>${fx(m1 * .81)}</b>` : "オッズ待ち"}${hit ? '<br><b class="hitm">的中</b>' : ""}</span></div>
-      <div class="note">ラインの3番手で「〇〇3番手」と地区でまとまって付く選手の1着は、市場の見込みの0.81倍（過去2年・1万8千人、前半・後半とも）。3着内は1.02倍でほぼ市場どおりなので、1着より2・3着で。</div></div>`);
+      <div class="orow${hit ? " hitbg" : ""}"><span class="no"></span><span class="cs">${car(x.car)} 1着</span><span class="od rt dn2">100→81回</span><span class="ev">${m1 != null ? `市場 ${fx(m1)}<br>実績補正 <b>${fx(m1 * .81)}</b>` : "オッズ待ち"}${hit ? '<br><b class="hitm">的中</b>' : ""}</span></div>
+      <div class="note">ラインの3番手で「〇〇3番手」と地区でまとまって付く選手の1着は、人気で100回のはずが81回（過去2年・1万8千人、前半・後半とも）。3着内は102回でほぼ市場どおりなので、1着より2・3着で。</div></div>`);
   }
   // テーマ4：番手の競走得点が先頭より高いライン → 先頭1着・番手2着（同県・2回以上組んだコンビならさらに）
   const lns = [...new Set(R.filter(x => x.lsize > 1).map(x => x.line))];
@@ -876,8 +876,8 @@ function researchHTML(r) {
     const m12 = msum(k => k[0] === h.car && k[1] === b.car), hit = xr && +xr.first === h.car && +xr.second === b.car;
     const why = [`番手の競走得点が${(+b.score - +h.score).toFixed(1)}点高い`, sp ? `同県（${esc(h.pref)}）` : "", cnt >= 2 ? `過去2年で${cnt}回組んだ` : ""].filter(Boolean).join("・");
     items.push(`<div class="rs"><div class="rst">${car(h.car)}${car(b.car)} は番手の方が強いライン <small>（${why}）</small></div>
-      <div class="orow${hit ? " hitbg" : ""}"><span class="no"></span><span class="cs">${car(h.car)}<i>▶</i>${car(b.car)} 1・2着</span><span class="od">×${f}</span><span class="ev">${m12 != null ? `市場 ${fx(m12)}<br>実績補正 <b>${fx(m12 * f)}</b>` : "オッズ待ち"}${hit ? '<br><b class="hitm">的中</b>' : ""}</span></div>
-      <div class="note">番手の競走得点が先頭より高いと、市場は「番手が抜いて1着」と見がちですが、実際は先頭が残って番手が2着の形が市場の見込みの1.18倍（過去2年・6万4千本、前半・後半とも）。同県か、2回以上組んだコンビなら1.24倍。番手1着・先頭2着はほぼ市場どおりです。</div></div>`);
+      <div class="orow${hit ? " hitbg" : ""}"><span class="no"></span><span class="cs">${car(h.car)}<i>▶</i>${car(b.car)} 1・2着</span><span class="od rt">100→${Math.round(f * 100)}回</span><span class="ev">${m12 != null ? `市場 ${fx(m12)}<br>実績補正 <b>${fx(m12 * f)}</b>` : "オッズ待ち"}${hit ? '<br><b class="hitm">的中</b>' : ""}</span></div>
+      <div class="note">番手の競走得点が先頭より高いと、市場は「番手が抜いて1着」と見がちですが、実際は先頭が残って番手が2着の形が人気で100回のはずが118回（過去2年・6万4千本、前半・後半とも）。同県か、2回以上組んだコンビなら124回。番手1着・先頭2着はほぼ市場どおりです。</div></div>`);
   }
   // テーマ5：レースの形で、ライン3人で決まる形・ばらばらの形・先頭1着番手2着が市場とずれる
   const nR = R.length, bank = BK?.v?.[r.venue]?.bank, nl = new Set(R.filter(x => x.lsize > 1).map(x => x.line)).size, nsg = R.filter(x => x.lsize === 1).length;
@@ -890,9 +890,9 @@ function researchHTML(r) {
     const mL = msum(k => shape(k) === "line"), mB = msum(k => shape(k) === "bara");
     const hitL = xr && shape([+xr.first, +xr.second, +xr.third]) === "line", hitB = xr && shape([+xr.first, +xr.second, +xr.third]) === "bara";
     items.push(`<div class="rs"><div class="rst">このレースの形 <small>（${[...lc.map(c => c[1]), ...bc.map(c => c[1]), bank === 333 ? "333バンク" : ""].filter((v, i, a) => v && a.indexOf(v) === i).join("・")}）</small></div>
-      ${fL ? `<div class="orow${hitL ? " hitbg" : ""}"><span class="no"></span><span class="cs">ライン3人で決まる</span><span class="od">×${fL.toFixed(2)}</span><span class="ev">${mL != null ? `市場 ${fx(mL)}<br>実績補正 <b>${fx(mL * fL)}</b>` : "オッズ待ち"}${hitL ? '<br><b class="hitm">的中</b>' : ""}</span></div>` : ""}
-      ${fB ? `<div class="orow${hitB ? " hitbg" : ""}"><span class="no"></span><span class="cs">3人ともばらばら</span><span class="od dn2">×${fB.toFixed(2)}</span><span class="ev">${mB != null ? `市場 ${fx(mB)}<br>実績補正 <b>${fx(mB * fB)}</b>` : "オッズ待ち"}${hitB ? '<br><b class="hitm">的中</b>' : ""}</span></div>` : ""}
-      <div class="note">${lc.length ? `ラインが多く長いレースほど、市場は「ライン3人で決まる形」を低く見ています（ライン4本1.34倍・9車立て1.30倍・先行ライン3本以上1.19倍・S級1班1.17倍・ライン3本1.14倍。当てはまる中で一番大きい倍率を表示）。` : ""}${bc.length ? `9車立てや単騎なしのレースでは、3人ともばらばらのラインで決まる形は買われすぎ（0.86〜0.88倍）。` : ""}${bank === 333 ? `333バンクでは、どのラインでも先頭1着・番手2着が市場の1.17倍（400・500は1.08倍）。` : ""}過去2年・5万4千レース、前半・後半とも。</div></div>`);
+      ${fL ? `<div class="orow${hitL ? " hitbg" : ""}"><span class="no"></span><span class="cs">ライン3人で決まる</span><span class="od rt">100→${Math.round(fL * 100)}回</span><span class="ev">${mL != null ? `市場 ${fx(mL)}<br>実績補正 <b>${fx(mL * fL)}</b>` : "オッズ待ち"}${hitL ? '<br><b class="hitm">的中</b>' : ""}</span></div>` : ""}
+      ${fB ? `<div class="orow${hitB ? " hitbg" : ""}"><span class="no"></span><span class="cs">3人ともばらばら</span><span class="od rt dn2">100→${Math.round(fB * 100)}回</span><span class="ev">${mB != null ? `市場 ${fx(mB)}<br>実績補正 <b>${fx(mB * fB)}</b>` : "オッズ待ち"}${hitB ? '<br><b class="hitm">的中</b>' : ""}</span></div>` : ""}
+      <div class="note">${lc.length ? `ラインが多く長いレースほど、市場は「ライン3人で決まる形」を低く見ています（人気で100回のはずが、ライン4本134回・9車立て130回・先行ライン3本以上119回・S級1班117回・ライン3本114回。当てはまる中で一番大きい回数を表示）。` : ""}${bc.length ? `9車立てや単騎なしのレースでは、3人ともばらばらのラインで決まる形は買われすぎ（86〜88回）。` : ""}${bank === 333 ? `333バンクでは、どのラインでも先頭1着・番手2着が人気で100回のはずが117回（400・500は108回）。` : ""}過去2年・5万4千レース、前半・後半とも。</div></div>`);
   }
   // テーマ6：先頭-番手-3番手（そのラインで1〜3着）。ラインごとの行をひとまとめにする
   const t6 = [], f6 = heads.length >= 3 ? 1.29 : nl === 3 ? 1.23 : 1.20;
@@ -900,12 +900,12 @@ function researchHTML(r) {
     const m = R.filter(x => x.line === ln).sort((a, b) => a.pos - b.pos);
     if (m.length < 3 || m[0].pos !== 1 || m[1].pos !== 2 || m[2].pos !== 3) continue;
     const [h, b, t] = m, mt = msum(k => k[0] === h.car && k[1] === b.car && k[2] === t.car), hit = xr && +xr.first === h.car && +xr.second === b.car && +xr.third === t.car;
-    t6.push(`<div class="orow${hit ? " hitbg" : ""}"><span class="no"></span><span class="cs">${car(h.car)}<i>▶</i>${car(b.car)}<i>▶</i>${car(t.car)}</span><span class="od">×${f6.toFixed(2)}</span><span class="ev">${mt != null ? `市場 ${fx(mt)}<br>実績補正 <b>${fx(mt * f6)}</b>` : "オッズ待ち"}${hit ? '<br><b class="hitm">的中</b>' : ""}</span></div>`);
+    t6.push(`<div class="orow${hit ? " hitbg" : ""}"><span class="no"></span><span class="cs">${car(h.car)}<i>▶</i>${car(b.car)}<i>▶</i>${car(t.car)}</span><span class="od rt">100→${Math.round(f6 * 100)}回</span><span class="ev">${mt != null ? `市場 ${fx(mt)}<br>実績補正 <b>${fx(mt * f6)}</b>` : "オッズ待ち"}${hit ? '<br><b class="hitm">的中</b>' : ""}</span></div>`);
   }
   if (t6.length) items.push(`<div class="rs"><div class="rst">ライン決着（先頭-番手-3番手）</div>${t6.join("")}
-      <div class="note">先頭1着・番手2着のとき、3着がそのラインの3番手になる形は市場の見込みの1.20倍（ライン3本のレースは1.23倍、先行ライン3本以上は1.29倍）。3着が別ラインの番手以降はほぼ市場どおり。過去2年、前半・後半とも。</div></div>`);
-  return `<div class="card"><div class="h2">研究の見方 <small>EV BANKの独自研究・市場の見込みとのずれ</small></div>${items.join("")}
-    <div class="note">市場＝今のオッズから計算した見込み。実績補正＝市場の見込み×過去の実績の倍率。研究の中身と採用・不採用の理由は「データ」の研究ノートにあります。</div></div>`;
+      <div class="note">先頭1着・番手2着のとき、3着がそのラインの3番手になる形は人気で100回のはずが120回（ライン3本のレースは123回、先行ライン3本以上は129回）。3着が別ラインの番手以降はほぼ市場どおり。過去2年、前半・後半とも。</div></div>`);
+  return `<div class="card"><div class="h2">研究の見方 <small>EV BANKの独自研究・人気とのずれ</small></div><div class="note" style="margin:0 0 6px">「100→118回」は、人気（オッズ）から見て100回来るはずの形が、過去2年で実際は118回来たという意味。100より多ければ人気より来る（狙い目）、少なければ買われすぎ。</div>${items.join("")}
+    <div class="note">市場＝今のオッズから計算した見込み。実績補正＝その見込みを、過去2年に実際に来た回数で直したもの（100→118回なら1.18倍に）。研究の中身と採用・不採用の理由は「データ」の研究ノートにあります。</div></div>`;
 }
 /* ---- 研究の予想（締切前オッズ×研究の補正：site/research_model.json。keirin_ev/research_model.py と同じ計算） ---- */
 let RSM = null, RMK = null, DNA = null;
@@ -961,11 +961,11 @@ function lineFinishHTML(r, M) {
     return `<tr><td>${cs.map(c => car(c)).join("")}</td>${cell(q12, p12, h12)}${cell(q3, p3, h3)}</tr>`; }).join("");
   return `<div class="fl" style="margin-top:12px">ラインごとの決着の見込み（市場→研究の予想）</div>
     <div class="tw2"><table class="ot lf"><thead><tr><th>ライン</th><th>ワンツー</th><th>3人独占</th></tr></thead><tbody>${rows}</tbody></table></div>
-    <div class="note" style="margin-top:4px">ワンツー＝1・2着がそのラインの2人（順不同）。緑は研究の予想が市場より1割以上高い（割安）、赤は1割以上低い。過去2年では、一番強いラインのワンツーは市場どおり（1.01倍）、2番手・3番手のラインは1.08〜1.10倍、3人独占は1.16〜1.17倍で、弱いラインほどラインで決まる形が低く見られています。</div>`;
+    <div class="note" style="margin-top:4px">ワンツー＝1・2着がそのラインの2人（順不同）。緑は研究の予想が市場より1割以上高い（割安）、赤は1割以上低い。過去2年では、一番強いラインのワンツーは市場どおり（101回）、2番手・3番手のラインは108〜110回、3人独占は116〜117回で、弱いラインほどラインで決まる形が低く見られています。</div>`;
 }
 function fallHTML(r) {
   const f = r.riders.filter(x => (x.hist || []).slice(-3).some(h => h.r === "落"));
-  return f.length ? `<div class="fl" style="margin-top:12px">落車明けの選手</div><div class="note" style="margin:0">${f.map(x => `${car(x.car)} ${esc(x.name.slice(0, 4))}（直近：${(x.hist || []).slice(-3).map(h => esc(h.r)).join("・")}）`).join("<br>")}<br><small>直近3走に落車がある選手は、過去2年で1着が市場の見込みの0.87倍（7,907人）。研究の予想では1着×0.84・2・3着×0.90の割引を入れています。</small></div>` : "";
+  return f.length ? `<div class="fl" style="margin-top:12px">落車明けの選手</div><div class="note" style="margin:0">${f.map(x => `${car(x.car)} ${esc(x.name.slice(0, 4))}（直近：${(x.hist || []).slice(-3).map(h => esc(h.r)).join("・")}）`).join("<br>")}<br><small>直近3走に落車がある選手は、過去2年で1着が人気で100回のはずが87回（7,907人）。研究の予想では1着×0.84・2・3着×0.90の割引を入れています。</small></div>` : "";
 }
 function rsmHTML(r) {
   if (r.noNara || !RSM) return "";
@@ -988,7 +988,7 @@ function rsmHTML(r) {
       <div class="note">3連単のオッズから計算した見込みは、2車複のオッズより正確です（2年分で確認）。研究の見込みで割安な2車複を出していますが、確定オッズでは回収103%でも、締切1分前のオッズでは今のところ87%なので試験中です。</div>`;
   }
   const rk = r.riders.map(x => [x, rmkOf(x)]).filter(([, v]) => v && v[3] >= 20 && Math.abs(v[0]) >= .14);
-  const rkh = rk.length ? `<div class="fl" style="margin-top:12px">市場とのずれが続いている選手（過去2年・1着が市場の1.15倍以上／0.87倍以下）</div><div class="note" style="margin:0">${rk.map(([x, v]) => `${car(x.car)} ${esc(x.name.slice(0, 4))}：<b class="${v[0] > 0 ? "evg" : "dn2"}">${v[0] > 0 ? "人気以上に1着が来る" : "人気ほど1着が来ない"}</b>（市場の${Math.exp(v[0]).toFixed(2)}倍・${v[3]}走）`).join("<br>")}<br><small>過去のずれは翌年も半分ほど続きます（1年目の下位2割は2年目0.89倍、上位2割は1.06倍）。</small></div>` : "";
+  const rkh = rk.length ? `<div class="fl" style="margin-top:12px">市場とのずれが続いている選手（過去2年・1着が人気で100回のはずが115回以上／87回以下）</div><div class="note" style="margin:0">${rk.map(([x, v]) => `${car(x.car)} ${esc(x.name.slice(0, 4))}：<b class="${v[0] > 0 ? "evg" : "dn2"}">${v[0] > 0 ? "人気以上に1着が来る" : "人気ほど1着が来ない"}</b>（過去2年、人気で100回のはずが${Math.round(Math.exp(v[0]) * 100)}回・${v[3]}走）`).join("<br>")}<br><small>過去のずれは翌年も半分ほど続きます（1年目に人気ほど来なかった下位2割の選手は、2年目も100回のはずが89回、来ていた上位2割は106回）。</small></div>` : "";
   return `<div class="card"><div class="h2">研究の予想 <small>${O.kind === "late" ? "締切1分前" : "締切6分前"}のオッズ×EV BANKの研究</small></div>
     <div class="fl">研究の見込みが高い並び</div>${top.map((k, i) => row(k, i + 1)).join("")}
     <div class="fl" style="margin-top:12px">研究の買い目（期待値0.9以上・100倍以下）${buy.length ? ` ${buy.length}点` : ""}</div>
@@ -1002,7 +1002,7 @@ function researchNoteHTML() {
   if (!RSN) return "";
   const vc = v => v === "採用" ? "rv1" : v === "参考" ? "rv2" : v === "既知" ? "rv3" : "rv0";
   return `<div class="card"><div class="h2">研究ノート <small>独自の見方・採用と不採用</small></div>${RSN.themes.map(t => `<div class="rs"><div class="rst">テーマ${t.no}　${esc(t.name)}</div><div class="note" style="margin-top:2px">${esc(t.summary)}</div>
-    ${t.items.map(i => `<div class="rni"><span class="rv ${vc(i.v)}">${esc(i.v)}</span><div><b>${esc(i.t)}</b><br><small>市場の見込みの<b>${i.r.toFixed(2)}倍</b>（前半${i.h1.toFixed(2)}・後半${i.h2.toFixed(2)}）・${esc(i.n)}。${esc(i.note)}</small></div></div>`).join("")}</div>`).join("")}
+    ${t.items.map(i => `<div class="rni"><span class="rv ${vc(i.v)}">${esc(i.v)}</span><div><b>${esc(i.t)}</b><br><small>人気で100回のはずが<b>${Math.round(i.r * 100)}回</b>（前半${Math.round(i.h1 * 100)}回・後半${Math.round(i.h2 * 100)}回）・${esc(i.n)}。${esc(i.note.replace(/(\d\.\d+)倍/g, (m, v) => +v < 1.8 ? Math.round(+v * 100) + "回" : m))}</small></div></div>`).join("")}</div>`).join("")}
     <div class="note">${esc(RSN.rule)}</div></div>`;
 }
 function tenkaiHTML(r) {
@@ -1080,7 +1080,7 @@ function simHTML(r) {
     <div class="fl" style="margin-top:12px">多かった3連単（${s.kinds}通りのうち上位8）</div>${tri}
     ${win ? `<div class="note">結果 ${win} は、${n}回中${hitc != null ? hitc + "回" : "上位12通りの外"}。</div>` : ""}
     <div class="note">1回ごとに、主導権を取るライン → 決まり方（逃げ切り・番手・別線まくり・別線差し）→ 1着 → 2着・3着の順にくじを引いて、${n}回走らせました。2・3着は、直前の着の選手と同じラインだと来やすくしています。</div>
-    <div class="note">消し候補：1着・2着・3着の回数の合計が${n}回中1割未満の選手は「1〜3着消し」、2着が5%未満の選手は「2着消し」。学習に使っていない後半1万944レースで、合計1割未満の選手が実際に1〜3着に入ったのは約6%（オッズの見込みの0.7倍）、2着5%未満の選手の2着は約3%（オッズの見込みの0.8倍）。どちらも前半・後半で同じ傾向です。</div></div>`;
+    <div class="note">消し候補：1着・2着・3着の回数の合計が${n}回中1割未満の選手は「1〜3着消し」、2着が5%未満の選手は「2着消し」。学習に使っていない後半1万944レースで、合計1割未満の選手が実際に1〜3着に入ったのは約6%（人気で100回のはずが70回）、2着5%未満の選手の2着は約3%（人気で100回のはずが80回）。どちらも前半・後半で同じ傾向です。</div></div>`;
 }
 /* 消し候補：仮想レースで1〜3着の合計1割未満 → 1〜3着消し、2着5%未満 → 2着消し（2着の回数がない古い予習はAIの見込みで代わり） */
 function kesiOf(r) {
@@ -1103,7 +1103,7 @@ function line3HTML(r, O) {
   return `<div class="fl" style="margin-top:12px">ライン3番手の押さえ（${m.slice(0, 3).join("-")}で決まり、3番手が2・3着）</div>${rows}
     <div class="note">本命のラインが3車以上のとき、3番手の${t}番を2着・3着に入れたライン決着の4点。オッズ30倍未満の並びだけ買う。過去2年の確定オッズで、30倍未満の並びのうち3番手が2・3着に入るライン決着は回収83.6%（それ以外74.3%）。AI予想の後半1万レースの検証でも、30倍未満だけ買うと的中25.8%・回収86.0%（前半88%・後半84%）。30倍以上や、3番手の1着は割に合いません。</div>`;
 }
-/* ---- ラインで見たオッズのずれ（検証済み：3人同ライン50倍以下は市場の1.18倍来る・50倍超とバラバラ50倍超は買われすぎ） ---- */
+/* ---- ラインで見たオッズのずれ（検証済み：3人同ライン50倍以下は人気で100回のはずが118回来る・50倍超とバラバラ50倍超は買われすぎ） ---- */
 const GAP = { line_lo: 1.18, line_hi: .88, bara_hi: .84 };
 function lineGapHTML(r, O, q) {
   if (r.noNara) return "";
@@ -1127,7 +1127,7 @@ function lineGapHTML(r, O, q) {
   return `<div class="fl" style="margin-top:12px">ラインで見たオッズのずれ</div>
     <div class="tw2"><table class="ot gp"><thead><tr><th>決まり方</th><th>市場</th><th>実績</th><th>補正後</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${pl ? `<div class="fl" style="margin-top:10px">市場より来やすい並び（3人同ライン・50倍以下、オッズの低い順）</div>${pl}` : ""}
-    <div class="note">ライン3人＝1〜3着が同じラインの3人、ラインばらばら＝3人とも別のライン。市場＝今のオッズから計算した見込み。実績＝7〜12月の1万944レースで、その決まり方が市場の見込みの何倍来たか（前半・後半とも同じ傾向）。ラインで3人そろって決まる50倍以下の並びは市場の見込みより1.18倍来ますが、控除があるので、まとめて買ったときの回収は約88%（全体の平均は約76%）。50倍を超えるライン決着や、ラインがバラバラの高配当は、市場が買いすぎています。</div>`;
+    <div class="note">ライン3人＝1〜3着が同じラインの3人、ラインばらばら＝3人とも別のライン。市場＝今のオッズから計算した見込み。実績＝7〜12月の1万944レースで、その決まり方が市場の見込みの何倍来たか（前半・後半とも同じ傾向）。ラインで3人そろって決まる50倍以下の並びは人気で100回のはずが118回来ますが、控除があるので、まとめて買ったときの回収は約88%（全体の平均は約76%）。50倍を超えるライン決着や、ラインがバラバラの高配当は、市場が買いすぎています。</div>`;
 }
 /* ---- 締切前オッズ ---- */
 function aiProb(r) { const m = new Map(); for (const t of r.top || []) m.set(t.c, t.p); for (const k in r.strats) for (const c of r.strats[k]) m.set(c.c, c.p); return m; }
@@ -1156,7 +1156,7 @@ function oddsHTML(r) {
     ${lineGapHTML(r, O, q)}
     ${line3HTML(r, O)}
     <div class="fl" style="margin-top:12px">人気の3連単（オッズの低い順）</div>${pop.map(([c, o], i) => ln(c, o, i + 1 + "番人気")).join("")}
-    <div class="note">オッズの%は3連単オッズから計算した見込み（控除分を除いて合計100%にしたもの）。選手一人ひとりの強さは、AIよりオッズのほうが正確です（AIがオッズの2倍以上に見た選手も、実際の3着内はオッズの見込みの0.88倍）。AIとオッズの差は「この選手が割安」という意味にはならないので、参考程度に。期待値＝AIの確率×オッズで、1.00以上（緑）ならAIの見方では払戻が確率に見合う買い目。オッズは締切まで動きます。3連単は100番人気より下（大穴）ほど買われすぎで、過去2年では101〜300番人気が市場の見込みの0.83倍・全部買うと回収54%、301番人気以下は0.67倍・回収41%（1〜50番人気は1.01〜1.06倍・回収72〜77%）。</div></div>`;
+    <div class="note">オッズの%は3連単オッズから計算した見込み（控除分を除いて合計100%にしたもの）。選手一人ひとりの強さは、AIよりオッズのほうが正確です（AIがオッズの2倍以上に見た選手も、実際の3着内は人気で100回のはずが88回）。AIとオッズの差は「この選手が割安」という意味にはならないので、参考程度に。期待値＝AIの確率×オッズで、1.00以上（緑）ならAIの見方では払戻が確率に見合う買い目。オッズは締切まで動きます。3連単は100番人気より下（大穴）ほど買われすぎで、過去2年では101〜300番人気が人気で100回のはずが83回・全部買うと回収54%、301番人気以下は67回・回収41%（1〜50番人気は101〜106回・回収72〜77%）。</div></div>`;
 }
 
 /* ---- 選手の癖・特徴（ネット競輪の条件別成績・決まり手・S/B から言葉で） ---- */
@@ -1315,16 +1315,16 @@ function recordHTML() {
   if (!REC || !REC.days?.length) return "";
   const T = REC.total, ds = REC.days, P = (a, b) => b ? Math.round(a / b * 100) + "%" : "—";
   const roi = x => P(x.pay, x.pts * 100);
-  const line = x => x.mkt ? `市場${x.mkt.toFixed(1)}本→<b>${x.hit}本</b>（×${(x.hit / x.mkt).toFixed(2)}）` : "—";
+  const line = x => x.mkt ? `市場${x.mkt.toFixed(1)}本→<b>${x.hit}本</b>（100→${Math.round(x.hit / x.mkt * 100)}回）` : "—";
   const rows = [
     ["展開：主導権ライン", `<b>${P(T.tenkai.hit, T.tenkai.n)}</b>`, `${T.tenkai.hit}/${T.tenkai.n}R`, "一番見込みの高いラインが最終バック先頭"],
     ["AI本命の1着", `<b>${P(T.honmei.hit, T.honmei.n)}</b>`, `${T.honmei.hit}/${T.honmei.n}R`, ""],
     ["おすすめ作戦", `的中<b>${P(T.rec.hit, T.rec.n)}</b>`, `回収<b>${roi(T.rec)}</b>`, `${T.rec.pts}点`],
     ["的中重視", `的中<b>${P(T.hit.hit, T.hit.n)}</b>`, `回収<b>${roi(T.hit)}</b>`, `${T.hit.pts}点`],
     ["ライン3人・50倍以下", line(T.line3), `回収<b>${roi(T.line3)}</b>`, `${T.line3.pts}点`]];
-  const rsr = [["rs_sole1", "先行ライン1本の先頭が1着", "過去2年 1.12倍"], ["rs_sole12", "先行ライン1本の先頭1着・番手2着", "過去2年 1.18倍"],
-               ["rs_bante", "番手が強いラインの先頭1着・番手2着", "過去2年 1.18〜1.24倍"], ["rs_area3", "地区の3番手が1着", "過去2年 0.81倍"]]
-    .filter(([k]) => T[k] && T[k].n).map(([k, nm, past]) => [nm, `市場${T[k].mkt.toFixed(1)}本→<b>${T[k].hit}本</b>`, `<b>×${(T[k].hit / T[k].mkt).toFixed(2)}</b>`, `${T[k].n}件・${past}`]);
+  const rsr = [["rs_sole1", "先行ライン1本の先頭が1着", "過去2年：100回のはずが112回"], ["rs_sole12", "先行ライン1本の先頭1着・番手2着", "過去2年：100回のはずが118回"],
+               ["rs_bante", "番手が強いラインの先頭1着・番手2着", "過去2年：100回のはずが118〜124回"], ["rs_area3", "地区の3番手が1着", "過去2年：100回のはずが81回"]]
+    .filter(([k]) => T[k] && T[k].n).map(([k, nm, past]) => [nm, `市場${T[k].mkt.toFixed(1)}本→<b>${T[k].hit}本</b>`, `<b>100→${Math.round(T[k].hit / T[k].mkt * 100)}回</b>`, `${T[k].n}件・${past}`]);
   const sm = T.rsm && T.rsm.n ? T.rsm : null;
   const dr = ds.slice(0, 14).map(d => `<tr><td>${d.date.slice(5).replace("-", "/")}</td><td>${P(d.tenkai.hit, d.tenkai.n)}</td><td>${P(d.honmei.hit, d.honmei.n)}</td><td>${roi(d.rec)}</td><td>${roi(d.hit)}</td><td>${roi(d.line3)}</td></tr>`).join("");
   return `<div class="card"><div class="h2">予想の実績 <small>${ds[ds.length - 1].date}〜・${ds.length}日・毎晩更新</small></div>
@@ -1334,7 +1334,7 @@ function recordHTML() {
       <tr><td>当たった並びの見込み<br><small>${sm.n}レース・平均対数確率（大きいほど良い）</small></td><td>市場 ${(sm.ll_m / sm.n).toFixed(3)}</td><td>研究 <b>${(sm.ll_r / sm.n).toFixed(3)}</b></td></tr>
       <tr><td>研究の買い目<br><small>期待値0.9以上・100倍以下・${sm.races}レース</small></td><td>的中<b>${sm.hit}</b>本・${sm.pts}点</td><td>回収<b>${P(sm.pay, sm.pts * 100)}</b></td></tr>
       ${T.rsq && T.rsq.pts ? `<tr><td>2車複の研究の買い目（試験中）<br><small>期待値1.0以上・50倍以下・${T.rsq.races}レース</small></td><td>的中<b>${T.rsq.hit}</b>本・${T.rsq.pts}点</td><td>回収<b>${P(T.rsq.pay, T.rsq.pts * 100)}</b></td></tr>` : ""}</tbody></table></div>` : ""}
-    ${rsr.length ? `<div class="fl" style="margin-top:12px">研究の見方は本当に効いているか（締切前オッズの見込み→実際）</div>
+    ${rsr.length ? `<div class="fl" style="margin-top:12px">研究の見方は本当に効いているか（人気で100回のはず→実際の回数）</div>
     <div class="tw2"><table class="ot rc"><tbody>${rsr.map(r => `<tr><td>${r[0]}<br><small>${r[3]}</small></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</tbody></table></div>` : ""}
     <div class="fl" style="margin-top:12px">日ごと</div>
     <div class="tw2"><table class="ot rc2"><thead><tr><th>日</th><th>展開</th><th>本命1着</th><th>おすすめ</th><th>的中重視</th><th>ライン3人</th></tr></thead><tbody>${dr}</tbody></table></div>
