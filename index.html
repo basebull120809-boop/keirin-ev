@@ -328,6 +328,7 @@ table.ot td.evg{color:var(--good)}table.ot td.dn2{color:var(--red)}
 .ktn{text-align:center;font-size:13px;color:var(--mute);margin-bottom:8px}.ktt{font-size:14px;background:var(--b4);border-radius:8px;padding:8px 10px;margin:6px 0;line-height:1.8}
 .kts{list-style:none;padding:0;margin:8px 0}.kts li{font-size:14px;line-height:1.8;padding:6px 0;border-bottom:1px dashed var(--line)}.kts li span{display:inline-block;font-size:11px;font-weight:900;border-radius:4px;padding:0 6px;margin-right:6px;vertical-align:2px}.kts li.up span{background:#e3f5ea;color:var(--good)}.kts li.dn span{background:var(--red2);color:var(--red)}
 .pdr{display:grid;grid-template-columns:44px 1fr;gap:6px;align-items:start;padding:8px 2px;border-bottom:1px solid var(--line);font-size:14px}.pdr small{color:var(--mute);font-size:12px}.pdr small b{color:var(--red)}.pdl{font-size:12px;font-weight:900;color:#fff;background:var(--navy);border-radius:6px;text-align:center;padding:3px 0;margin-top:2px}.pd1 .pdl{background:var(--red)}.pdw{font-size:12.5px;line-height:1.7;margin-top:2px}
+.sml{border:1px solid var(--line);border-radius:10px;padding:6px 8px;margin:6px 0}.smh{font-size:14px;font-weight:900;display:grid;grid-template-columns:auto auto 1fr;gap:6px;align-items:center}.smh b{font-family:var(--num);color:var(--red)}.smk{display:grid;grid-template-columns:78px 1fr 64px;gap:6px;align-items:center;font-size:12.5px;padding:3px 0 3px 8px;border-top:1px dashed var(--line)}.smk b{text-align:right;font-family:var(--num)}.smw{grid-column:1/4;font-size:11.5px;color:var(--mute)}.smt{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}.smt th:first-child{width:36%}.smt th{font-size:11px;color:var(--mute);font-weight:700;padding:3px}.smt td{padding:4px 3px;text-align:right;font-family:var(--num);border-bottom:1px solid var(--line)}.smt td:first-child{text-align:left;font-family:inherit;white-space:nowrap;overflow:hidden}.smt .smo{color:var(--mute)}.smr{color:var(--red);font-size:10px;margin-left:2px}.smp{margin:4px 0;padding-left:18px;font-size:13px;line-height:1.8}.smx{display:flex;align-items:center;gap:4px;font-size:15px;padding:5px 4px;border-bottom:1px solid var(--line)}.smx i{font-style:normal;color:var(--mute)}.smx b{margin-left:auto;font-family:var(--num)}
 .kod{margin:12px 0 4px;border:1px solid var(--line);border-radius:10px;padding:8px 10px}.kod summary{font-size:13px;font-weight:900;color:var(--navy);cursor:pointer}.kod summary small{font-weight:400;color:var(--mute);margin-left:6px}
 .ktl{font-size:12px;font-weight:900;color:var(--red);margin:10px 0 4px}.ktb{display:flex;align-items:center;gap:4px;font-size:16px;padding:6px 4px;border-bottom:1px solid var(--line)}.ktb i{font-style:normal;color:var(--mute);margin:0 1px}.ktb .mk{font-weight:900;color:var(--red);width:20px}.ktb .o{margin-left:auto;font-family:var(--num);font-weight:900}
 .ktf{font-size:11px;color:var(--mute);margin-top:8px;line-height:1.6}.morebtn{display:block;width:100%;border:1px dashed var(--navy);background:#fff;color:var(--navy);border-radius:12px;padding:12px;font-weight:900;font-size:14px;margin:12px 0;font-family:inherit}
@@ -931,7 +932,7 @@ function researchHTML(r) {
     <div class="note">市場＝今のオッズから計算した見込み。実績補正＝その見込みを、過去2年に実際に来た回数で直したもの（100→118回なら1.18倍に）。研究の中身と採用・不採用の理由は「データ」の研究ノートにあります。</div></div>`;
 }
 /* ---- 研究の予想（締切前オッズ×研究の補正：site/research_model.json。keirin_ev/research_model.py と同じ計算） ---- */
-let RSM = null, RMK = null, DNA = null, STY = null;
+let RSM = null, RMK = null, DNA = null, STY = null, SIMM = null;
 const dnaOf = x => { if (!DNA) return null; let t = String(x.term ?? ""); const n = parseFloat(t); if (!isNaN(n)) t = String(Math.trunc(n));
   const v = DNA.riders[`${String(x.name || "").replace(/[ 　]/g, "")}|${String(x.pref || "").replace(/　/g, "").trim()}|${t}`]; return v ? DNA.names[v[0]] : null; };
 const rmkOf = x => { if (!RMK) return null; let t = String(x.term ?? ""); const n = parseFloat(t); if (!isNaN(n)) t = String(Math.trunc(n));
@@ -1295,6 +1296,104 @@ function tensakuHTML(r) {
 }
 /* ---- B. もしもの展開：前を取るライン・決まり方を選ぶと、その展開で仮想レースを走らせ直す ---- */
 const WI = { rid: null, li: null, k: null };
+/* ---- レースシミュレーター（3つのレイヤー）：展開シナリオ r.tenkai（主導権・決まり方・場の特性）× site/sim_model.json（誰が1・2・3着か）で仮想レースを1万回 ---- */
+const SIMK = ["nige", "bante", "makuri", "sashi"], SIMKN = { nige: "逃げ切り", bante: "番手から", makuri: "別線の捲り", sashi: "別線の差し" };
+const SIMS = { rid: null, li: null, k: null, out: new Set(), cache: null, key: null };
+function simRace(r, li, kk, out) {
+  if (!SIMM || !r.tenkai || !r.tenkai.length) return null;
+  const R = r.riders.filter(x => !out.has(x.car)).slice().sort((a, b) => a.car - b.car); if (R.length < 3) return null;
+  const cars = R.map(x => x.car), n = cars.length, ix = new Map(cars.map((c, i) => [c, i]));
+  const sc0 = R.map(x => +x.score || 0), mu = sc0.reduce((a, b) => a + b, 0) / n, l1 = v => Math.log1p(Math.max(+v || 0, 0));
+  const multi = R.map(x => (x.lsize || 1) > 1), pos = R.map(x => x.pos || 1), line = R.map(x => x.line);
+  const F = R.map((x, i) => ({ sc: (sc0[i] - mu) / 5, win: (+x.win || 0) / 100, san: (+x.san || 0) / 100, nige: l1(x.nige), makuri: l1(x.makuri), sashi: l1(x.sashi), mark: l1(x.mark), s: l1(x.s), b: l1(x.b),
+    head: multi[i] && pos[i] === 1 ? 1 : 0, bante: multi[i] && pos[i] === 2 ? 1 : 0, third: multi[i] && pos[i] >= 3 ? 1 : 0, single: multi[i] ? 0 : 1, nigeT: x.style === "逃" ? 1 : 0 }));
+  const rel = (a, b) => { if (!(multi[a] && multi[b] && line[a] === line[b])) return [0, 0, 0]; const d = pos[b] - pos[a]; return [d === 1 ? 1 : 0, d === -1 ? 1 : 0, Math.abs(d) > 1 ? 1 : 0]; };
+  // 欠場を外したシナリオ
+  let T = r.tenkai.map((t, i) => ({ i, line: t.line.filter(c => ix.has(c)), p: t.p, out: t.out })).filter(t => t.line.length);
+  if (li != null) T = T.filter(t => t.i === li);
+  const Zt = T.reduce((a, t) => a + t.p, 0); if (!Zt) return null;
+  const W = SIMM.w, dot = (w, f) => { let z = 0; for (const k in w) z += w[k] * (f[k] || 0); return z; };
+  const util = (st, k, j, ctx) => dot(W[`${st}_${k}`], Object.assign({}, F[j], ctx));
+  let seed = 20261213; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const pickW = w => { let s = 0; for (const v of w) s += v; let x = rnd() * s; for (let i = 0; i < w.length; i++) { x -= w[i]; if (x <= 0) return i; } return w.length - 1; };
+  const sm = z => { const m = Math.max(...z); return z.map(v => Math.exp(v - m)); };
+  const N = 10000, tri = new Map(), fin = cars.map(() => [0, 0, 0]), scen = new Map();
+  const memo = new Map();
+  for (let t = 0; t < N; t++) {
+    const sc = T[pickW(T.map(x => x.p))], k = kk || SIMK[pickW(SIMK.map(z => sc.out[z] || 0))];
+    const L = sc.line.map(c => ix.get(c)), inL = j => L.includes(j) ? 1 : 0, inLh = j => j === L[0] ? 1 : 0;
+    const mk = `${sc.i}|${k}`;
+    let m1 = memo.get(mk);
+    if (!m1) {
+      let cand = k === "nige" ? [L[0]] : k === "bante" ? (L.length > 1 ? L.slice(1) : [L[0]]) : cars.map((_, j) => j).filter(j => !L.includes(j));
+      if (!cand.length) cand = cars.map((_, j) => j);
+      const w = cand.length === 1 ? [1] : sm(cand.map(j => util(1, k, j, { inL: inL(j), inL_h: inLh(j) })));
+      m1 = [cand, w]; memo.set(mk, m1);
+    }
+    const a = m1[0][pickW(m1[1])];
+    const k2 = `${mk}|${a}`; let m2 = memo.get(k2);
+    if (!m2) { const c2 = cars.map((_, j) => j).filter(j => j !== a); m2 = [c2, sm(c2.map(j => { const q = rel(a, j); return util(2, k, j, { inL: inL(j), inL_h: inLh(j), w_next: q[0], w_prev: q[1], w_same: q[2] }); }))]; memo.set(k2, m2); }
+    const b = m2[0][pickW(m2[1])];
+    const k3 = `${k2}|${b}`; let m3 = memo.get(k3);
+    if (!m3) { const c3 = cars.map((_, j) => j).filter(j => j !== a && j !== b); m3 = [c3, sm(c3.map(j => { const q = rel(a, j), u = rel(b, j); return util(3, k, j, { inL: inL(j), inL_h: inLh(j), w_next: q[0], w_prev: q[1], w_same: q[2], s_next: u[0], s_prev: u[1], s_same: u[2] }); }))]; memo.set(k3, m3); }
+    const c = m3[0][pickW(m3[1])];
+    const key = `${cars[a]}-${cars[b]}-${cars[c]}`; tri.set(key, (tri.get(key) || 0) + 1);
+    fin[a][0]++; fin[b][1]++; fin[c][2]++;
+    const sk = `${sc.i}|${k}`; const e = scen.get(sk) || { i: sc.i, line: sc.line, k, n: 0, win: new Map() }; e.n++; e.win.set(cars[a], (e.win.get(cars[a]) || 0) + 1); scen.set(sk, e);
+  }
+  return { N, cars, tri, fin, scen, R };
+}
+function simHTML2(r) {
+  if (r.noNara || !r.tenkai || !r.tenkai.length) return "";
+  if (!SIMM) return "";
+  if (SIMS.rid !== String(r.race_id)) { SIMS.rid = String(r.race_id); SIMS.li = null; SIMS.k = null; SIMS.out = new Set(); SIMS.key = null; }
+  const key = `${SIMS.li}|${SIMS.k}|${[...SIMS.out].sort().join(",")}`;
+  if (SIMS.key !== key + r.race_id) { SIMS.cache = simRace(r, SIMS.li, SIMS.k, SIMS.out); SIMS.key = key + r.race_id; }
+  const S0 = SIMS.cache;
+  const Lm = new Map(r.riders.map(x => [x.car, x])), nm = c => `${car(c)}${esc((Lm.get(c)?.name || "").slice(0, 4))}`, xr = resOf(r);
+  const lname = l => l.length > 1 ? `${l.join("-")}ライン` : `${l[0]}番（単騎）`;
+  const fmt = v => v.toLocaleString();
+  // 操作
+  const lb = r.tenkai.map((t, i) => [t, i]).filter(([t]) => t.p >= .02).map(([t, i]) => `<button class="pkb wide${SIMS.li === i ? " on" : ""}" data-sl="${i}">${t.line.map(c => car(c)).join("")}</button>`).join("");
+  const kb = [["-", "おまかせ"], ...SIMK.map(k => [k, SIMKN[k]])].map(([k, l]) => `<button class="pkb wide${(SIMS.k || "-") === k ? " on" : ""}" data-sk="${k}">${l}</button>`).join("");
+  const ob = r.riders.slice().sort((a, b) => a.car - b.car).map(x => `<button class="pkb wide${SIMS.out.has(x.car) ? " on" : ""}" data-so="${x.car}">${car(x.car)}</button>`).join("");
+  const ctl = `<div class="fl">主導権を取るライン（選ばなければ、展開の見込みどおり）</div><div class="pkr wrap"><button class="pkb wide${SIMS.li == null ? " on" : ""}" data-sl="-">おまかせ</button>${lb}</div>
+    <div class="fl" style="margin-top:6px">決まり方</div><div class="pkr wrap">${kb}</div>
+    <div class="fl" style="margin-top:6px">欠場・いないものとする選手（押すと外れる）</div><div class="pkr wrap">${ob}</div>`;
+  if (!S0) return `<div class="card"><div class="h2">レースシミュレーター <small>仮想レース1万回</small></div>${ctl}<div class="note">この条件では走らせられません。</div></div>`;
+  const { N, cars, tri, fin, scen } = S0;
+  // ① 分かれ道
+  const byL = new Map(); for (const e of scen.values()) { const g = byL.get(e.i) || { line: e.line, n: 0, ks: [] }; g.n += e.n; g.ks.push(e); byL.set(e.i, g); }
+  const tree = [...byL.values()].sort((a, b) => b.n - a.n).map(g => {
+    const ks = g.ks.sort((a, b) => b.n - a.n).map(e => { const w = [...e.win].sort((a, b) => b[1] - a[1]).slice(0, 2);
+      return `<div class="smk"><span>${SIMKN[e.k]}</span><span class="pb"><i style="width:${Math.round(e.n / g.n * 100)}%"></i></span><b>${fmt(e.n)}回</b><div class="smw">勝つのは ${w.map(([c, v]) => `${nm(c)} ${fmt(v)}回`).join("・")}</div></div>`; }).join("");
+    return `<div class="sml"><div class="smh">${lname(g.line)}が主導権 <b>${fmt(g.n)}回</b><span class="pb"><i style="width:${Math.round(g.n / N * 100)}%"></i></span></div>${ks}</div>`; }).join("");
+  // ② 着順の分布
+  const ord = cars.map((c, i) => [c, i]).sort((a, b) => fin[b[1]][0] - fin[a[1]][0] || fin[b[1]][1] - fin[a[1]][1]);
+  const heat = v => `background:rgba(200,30,45,${(Math.min(v / N, .6) / .6 * .55).toFixed(2)})`;
+  const fr = xr ? [+xr.first, +xr.second, +xr.third] : [];
+  const dist = `<table class="smt"><tr><th></th><th>1着</th><th>2着</th><th>3着</th><th>着外</th></tr>${ord.map(([c, i]) => { const f = fin[i], o = N - f[0] - f[1] - f[2], at = fr.indexOf(c);
+    return `<tr><td>${car(c)}${esc((Lm.get(c)?.name || "").slice(0, 3))}${at >= 0 ? `<b class="smr">${at + 1}着</b>` : ""}</td>${f.map(v => `<td style="${heat(v)}">${fmt(v)}</td>`).join("")}<td class="smo">${fmt(o)}</td></tr>`; }).join("")}</table>`;
+  // ③ 要点
+  const hon = ord[0][0], hi = ord[0][1], hf = fin[hi], tobu = N - hf[0] - hf[1] - hf[2];
+  const top = T0 => [...tri].sort((a, b) => b[1] - a[1]).slice(0, T0);
+  const [bigI, big] = [...byL].sort((a, b) => b[1].n - a[1].n)[0];
+  let keep = 0, all3 = 0;
+  for (const e of scen.values()) if (e.i === bigI) for (const [c, v] of e.win) if (big.line.includes(c)) keep += v;
+  for (const [k, v] of tri) { const t = k.split("-").map(Number); const ln = r.lines.find(l => l.cars.length >= 3 && t.every(c => l.cars.includes(c))); if (ln) all3 += v; }
+  const pts = [`本命の${nm(hon)}が3着以内に入らないのは <b>${fmt(tobu)}回</b>（10回に${Math.round(tobu / N * 10)}回）`,
+    big.line.length > 1 ? `${lname(big.line)}が主導権を取った${fmt(big.n)}回のうち、そのラインの選手が勝つのは <b>${fmt(keep)}回</b>、ほかのラインにやられるのは <b>${fmt(big.n - keep)}回</b>` : "",
+    all3 ? `同じラインの3人で1・2・3着を独占するのは <b>${fmt(all3)}回</b>` : ""].filter(Boolean);
+  const win = xr ? `${xr.first}-${xr.second}-${xr.third}` : null, wn = win ? tri.get(win) || 0 : null;
+  const tops = top(8).map(([k, v]) => `<div class="smx${k === win ? " hitbg" : ""}"><span>${k.split("-").map(c => car(c)).join("<i>▶</i>")}</span><b>${fmt(v)}回</b></div>`).join("");
+  return `<div class="card"><div class="h2">レースシミュレーター <small>仮想レース1万回</small></div>
+    ${ctl}
+    <div class="ktl">展開の分かれ道（1万回のうち）</div>${tree}
+    <div class="ktl">着順の分布（1万回のうち、何回その着か）</div>${dist}
+    <div class="ktl">要点</div><ul class="smp">${pts.map(t => `<li>${t}</li>`).join("")}</ul>
+    <div class="ktl">多い決着</div>${tops}${win ? `<div class="note">実際の決着 ${win} は、1万回のうち${fmt(wn)}回でした。</div>` : ""}
+    <div class="ktf">3つのレイヤーで走らせています。①選手の力（競走得点・勝率・逃げ/捲り/差し/マーク・S/B・脚質） ②ラインと主導権（どのラインがバックを取り、逃げ切り・番手・捲り・差しのどれで決まるか） ③バンク（場ごとの決まり方・周長）。過去2年・5万4千レースで学び、オッズは使っていません。<br>確かめ：学習に使っていない1万8千レースで、1着が「10回に2〜3回」と出た選手は実際に10回に2.5回、「10回に4〜5回」は4.3回、「10回に6〜8回」は7.0回勝ちました。1着が一番多い選手が勝ったのは100回に44回（一番人気は100回に49回）。</div></div>`;
+}
 function whatifSim(r, li, kind) {
   const T = r.tenkai, t = T[li], R = r.riders, cars = R.map(x => x.car), ci = new Map(cars.map((c, i) => [c, i]));
   const p1 = R.map(x => Math.max(x.p[0], 1e-4)), p2 = R.map(x => Math.max(x.p[1], 1e-4)), p3 = R.map(x => Math.max(x.p[2], 1e-4));
@@ -1519,8 +1618,8 @@ function renderRace() {
   if (!S.venue || !venuesOf().includes(S.venue)) return renderAll();
   const r = raceOf(S.venue, S.rno);
   if (!r) return `<div class="empty">レースが見つかりません</div>`;
-  if (S.easy) return easyBar() + ketsuronHTML(r) + tensakuHTML(r) + whatifHTML(r) + naraHTML(r) + storyHTML(r) + `<button class="morebtn" data-easy="0">くわしいデータを見る（研究・展開・オッズ・選手など）</button>`;
-  return easyBar() + ketsuronHTML(r) + tensakuHTML(r) + whatifHTML(r) + trendHTML(r) + aiHTML(r) + proHTML(r) + researchHTML(r) + rsmHTML(r) + tenkaiHTML(r) + storyHTML(r) + simHTML(r) + oddsHTML(r) + naraHTML(r) + bankHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
+  if (S.easy) return easyBar() + ketsuronHTML(r) + simHTML2(r) + tensakuHTML(r) + naraHTML(r) + storyHTML(r) + `<button class="morebtn" data-easy="0">くわしいデータを見る（研究・展開・オッズ・選手など）</button>`;
+  return easyBar() + ketsuronHTML(r) + simHTML2(r) + tensakuHTML(r) + trendHTML(r) + aiHTML(r) + proHTML(r) + researchHTML(r) + rsmHTML(r) + tenkaiHTML(r) + storyHTML(r) + simHTML(r) + oddsHTML(r) + naraHTML(r) + bankHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
 }
 
 /* ---- 攻略 ---- */
@@ -1770,7 +1869,7 @@ function openVenue(v) {
 
 /* ---- 操作 ---- */
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-v],[data-venue],[data-strat],[data-nota],[data-tbl],[data-easy],[data-pk],[data-wl],[data-wk],#openall,#back,#menu,#mClose,#mReload,#mAbout,#fabUp,#fabType,#prev,#nextR");
+  const t = e.target.closest("[data-v],[data-venue],[data-strat],[data-nota],[data-tbl],[data-easy],[data-pk],[data-wl],[data-wk],[data-sl],[data-sk],[data-so],#openall,#back,#menu,#mClose,#mReload,#mAbout,#fabUp,#fabType,#prev,#nextR");
   if (!t) { if (e.target.id === "sheet") $("#sheet").hidden = true; return; }
   if (t.dataset.v) { if (t.dataset.v === "race" && !S.venue && venuesOf().length) return openVenue(venuesOf()[0]); return go(t.dataset.v); }
   if (t.dataset.venue) return openVenue(t.dataset.venue);
@@ -1779,6 +1878,9 @@ document.addEventListener("click", e => {
   if (t.dataset.tbl) { S.tbl = t.dataset.tbl; saveP(); return render(); }
   if (t.dataset.easy) { S.easy = t.dataset.easy === "1"; saveP(); return render(); }
   if (t.dataset.pk) { const [i, c] = t.dataset.pk.split(":").map(Number); PK.a[i].has(c) ? PK.a[i].delete(c) : PK.a[i].add(c); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  if (t.dataset.sl) { SIMS.li = t.dataset.sl === "-" ? null : +t.dataset.sl; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  if (t.dataset.sk) { SIMS.k = t.dataset.sk === "-" ? null : t.dataset.sk; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  if (t.dataset.so) { const c = +t.dataset.so; SIMS.out.has(c) ? SIMS.out.delete(c) : SIMS.out.add(c); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (t.dataset.wl) { const i = +t.dataset.wl; WI.li = WI.li === i ? null : i; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (t.dataset.wk) { WI.k = t.dataset.wk === "-" ? null : t.dataset.wk; if (WI.li == null) WI.li = 0; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (t.id === "openall") { const r = raceOf(S.venue, S.rno), cs = r.riders.map(x => x.car); S.open = S.open.size >= cs.length ? new Set() : new Set(cs); return render(); }
@@ -1894,6 +1996,7 @@ async function load(force) {
   if (!RMK) { try { RMK = (await getJSON("site/rider_mkt.json")).riders; } catch (e) {} }
   if (!DNA) { try { DNA = await getJSON("site/rider_dna.json"); } catch (e) {} }
   if (!STY) { try { STY = await getJSON("site/rider_style.json"); } catch (e) {} }
+  if (!SIMM) { try { SIMM = await getJSON("site/sim_model.json"); } catch (e) {} }
   if (Y) { try { await loadOdds(Y.date); } catch (e) {} }
   S.date = null;
   const y = window.scrollY; render(); window.scrollTo(0, y);

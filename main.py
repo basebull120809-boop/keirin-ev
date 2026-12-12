@@ -332,6 +332,9 @@ def main():
     elif a.cmd == "riderstyle":                  # 選手の走りの性格（独りよがり・突っ張り・インネバ・離れ・前を残さない）→ site/rider_style.json
         from keirin_ev.riderstyle import build as rs_build
         rs_build()
+    elif a.cmd == "simrace":                     # レースシミュレーター（誰が1・2・3着か）の重み → site/sim_model.json
+        from keirin_ev.simrace import build as sim_build
+        sim_build()
     elif a.cmd == "record":                      # サイトに出した予想の実績（展開・本命・おすすめ・的中重視・ライン3人）→ site/record.json
         from keirin_ev.record import build as rec_build
         rec_build()
