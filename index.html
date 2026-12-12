@@ -1031,7 +1031,7 @@ function rsmHTML(r) {
 let RSN = null;
 function researchNoteHTML() {
   if (!RSN) return "";
-  const vc = v => v === "採用" ? "rv1" : v === "参考" ? "rv2" : v === "既知" ? "rv3" : "rv0";
+  const vc = v => v === "採用" ? "rv1" : v === "参考" || v === "表示" ? "rv2" : v === "既知" ? "rv3" : "rv0";
   return `<div class="card"><div class="h2">研究ノート <small>独自の見方・採用と不採用</small></div>${RSN.themes.map(t => `<div class="rs"><div class="rst">テーマ${t.no}　${esc(t.name)}</div><div class="note" style="margin-top:2px">${esc(t.summary)}</div>
     ${t.items.map(i => `<div class="rni"><span class="rv ${vc(i.v)}">${esc(i.v)}</span><div><b>${esc(i.t)}</b><br><small>${i.cnt ? `2年で${i.cnt[0].toLocaleString()}${i.cnt[1]}中、オッズでは${i.cnt[2].toLocaleString()}回のはずが実際は<b>${i.cnt[3].toLocaleString()}回</b>。` : ""}${i.r != null ? `人気で100回のはずが<b>${Math.round(i.r * 100)}回</b>${i.h1 != null ? `（前半${Math.round(i.h1 * 100)}回・後半${Math.round(i.h2 * 100)}回）` : ""}・` : ""}${esc(i.n)}。${esc(i.note.replace(/(\d\.\d+)倍/g, (m, v) => +v < 1.8 ? Math.round(+v * 100) + "回" : m))}</small></div></div>`).join("")}</div>`).join("")}
     <div class="note">${esc(RSN.rule)}</div></div>`;
@@ -1433,13 +1433,18 @@ function styleWords(x) {
   else if (r != null && r >= B.sashi.hi) out.push(`番手から<b>先頭をよく差す</b>（先頭がバックを取ったとき先頭より先に来たのは10回に${ten(r)}回。平均は10回に${ten(B.sashi.avg)}回）`);
   if ((r = g("makuri")) != null && r <= B.makuri.lo) out.push(`捲るしかない展開でも、<b>捲って届くことが少ない</b>（前を取れなかったとき捲って3着以内は100回に${hun(r)}回。平均は100回に${hun(B.makuri.avg)}回）`);
   else if (r != null && r >= B.makuri.hi) out.push(`<b>捲りが得意</b>（前を取れなかったとき捲って3着以内は100回に${hun(r)}回。平均は100回に${hun(B.makuri.avg)}回）`);
+  const cnt = k => v[k] ? Math.round(v[k][0] * v[k][1]) : 0;
+  if ((r = g("yoko_p")) != null && r >= B.yoko_p.hi && cnt("yoko_p") >= 2) out.push(`<b>横の動きに強い</b>（競り勝ち・牽制・中割り・内すくいなど。${v.yoko_p[1]}走で${cnt("yoko_p")}回。平均は100走に${hun(B.yoko_p.avg)}回）`);
+  if ((r = g("yoko_m")) != null && r >= B.yoko_m.hi && cnt("yoko_m") >= 2) out.push(`<b>横の動きで負けやすい</b>（捌かれる・すくわれる・競り負けなど。${v.yoko_m[1]}走で${cnt("yoko_m")}回。平均は100走に${hun(B.yoko_m.avg)}回）`);
+  if ((r = g("tate_p")) != null && r >= B.tate_p.hi && cnt("tate_p") >= 2) out.push(`<b>直線でよく伸びる</b>（縦の脚。伸び・強襲・一気など。先頭以外で${v.tate_p[1]}走して${cnt("tate_p")}回。平均は100走に${hun(B.tate_p.avg)}回）`);
+  if ((r = g("tate_m")) != null && r >= Math.max(B.tate_m.hi, B.tate_m.avg * 2) && cnt("tate_m") >= 2) out.push(`<b>伸びない・置かれる</b>ことがある（${v.tate_m[1]}走で${cnt("tate_m")}回。平均は100走に${hun(B.tate_m.avg)}回）`);
   return out;
 }
 function styleHTML(r) {
   const rows = r.riders.slice().sort((a, b) => a.car - b.car).map(x => [x, styleWords(x)]).filter(([, w]) => w.length);
   if (!rows.length) return "";
   return `<div class="ktl">選手の走りの性格（直近1年）</div>${rows.map(([x, w]) => `<div class="sty">${car(x.car)}<b>${esc(x.name.slice(0, 4))}</b><ul>${w.map(t => `<li>${t}</li>`).join("")}</ul></div>`).join("")}
-    <div class="ktf" style="margin-top:2px">成績と短評から数えた、全選手の中で目立つ癖だけを出しています。多くは予想を当てる力が小さく（研究ノートのテーマ17）、選手を知るための材料です。差せない番手・捲れない選手・インネバは研究の予想にも少し入れています（テーマ18）。</div>`;
+    <div class="ktf" style="margin-top:2px">成績と短評から数えた、全選手の中で目立つ癖だけを出しています。その日の並び・相手と合わせて、展開を読む材料にしてください。差せない番手・捲れない選手・インネバは研究の予想にも少し入れています（テーマ18）。</div>`;
 }
 function easyBar() {
   return `<div class="easy"><button data-easy="1"${S.easy ? ' aria-current="page"' : ""}>かんたん</button><button data-easy="0"${!S.easy ? ' aria-current="page"' : ""}>くわしく</button></div>`;

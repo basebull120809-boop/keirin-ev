@@ -8,6 +8,8 @@
   nokosazu 前を残さない … 番手で1着のとき、前（先頭）が4着以下だった割合
   sashi    番手の差し … 番手で、先頭が最終バック先頭（B）を取ったレースのうち、先頭を抜いて2着以内に来た割合
   makuri   捲り       … 自分もラインの先頭もBを取れなかったレース（先頭で走ったとき）で、捲って3着内に来た割合
+  yoko_p / yoko_m 横の強さ・弱さ … 短評に競り勝ち・牽制・中割り・すくい／捌かれ・すくわれ・競り負け がある割合
+  tate_p / tate_m 縦の強さ・弱さ … 短評に伸び・強襲・一気（先頭以外のとき）／伸びず・置かれ がある割合
 研究（1年目で性格を数え、2年目の前半で重み、後半で確かめ）では、差せない番手の1着・捲れない選手の1着・インネバ（1着は来にくく2着は来やすい）が
 研究の予想の精度を上げた（−3.96638→−3.96566）。ほかは選手を知る材料として表示する。
 """
@@ -19,6 +21,10 @@ import pandas as pd
 from .ridermkt import key
 from .tenkai import _read
 
+YP = r"競勝|競り勝|牽制|仕事し|仕事する|ブロック|中割|中を割|内掬い|掬い|すくう|飛付き|飛付競勝|割込"   # 横の動きで勝つ
+YM = r"競負|競り負|捌かれ|掬われ|掬れ|すくわれ|飛び付かれ|飛付かれ|割込まれ|弾かれ|外弾|併され"  # 横の動きで負ける
+TP = r"伸び(?!ず)|一気|強襲|突込|追込|急追|鋭く|猛追"                                           # 縦（直線）で伸びる
+TM = r"伸びず|伸欠|伸び欠|踏遅|踏み遅|反応遅|置かれ|出脚"                                           # 縦で伸びない・置かれる
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 OUT = os.path.join(ROOT, "site", "rider_style.json")
 
@@ -47,6 +53,10 @@ def build(days=365, log=print):
         "nokosazu": (bante & (X["rank"] == 1) & X.h_rank.notna(), X.h_rank >= 4),
         "sashi": (bante & X.head_B & X.h_rank.notna(), (X["rank"] < X.h_rank) & (X["rank"] <= 2)),
         "makuri": ((X.line_pos == 1) & ~X.B & ~X.head_B, (X.kimarite == "捲") & (X["rank"] <= 3)),
+        "yoko_p": (com, X.rs.str.contains(YP) & ~X.rs.str.contains("掬われ|掬れ|すくわれ")),
+        "yoko_m": (com, X.rs.str.contains(YM)),
+        "tate_p": (com & (X.line_pos != 1), X.rs.str.contains(TP) & ~X.rs.str.contains("伸欠")),
+        "tate_m": (com, X.rs.str.contains(TM)),
     }
     out, base = {}, {}
     for nm, (m, c) in defs.items():
