@@ -1330,20 +1330,32 @@ function ketsuronHTML(r) {
   if (r.noNara) return `<div class="card kt"><div class="kth">EV BANKの見立て</div><div class="ktn">記者の並び予想が出たら、見立てを出します（夜のレースは夕方以降）。</div></div>`;
   const R = r.riders, L = new Map(R.map(x => [x.car, x])), nm = c => `${car(c)}${esc((L.get(c)?.name || "").slice(0, 4))}`;
   const O = oddsOf(r), M = rsModel(r, O), xr = resOf(r), win = xr ? `${xr.first}-${xr.second}-${xr.third}` : null;
-  // 狙いの一言（研究で確かめた形だけ。強い順に最大3つ）
+  // 狙い・注意の一言：研究で確かめた形のうち、このレースで「人気（市場）→研究」の見込みが1割以上変わったものだけ。数字を添える
   const say = [];
   const heads = R.filter(x => x.pos === 1 && x.lsize > 1 && SEN_T.includes(x.tactic));
   const lineOf = c => (r.lines.find(l => l.cars.includes(c))?.cars || [c]);
-  if (heads.length === 1) say.push(["up", `前に行くのは${nm(heads[0].car)}のライン（${lineOf(heads[0].car).join("-")}）だけ。<b>${heads[0].car}番が逃げ残りやすい</b>`]);
+  const sm = (mp, f) => { let t = 0; for (const [k, v] of mp) if (f(k.split("-").map(Number))) t += v; return t; };
+  const P1 = c => k => k[0] === c, P12 = (a, b) => k => k[0] === a && k[1] === b;
+  const pp = v => `${Math.round(v * 100)}%`;
+  // 変わり方の言葉（研究÷市場）
+  const how = (q, p) => { const x = p / q; return x >= 1.25 ? "人気よりかなり来やすい" : x >= 1.1 ? "人気より少し来やすい" : x <= .8 ? "人気よりかなり来にくい" : "人気より少し来にくい"; };
+  const add = (kind, label, f) => {
+    if (!M) { say.push([kind, `${label}`, null]); return; }
+    const q = sm(M.q, f), p = sm(M.p, f); if (!q || Math.abs(p / q - 1) < .1 || Math.abs(p - q) < .02) return;   // 1割未満、または2ポイント未満の差は出さない
+    say.push([p > q ? "up" : "dn", `${label}：<b>${how(q, p)}</b>（人気${pp(q)}→研究${pp(p)}）`, Math.abs(p - q)]);
+  };
+  if (heads.length === 1) add("up", `前に行くのは${nm(heads[0].car)}のライン（${lineOf(heads[0].car).join("-")}）だけ。${heads[0].car}番の1着`, P1(heads[0].car));
   for (const ln of new Set(R.filter(x => x.lsize > 1).map(x => x.line))) {
     const m = R.filter(x => x.line === ln).sort((a, b) => a.pos - b.pos);
-    if (m.length >= 2 && m[0].pos === 1 && m[1].pos === 2 && +m[1].score > +m[0].score) say.push(["up", `${m[0].car}-${m[1].car}は番手の${m[1].car}番の方が強いが、<b>${m[0].car}番が残って${m[1].car}番が2着</b>の形が人気より来る`]);
+    if (m.length >= 2 && m[0].pos === 1 && m[1].pos === 2 && +m[1].score > +m[0].score) add("up", `${m[0].car}-${m[1].car}（番手の方が強いライン）の「${m[0].car}番1着・${m[1].car}番2着」`, P12(m[0].car, m[1].car));
   }
   const nl = new Set(R.filter(x => x.lsize > 1).map(x => x.line)).size;
-  if (nl >= 3 || R.length >= 9) say.push(["up", `ラインが多いレース。<b>同じラインの3人でそろって決まりやすい</b>（ばらばらの決着は買われすぎ）`]);
-  for (const x of R) if ((x.hist || []).slice(-3).some(h => h.r === "落")) say.push(["dn", `${nm(x.car)}は<b>落車明け</b>。人気ほど来ない`]);
-  for (const x of R) if (x.pos === 3 && /[2-4２-４]番手/.test(x.comment || "")) say.push(["dn", `${nm(x.car)}は地区の3番手。<b>1着は来にくい</b>（2・3着まで）`]);
-  for (const x of R) { const v = rmkOf(x); if (v && v[3] >= 20 && v[0] >= .14) say.push(["up", `${nm(x.car)}は<b>人気以上に勝つ選手</b>（過去2年）`]); else if (v && v[3] >= 20 && v[0] <= -.14) say.push(["dn", `${nm(x.car)}は<b>人気ほど勝てない選手</b>（過去2年）`]); }
+  if (nl >= 3 || R.length >= 9) { const Lm = new Map(R.map(x => [x.car, x])), sl = (a, b) => (Lm.get(a)?.lsize || 1) > 1 && Lm.get(a)?.line === Lm.get(b)?.line;
+    add("up", `ラインが多いレース。同じラインの3人でそろって決まる形`, k => sl(k[0], k[1]) && sl(k[1], k[2])); }
+  for (const x of R) if ((x.hist || []).slice(-3).some(h => h.r === "落")) add("dn", `${nm(x.car)}は落車明け。1着`, P1(x.car));
+  for (const x of R) if (x.pos === 3 && /[2-4２-４]番手/.test(x.comment || "")) add("dn", `${nm(x.car)}は地区の3番手。1着`, P1(x.car));
+  for (const x of R) { const v = rmkOf(x); if (v && v[3] >= 20 && Math.abs(v[0]) >= .14) add(v[0] > 0 ? "up" : "dn", `${nm(x.car)}の1着（過去2年の勝ち方の癖から）`, P1(x.car)); }
+  say.sort((x, y) => (y[2] || 0) - (x[2] || 0));
   // 一番ありそうな展開
   let tale = "";
   const T = r.tenkai;
@@ -1362,7 +1374,8 @@ function ketsuronHTML(r) {
     : `<div class="ktl">研究の見込みが高い並び（今のオッズでは、人気どおりの値段）</div>${tops.map(x => chip(x, "・")).join("")}`;
   return `<div class="card kt"><div class="kth">EV BANKの見立て <small>${O ? (O.kind === "late" ? "締切1分前" : "締切6分前") + "のオッズで" : ""}</small></div>
     ${tale ? `<div class="ktt">一番ありそうな展開：${tale}</div>` : ""}
-    ${say.length ? `<ul class="kts">${say.slice(0, 4).map(([c, t]) => `<li class="${c}"><span>${c === "up" ? "狙い" : "注意"}</span>${t}</li>`).join("")}</ul>` : '<div class="ktn">研究で確かめた「人気とのずれ」が当てはまる形は、このレースにはありません。</div>'}
+    ${say.length ? `<ul class="kts">${say.slice(0, 4).map(([c, t]) => `<li class="${c}"><span>${c === "up" ? "狙い" : "注意"}</span>${t}</li>`).join("")}</ul>` : `<div class="ktn">${M ? "このレースは、研究で確かめた形があっても人気との差が小さく、ほぼ人気どおりです。" : "研究で確かめた「人気とのずれ」が当てはまる形は、このレースにはありません。"}</div>`}
+    ${M ? "" : say.length ? '<div class="ktf" style="margin-top:0">オッズが出ると、人気と比べてどれだけ来やすいか（来にくいか）を数字で出します。</div>' : ""}
     ${list}
     ${secondHTML(r, M, O)}
     <div class="ktf">予想は自分で。EV BANKは、過去2年・5万5千レースの研究で「人気（オッズ）より来る・来ない」と確かめた形を伝える補助です。必ず当たるわけではありません。</div></div>`;
