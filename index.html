@@ -1356,7 +1356,7 @@ function simRace(r, li, kk, out) {
   return { N, cars, tri, fin, scen, R, wins, samples };
 }
 /* ---- 動くシミュレーター：仮想レース1回をバンクの上で再現／1着の回数が1万回まで伸びる表 ---- */
-const SIMA = { n: 0, raf: null };
+const SIMA = { n: 0, raf: null, busyTill: 0 };   // busyTill：動いている間は自動更新で描き直さない
 function trackPt(u, lane) {   // u：周の位置（0〜1、0＝ゴール線）、lane：外へのずれ → SVGの座標
   const W = 150, R = 52, cx = 175, cy = 92, P = 2 * W + 2 * Math.PI * R; let d = ((u % 1) + 1) % 1 * P;
   const r = R + 9 + lane * 9;
@@ -1365,15 +1365,27 @@ function trackPt(u, lane) {   // u：周の位置（0〜1、0＝ゴール線）�
   d -= Math.PI * R; if (d < W) return [cx - W / 2 + d, cy - r];                  // バックの直線（左→右）
   d -= W; const a = -Math.PI / 2 + d / R; return [cx + W / 2 + r * Math.cos(a), cy + r * Math.sin(a)];
 }
+function simStartOrder(r, cars, L) {   // 初手：前受けのライン → ほか → 主導権ライン（L）は後ろから（後ろ攻め）
+  const lines = (r.lines || []).map(l => l.cars.filter(c => cars.includes(c))).filter(l => l.length);
+  if (!lines.length) return cars.slice();
+  const st = (r.start?.lines?.[0]?.[0] || lines[0]).filter(c => cars.includes(c));
+  const stL = lines.find(l => l.join() === st.join()) || lines[0];
+  L = L || [];
+  let O = [...stL, ...lines.filter(l => l !== stL && l.join() !== L.join()).flat()]; if (stL.join() !== L.join()) O = O.concat(L.filter(c => !O.includes(c)));
+  return O.concat(cars.filter(c => !O.includes(c)));
+}
 function trackSVG(r) {
   const R = 52, W = 150, cx = 175, cy = 92, path = rr => `M${cx + W / 2},${cy + rr} H${cx - W / 2} A${rr},${rr} 0 0 1 ${cx - W / 2},${cy - rr} H${cx + W / 2} A${rr},${rr} 0 0 1 ${cx + W / 2},${cy + rr} Z`;
-  const riders = r.riders.slice().sort((a, b) => b.car - a.car).map(x => `<g class="srd" data-c="${x.car}" transform="translate(-50,-50)"><circle r="8.5" fill="var(--c${x.car})" stroke="#333" stroke-width="1"/><text text-anchor="middle" dy="3.6" font-size="10" font-weight="900" fill="var(--t${x.car})">${x.car}</text></g>`).join("");
+  const live = r.riders.map(x => x.car).filter(c => !SIMS.out.has(c)), big = (r.tenkai || []).slice().sort((a, b) => b.p - a.p)[0]?.line || [];
+  const O0 = simStartOrder(r, live, big.filter(c => live.includes(c))), lead0 = -0.25 + 35 / (300 + 2 * Math.PI * 52);
+  const at = c => { const i = O0.indexOf(c); if (i < 0) return "translate(-50,-50)"; const [x, y] = trackPt(lead0 - .03 * i, 0); return `translate(${x.toFixed(1)},${y.toFixed(1)})`; };
+  const riders = r.riders.slice().sort((a, b) => b.car - a.car).map(x => `<g class="srd" data-c="${x.car}" transform="${at(x.car)}"${O0.includes(x.car) ? "" : ' opacity="0"'}><circle r="8.5" fill="var(--c${x.car})" stroke="#333" stroke-width="1"/><text text-anchor="middle" dy="3.6" font-size="10" font-weight="900" fill="var(--t${x.car})">${x.car}</text></g>`).join("");
   return `<svg id="simtrack" viewBox="0 0 350 190" style="width:100%;display:block;background:#2b3034;border-radius:6px">
     <path d="${path(R + 34)}" fill="#8a8f93"/><path d="${path(R - 2)}" fill="#3f7a46"/>
     <path d="${path(R + 1)}" fill="none" stroke="var(--lane)" stroke-width="6"/>
     <path d="${path(R + 6)}" fill="none" stroke="#fff" stroke-width=".8"/><path d="${path(R + 13)}" fill="none" stroke="var(--red)" stroke-width="1.2"/>
     <line x1="${cx + 40}" y1="${cy + R - 2}" x2="${cx + 40}" y2="${cy + R + 34}" stroke="#fff" stroke-width="2"/><text x="${cx + 40}" y="${cy + R + 44}" text-anchor="middle" font-size="9" fill="#fff">ゴール</text>
-    <text x="${cx}" y="${cy - 8}" text-anchor="middle" font-size="12" font-weight="900" fill="#fff" id="simphase">▶を押すと1回走ります</text>
+    <text x="${cx}" y="${cy - 8}" text-anchor="middle" font-size="12" font-weight="900" fill="#fff" id="simphase">▶を押すと1回走ります（今は初手の並び）</text>
     <text x="${cx}" y="${cy + 10}" text-anchor="middle" font-size="10" fill="#e8f3ea" id="simsub"></text>${riders}</svg>`;
 }
 function simPlay(r) {
@@ -1381,11 +1393,7 @@ function simPlay(r) {
   cancelAnimationFrame(SIMA.raf);
   const sp = S0.samples[SIMA.n++ % S0.samples.length], cars = S0.cars, L = sp.line;
   const lines = (r.lines || []).map(l => l.cars.filter(c => cars.includes(c))).filter(l => l.length);
-  const st = r.start?.lines?.[0]?.[0] || lines[0] || [];
-  const stL = lines.find(l => l.join() === st.filter(c => cars.includes(c)).join()) || lines[0];
-  // 初手：前受けのライン → ほか → 主導権ラインは後ろから（後ろ攻め）
-  let O0 = [...stL, ...lines.filter(l => l !== stL && l.join() !== L.join()).flat()]; if (stL.join() !== L.join()) O0 = O0.concat(L);
-  O0 = O0.concat(cars.filter(c => !O0.includes(c)));
+  const O0 = simStartOrder(r, cars, L);
   const O1 = [...L, ...O0.filter(c => !L.includes(c))];                         // 打鐘：主導権ラインが前へ
   const rest = O1.filter(c => !sp.top.includes(c)), O3 = [...sp.top, ...rest];  // ゴール
   const idx = (O, c) => O.indexOf(c), sm = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
@@ -1393,7 +1401,7 @@ function simPlay(r) {
   const KN = { nige: "逃げ切り", bante: "番手から", makuri: "別線の捲り", sashi: "別線の差し" };
   const nmc = c => `${c}番${(r.riders.find(x => x.car === c)?.name || "").slice(0, 3)}`;
   const ph = document.getElementById("simphase"), sub = document.getElementById("simsub"), nodes = [...svg.querySelectorAll(".srd")];
-  const T = 9000, t0 = performance.now(), LAPS = 2.25, G = .03;
+  const T = 9000, t0 = performance.now(), LAPS = 2.25, G = .03; SIMA.busyTill = Date.now() + T + 3000;
   const frame = now => {
     const t = Math.min((now - t0) / T, 1);
     ph.textContent = t < .3 ? "周回中（初手）" : t < .5 ? "赤板〜打鐘：主導権の取り合い" : t < .72 ? `${L.join("-")}${L.length > 1 ? "ライン" : "番"}が主導権` : t < .97 ? "最終バック〜4角" : `ゴール：${sp.top.join("-")}`;
@@ -1419,7 +1427,7 @@ function simPlay(r) {
 function simRun() {   // 1着の回数が、仮想レース1万回ぶん伸びていく表
   const S0 = SIMS.cache, box = document.getElementById("simbars"); if (!S0 || !box) return;
   cancelAnimationFrame(SIMA.raf2);
-  const { N, wins, cars } = S0, cnt = cars.map(() => 0), T = 4000, t0 = performance.now(); let done = 0;
+  const { N, wins, cars } = S0, cnt = cars.map(() => 0), T = 4000, t0 = performance.now(); let done = 0; SIMA.busyTill = Math.max(SIMA.busyTill, Date.now() + T + 3000);
   const rows = [...box.querySelectorAll(".sbr")], cnum = document.getElementById("simcnt");
   const frame = now => {
     const t = Math.min((now - t0) / T, 1), upto = Math.floor(N * t * t);
@@ -1434,6 +1442,7 @@ function simRun() {   // 1着の回数が、仮想レース1万回ぶん伸び�
   SIMA.raf2 = requestAnimationFrame(frame);
 }
 function simHTML2(r) {
+  cancelAnimationFrame(SIMA.raf); cancelAnimationFrame(SIMA.raf2); SIMA.busyTill = 0;   // 描き直すときは動きを止める（古い絵を動かし続けない）
   if (r.noNara || !r.tenkai || !r.tenkai.length) return "";
   if (!SIMM) return "";
   if (SIMS.rid !== String(r.race_id)) { SIMS.rid = String(r.race_id); SIMS.li = null; SIMS.k = null; SIMS.out = new Set(); SIMS.key = null; }
@@ -1595,7 +1604,7 @@ function predHTML(r) {
   const lname = l => l.length > 1 ? `${l.join("-")}ライン` : `${l[0]}番（単騎）`;
   let tale = "";
   if (ts.length) {
-    const t = ts[0], WAY = { nige: "そのまま逃げ切る", bante: "番手が差す", makuri: "後ろから捲る", sashi: "後ろから差し込む" };
+    const t = ts[0], WAY = { nige: "そのまま逃げ切る", bante: "番手から差す", makuri: "後ろから捲る", sashi: "後ろから差し込む" };
     const k = Object.keys(t.out).filter(k => t.who[k] != null).sort((a, b) => t.out[b] - t.out[a])[0];
     const k2 = t2 => Object.keys(t2.out).filter(k => t2.who[k] != null).sort((a, b) => t2.out[b] - t2.out[a])[0];
     const close = ts[1] && ts[0].p - ts[1].p < .1;
@@ -2111,7 +2120,7 @@ function start() {
   document.getElementById("gate")?.remove();
   fromHash();
   load();
-  setInterval(() => { if (!document.hidden && !document.querySelector("select:focus")) { S.date = Y?.date; load(); } }, 60000);
+  setInterval(() => { if (!document.hidden && !document.querySelector("select:focus") && Date.now() > SIMA.busyTill) { S.date = Y?.date; load(); } }, 60000);
 }
 const OWNER = "71f87632e8562e2980fecae0b5c96b3b3b5b523e7a45c643d9af9e97ede07ff6";   // 持ち主の鍵：?owner=鍵 で一度開けば、その端末は合言葉を変えても聞かれない
 (async () => { let ok = null, ow = null; try { ok = localStorage.getItem("evb_gate"); ow = localStorage.getItem("evb_owner"); } catch (e) {}
