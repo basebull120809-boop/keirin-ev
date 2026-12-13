@@ -331,6 +331,7 @@ table.ot td.evg{color:var(--good)}table.ot td.dn2{color:var(--red)}
 .pdr{display:grid;grid-template-columns:44px 1fr;gap:6px;align-items:start;padding:8px 2px;border-bottom:1px solid var(--line);font-size:14px}.pdr small{color:var(--mute);font-size:12px}.pdr small b{color:var(--red)}.pdl{font-size:12px;font-weight:900;color:#fff;background:var(--navy);border-radius:6px;text-align:center;padding:3px 0;margin-top:2px}.pd1 .pdl{background:var(--red)}.pdw{font-size:12.5px;line-height:1.7;margin-top:2px}
 .sml{border:1px solid var(--line);border-radius:6px;padding:6px 8px;margin:6px 0}.smh{font-size:14px;font-weight:900;display:grid;grid-template-columns:auto auto 1fr;gap:6px;align-items:center}.smh b{font-family:var(--num);color:var(--red)}.smk{display:grid;grid-template-columns:78px 1fr 64px;gap:6px;align-items:center;font-size:12.5px;padding:3px 0 3px 8px;border-top:1px dashed var(--line)}.smk b{text-align:right;font-family:var(--num)}.smw{grid-column:1/4;font-size:11.5px;color:var(--mute)}.smt{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}.smt th:first-child{width:36%}.smt th{font-size:11px;color:var(--mute);font-weight:700;padding:3px}.smt td{padding:4px 3px;text-align:right;font-family:var(--num);border-bottom:1px solid var(--line)}.smt td:first-child{text-align:left;font-family:inherit;white-space:nowrap;overflow:hidden}.smt .smo{color:var(--mute)}.smr{color:var(--red);font-size:10px;margin-left:2px}.smp{margin:4px 0;padding-left:18px;font-size:13px;line-height:1.8}.smx{display:flex;align-items:center;gap:4px;font-size:15px;padding:5px 4px;border-bottom:1px solid var(--line)}.smx i{font-style:normal;color:var(--mute)}.smx b{margin-left:auto;font-family:var(--num)}
 .smlog{font-size:12px;line-height:1.7;margin:4px 0;color:var(--ink)}.sbw{position:relative}.sbr{position:absolute;left:0;right:0;top:0;height:28px;display:grid;grid-template-columns:92px 1fr 64px;gap:6px;align-items:center;font-size:12.5px;transition:transform .25s}.sbr b{text-align:right;font-family:var(--num)}.sbr .pb i{transition:none}
+.pwk{border:1px solid var(--line);border-radius:6px;margin:8px 0;overflow:hidden}.pwh{background:var(--navy);color:#fff;font-weight:900;font-size:14px;padding:6px 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pwh span{background:var(--lane);color:#fff;font-size:11px;padding:1px 6px;border-radius:2px}.pwh small{margin-left:auto;font-weight:400;color:#c9ced2;font-size:11px}.pwr{padding:8px 10px;border-top:1px solid var(--line2)}.pwn{display:flex;align-items:center;gap:6px;font-size:15px}.pwl{margin-left:auto;font-size:13px;font-weight:900;padding:2px 10px;border-radius:3px}.pwl.s4{background:var(--red);color:#fff}.pwl.s3{background:var(--red2);color:var(--red)}.pwl.s2{background:var(--b4);color:var(--sub)}.pwl.s1{background:#dfe3e6;color:#6a7177}.pwb{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin-top:4px}.pwb small{font-size:11.5px;color:var(--mute)}.pww{font-size:12.5px;line-height:1.7;margin-top:3px;color:var(--ink)}
 .kod{margin:12px 0 4px;border:1px solid var(--line);border-radius:6px;padding:8px 10px}.kod summary{font-size:13px;font-weight:900;color:var(--navy);cursor:pointer}.kod summary small{font-weight:400;color:var(--mute);margin-left:6px}
 .ktl{font-size:12px;font-weight:900;color:var(--red);margin:10px 0 4px}.ktb{display:flex;align-items:center;gap:4px;font-size:16px;padding:6px 4px;border-bottom:1px solid var(--line)}.ktb i{font-style:normal;color:var(--mute);margin:0 1px}.ktb .mk{font-weight:900;color:var(--red);width:20px}.ktb .o{margin-left:auto;font-family:var(--num);font-weight:900}
 .ktf{font-size:11px;color:var(--mute);margin-top:8px;line-height:1.6}.morebtn{display:block;width:100%;border:1px dashed var(--navy);background:#fff;color:var(--navy);border-radius:6px;padding:12px;font-weight:900;font-size:14px;margin:12px 0;font-family:inherit}
@@ -1584,12 +1585,59 @@ function ketsuronHTML(r) {
   const odd = M ? `${say.length ? `<ul class="kts">${say.slice(0, 4).map(([c, t]) => `<li class="${c}"><span>${c === "up" ? "狙い" : "注意"}</span>${t}</li>`).join("")}</ul>` : `<div class="ktn">人気との差が大きい形は、このレースにはありません。</div>`}${list}`
     : `<div class="ktn">締切6分前ごろにオッズが出ると、人気と比べた見方をここに出します${r.deadline ? `（${String(Math.floor((mins(r.deadline) - 6) / 60)).padStart(2, "0")}:${String((mins(r.deadline) - 6) % 60).padStart(2, "0")}ごろ）` : ""}。</div>`;
   return `<div class="card kt"><div class="kth">EV BANKの予想</div>
+    ${powerHTML(r)}
     ${predHTML(r)}
     ${secondHTML(r, null, null)}
     ${styleHTML(r)}
     <details class="kod"><summary>オッズと比べると（人気より来る・来ない並び）${O ? `<small>${O.kind === "late" ? "締切1分前" : "締切6分前"}のオッズ</small>` : ""}</summary>${odd}
       <div class="ktf">過去2年・5万5千レースの研究で「人気より来る・来ない」と確かめた形です。値段の目安で、予想そのものではありません。</div></details>
     <div class="ktf">予想は自分で。EV BANKは、並び・展開・選手の成績と走りの癖から、予想の材料を出す補助です。必ず当たるわけではありません。</div></div>`;
+}
+/* ---- 力くらべ：出走表の読み方（ライン・競走得点・決まり手・S/B・展開）で、誰が強いか弱いかを言葉で。強さはシミュレーター1万回の3着以内の回数 ---- */
+const SIMB = { rid: null, v: null };
+function simBase(r) { if (SIMB.rid !== String(r.race_id)) { SIMB.rid = String(r.race_id); SIMB.v = simRace(r, null, null, new Set()); } return SIMB.v; }
+function powerHTML(r) {
+  if (r.noNara) return "";
+  const R = r.riders, n = R.length, S0 = simBase(r); if (!S0) return "";
+  const L = new Map(R.map(x => [x.car, x])), ix = new Map(S0.cars.map((c, i) => [c, i]));
+  const p3 = c => { const f = S0.fin[ix.get(c)]; return f ? (f[0] + f[1] + f[2]) / S0.N : 0; }, p1 = c => S0.fin[ix.get(c)]?.[0] / S0.N || 0;
+  const avg = 3 / n;
+  const lv = c => { const q = p3(c) / avg; return q >= 1.5 ? ["強い", "s4"] : q >= 1.1 ? ["やや強い", "s3"] : q >= .7 ? ["ふつう", "s2"] : ["弱い", "s1"]; };
+  const num = v => +v || 0, sc = R.map(x => num(x.score)).sort((a, b) => b - a);
+  const mxS = Math.max(...R.map(x => num(x.s))), mxB = Math.max(...R.map(x => num(x.b)));
+  const why = x => {
+    const out = [], rk = sc.indexOf(num(x.score)) + 1;
+    out.push(rk === 1 ? `得点がこのレースで一番（${num(x.score).toFixed(1)}）` : rk === n ? `得点が一番低い（${num(x.score).toFixed(1)}）` : `得点は${rk}番目（${num(x.score).toFixed(1)}）`);
+    const jr = num(x.nige) + num(x.makuri), oi = num(x.sashi) + num(x.mark);
+    if (jr + oi === 0) out.push("最近2着以内がない");
+    else if (jr >= oi * 1.5) out.push(`自力型（逃げ${num(x.nige)}・捲り${num(x.makuri)}）`);
+    else if (oi >= jr * 1.5) out.push(`追込型（差し${num(x.sashi)}・マーク${num(x.mark)}）`);
+    else out.push(`自在（逃げ${num(x.nige)}・捲り${num(x.makuri)}・差し${num(x.sashi)}・マーク${num(x.mark)}）`);
+    if (mxS > 0 && num(x.s) === mxS) out.push(`スタートで前を取るのが一番多い（S${num(x.s)}回）`);
+    if (mxB > 0 && num(x.b) === mxB) out.push(`最終バックを先頭で通るのが一番多い（B${num(x.b)}回）＝主導権を取る力`);
+    return out.join("。");
+  };
+  // 周回の並び：前受け → 中団 → 後ろ攻め
+  const big = (r.tenkai || []).slice().sort((a, b) => b.p - a.p)[0]?.line || [];
+  const O0 = simStartOrder(r, S0.cars, big), lines = [];
+  for (const c of O0) { const l = (r.lines || []).find(z => z.cars.includes(c))?.cars || [c]; if (!lines.some(z => z.includes(c))) lines.push(l.filter(v => ix.has(v))); }
+  const pl = (i, m) => i === 0 ? "前受け" : i === m - 1 ? "後ろ攻め" : "中団";
+  const front = new Map((r.tenkai || []).map(t => [t.line.join("-"), t.p]));
+  const blocks = lines.map((l, i) => {
+    const fp = front.get(l.join("-")), lab = l.length > 1 ? `${l.join("-")}ライン` : `${l[0]}番 単騎`;
+    const rows = l.map(c => { const x = L.get(c), [w, k] = lv(c);
+      return `<div class="pwr"><div class="pwn">${car(c)}<b>${esc((x.name || "").slice(0, 5))}</b><span class="pwl ${k}">${w}</span></div>
+        <div class="pwb"><span class="pb"><i style="width:${Math.min(100, Math.round(p3(c) * 100))}%"></i></span><small>3着以内 10回に${Math.round(p3(c) * 10)}回・1着 10回に${Math.round(p1(c) * 10)}回</small></div>
+        <div class="pww">${why(x)}</div></div>`; }).join("");
+    return `<div class="pwk"><div class="pwh"><span>${pl(i, lines.length)}</span>${lab}${fp != null ? `<small>主導権を取るのは10回に${Math.round(fp * 10)}回</small>` : ""}</div>${rows}</div>`;
+  }).join("");
+  // 一言：一番強い・一番弱い
+  const ord = S0.cars.slice().sort((a, b) => p3(b) - p3(a)), top = ord[0], low = ord[ord.length - 1];
+  const nm = c => `${car(c)}${esc((L.get(c)?.name || "").slice(0, 4))}`;
+  return `<div class="ktl">力くらべ（誰が強いか・弱いか）</div>
+    <div class="ktt">一番強いのは${nm(top)}（3着以内 10回に${Math.round(p3(top) * 10)}回）。一番弱いのは${nm(low)}（10回に${Math.round(p3(low) * 10)}回）。</div>
+    ${blocks}
+    <div class="ktf" style="margin-top:4px">強い・弱いは、仮想レース1万回で3着以内に入った回数で決めています（${n}車なら平均は10回に${Math.round(avg * 10)}回）。強い＝平均の1.5倍以上、やや強い＝1.1倍以上、ふつう、弱い＝0.7倍未満。並びは周回中の予想（前受け→中団→後ろ攻め）。決まり手は最近2着以内に入ったときの戦法の回数、Sはスタートで前を取った回数、Bは最終バックを先頭で通った回数です。</div>`;
 }
 /* EV BANKの予想：オッズを使わず、並び・展開・選手の成績と癖から（AIの見込み r.riders[].p と展開 r.tenkai） */
 function styleShort(x) {   // 走りの性格を短い言葉で（予想の理由に添える）
