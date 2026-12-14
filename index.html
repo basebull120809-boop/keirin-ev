@@ -1302,13 +1302,16 @@ function kumiHTML(r) {
   const all = tiers.flatMap(t => t[3]), hitAll = all.reduce((x, k) => x + (S0.tri.get(k) || 0), 0);
   const xr = resOf(r), win = xr ? `${xr.first}-${xr.second}-${xr.third}` : null;
   const block = ([lab, cls, e, ks]) => { const h = ks.reduce((x, k) => x + (S0.tri.get(k) || 0), 0), w = winnerOf(e);
-    return `<div class="kmb"><div class="kmh"><span class="pwl ${cls}">${lab}</span><b>${lname(e.line)}が前を取り、${nm(w)}${WN[e.k]}</b></div>
+    const ws = [...new Set(ks.map(k => +k.split("-")[0]))];
+    const KW = { nige: "そのまま逃げ切る", bante: "番手から抜け出す", makuri: "後ろから捲る", sashi: "後ろから差す" };
+    const who = e.k === "nige" || e.k === "bante" || ws.length === 1 ? `${ws.map(c => nm(c)).join("・")}が${KW[e.k]}` : `${KW[e.k]}形（1着は${ws.map(c => nm(c)).join("・")}）`;
+    return `<div class="kmb"><div class="kmh"><span class="pwl ${cls}">${lab}</span><b>${lname(e.line)}が前を取り、${who}</b></div>
       <div class="kms">この展開は${tn(e.n)}。下の${ks.length}点で、1万回のうち${h.toLocaleString()}回当たる（${tn(h)}）</div>
       <div class="kmc">${ks.map(k => `<span class="kmk${k === win ? " hitbg" : ""}">${k.split("-").map(c => car(c)).join("<i>▶</i>")}</span>`).join("")}</div></div>`; };
   return `<div class="card"><div class="h2">買い目の組み立て <small>展開ごとに本線・押さえ・穴</small></div>
     ${tiers.map(block).join("")}
     <div class="ktt">全部で<b>${all.length}点</b>。1万回のうち<b>${hitAll.toLocaleString()}回</b>当たる（${tn(hitAll)}）。${win ? `実際の決着 ${win}：<b class="${all.includes(win) ? "evg" : "dn2"}">${all.includes(win) ? "当たり" : "はずれ"}</b>` : ""}</div>
-    <div class="note">シミュレーターの1万回で、一番多い展開を本線、勝つ人が違う次の展開を押さえ、主導権ラインがやられる展開を穴にして、それぞれよく出た並びを選んでいます。オッズは使っていません。点数を絞る・広げるのは自分で。<br>12/12〜12/14の207レースで全部（平均12点）買った場合：当たり84レース（41%）・回収85%。</div></div>`;
+    <div class="note">シミュレーターの1万回で、一番多い展開を本線、勝つ人が違う次の展開を押さえ、主導権ラインがやられる展開を穴にして、それぞれよく出た並びを選んでいます。オッズは使っていません。点数を絞る・広げるのは自分で。<br>12/12〜12/14の212レースで全部（平均12点）買った場合：当たり85レース（40%）・回収83%。</div></div>`;
 }
 /* ---- 買い目の1万回テスト：自分の買い目が、シミュレーターの1万回で何回当たるか。1頭足す・外すとどう変わるか（オッズは使わない） ---- */
 function testHTML(r) {
