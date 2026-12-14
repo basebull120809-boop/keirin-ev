@@ -336,6 +336,7 @@ table.ot td.evg{color:var(--good)}table.ot td.dn2{color:var(--red)}
 .sgw{background:var(--red);color:#fff;font-weight:900;border-radius:4px;padding:6px 10px;margin-bottom:8px}.srkw{display:grid;gap:4px}.srk{display:grid;grid-template-columns:20px auto 64px 1fr auto;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:15px}.srk small{text-align:right;font-size:14px;font-weight:700}.srk small em{display:block;font-style:normal;font-size:11px}.srk small em.up{color:var(--good)}.srk small em.dn{color:var(--red)}.srk1{border:2px solid var(--red);background:var(--red2)}.srkn{font-family:var(--num);font-weight:800;font-size:18px;color:var(--mute);text-align:center}.srk1 .srkn{color:var(--red)}.fw{border-left:4px solid var(--lane);padding:2px 0 2px 10px;margin:8px 0}.fwh{font-weight:900;font-size:14px;display:flex;gap:8px;align-items:center}.fwh b{margin-left:auto;font-size:13px;color:var(--sub)}.fw ul{margin:4px 0 0;padding:0;list-style:none}.fw li{display:flex;align-items:center;gap:4px;font-size:13.5px;padding:3px 0;border-bottom:1px dashed var(--line2)}.fw li b{margin-left:auto;font-weight:700;color:var(--sub);font-size:12.5px;white-space:nowrap}.sqw{grid-template-columns:1fr 1fr}.sq{justify-content:center;font-size:13px;padding:8px 6px}
 .srb{height:10px;background:var(--b4);border-radius:2px;overflow:hidden}.srb i{display:block;height:100%;background:var(--red)}.srk:not(.srk1) .srb i{background:#8a9096}.flh{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);font-weight:700;margin:2px 0}.fll{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;margin-top:4px}.fll span{display:flex;align-items:center;gap:4px}.fll i{width:14px;height:10px;border-radius:2px;opacity:.7}
 .smres{display:flex;align-items:center;gap:6px;justify-content:center;margin:6px 0 2px;font-weight:900}.smres span{font-size:12px;color:var(--mute);margin-left:6px}.smhow{text-align:center;font-size:13.5px}.smprev{text-align:center;font-size:11.5px;color:var(--mute);margin-top:2px}
+.tst{border:2px solid var(--navy);border-radius:6px;padding:10px 12px;margin:10px 0}.tstn{font-size:14px;line-height:1.5}.tstn b{font-size:18px}.tstn span{font-family:var(--num);font-size:34px;font-weight:800;color:var(--red)}.tstb{height:12px;background:var(--b4);border-radius:2px;overflow:hidden;margin:6px 0}.tstb i{display:block;height:100%;background:var(--red)}.tstw{font-size:13px}.tsa{list-style:none;padding:0;margin:4px 0}.tsa li{font-size:14px;padding:6px 0;border-bottom:1px dashed var(--line);display:flex;align-items:center;gap:4px;flex-wrap:wrap}.tsa li b{margin-left:auto}.tsa li.up b{color:var(--good)}.tsa li.dn b{color:var(--red)}
 .kod{margin:12px 0 4px;border:1px solid var(--line);border-radius:6px;padding:8px 10px}.kod summary{font-size:13px;font-weight:900;color:var(--navy);cursor:pointer}.kod summary small{font-weight:400;color:var(--mute);margin-left:6px}
 .ktl{font-size:12px;font-weight:900;color:var(--red);margin:10px 0 4px}.ktb{display:flex;align-items:center;gap:4px;font-size:16px;padding:6px 4px;border-bottom:1px solid var(--line)}.ktb i{font-style:normal;color:var(--mute);margin:0 1px}.ktb .mk{font-weight:900;color:var(--red);width:20px}.ktb .o{margin-left:auto;font-family:var(--num);font-weight:900}
 .ktf{font-size:11px;color:var(--mute);margin-top:8px;line-height:1.6}.morebtn{display:block;width:100%;border:1px dashed var(--navy);background:#fff;color:var(--navy);border-radius:6px;padding:12px;font-weight:900;font-size:14px;margin:12px 0;font-family:inherit}
@@ -1280,6 +1281,43 @@ function pickProbs(r) {
   if (M) return { p: M.p, O, src: "研究の予想" };
   const m = aiProb(r); let t = 0; for (const v of m.values()) t += v; return { p: new Map([...m].map(([k, v]) => [k, v / t])), O: null, src: "AIの見込み" };
 }
+/* ---- 買い目の1万回テスト：自分の買い目が、シミュレーターの1万回で何回当たるか。1頭足す・外すとどう変わるか（オッズは使わない） ---- */
+function testHTML(r) {
+  if (r.noNara) return "";
+  if (PK.rid !== String(r.race_id)) { PK.rid = String(r.race_id); PK.a = [new Set(), new Set(), new Set()]; }
+  const S0 = SIMS.rid === String(r.race_id) && SIMS.cache ? SIMS.cache : simBase(r);
+  const cars = r.riders.map(x => x.car).sort((a, b) => a - b);
+  const rows = ["1着", "2着", "3着"].map((lab, i) => `<div class="pkr"><span class="pkl">${lab}</span>${cars.map(c => `<button class="pkb${PK.a[i].has(c) ? " on" : ""}" data-pk="${i}:${c}">${car(c)}</button>`).join("")}</div>`).join("");
+  const combos = A => { const ks = []; for (const a of A[0]) for (const b of A[1]) for (const c of A[2]) if (a !== b && b !== c && a !== c) ks.push(`${a}-${b}-${c}`); return ks; };
+  const ks = combos(PK.a);
+  const head = `<div class="card"><div class="h2">買い目の1万回テスト <small>自分の買い目が何回当たるか</small></div>`;
+  if (!S0) return head + rows + `<div class="note">並びが出ると、テストできます。</div></div>`;
+  const N = S0.N, hits = K => K.reduce((x, k) => x + (S0.tri.get(k) || 0), 0), tn = v => { const x = v / N * 10; return x >= .5 ? `10回に${Math.round(x)}回` : `100回に${Math.max(v ? 1 : 0, Math.round(x * 10))}回`; };
+  const cond = SIMS.rid === String(r.race_id) && (SIMS.li != null || SIMS.k || SIMS.out.size) ? `<div class="sgw" style="font-size:13px">シミュレーターの「もしも」の条件で数えています</div>` : "";
+  if (!ks.length) return head + cond + rows + `<div class="note" style="margin:6px 0 0">1着・2着・3着の欄で車番をタップして、買い目を作ってください（何頭でも）。シミュレーターで1万回走らせたうち、何回当たるかを数えます。</div></div>`;
+  const H = hits(ks);
+  // 1頭足す・外すとどう変わるか
+  const tries = [];
+  for (let i = 0; i < 3; i++) for (const c of cars) {
+    const A = PK.a.map(x => new Set(x)); const add = !A[i].has(c); add ? A[i].add(c) : A[i].delete(c);
+    const k2 = combos(A); if (!k2.length) continue; const h2 = hits(k2), dp = k2.length - ks.length, dh = h2 - H;
+    if (add && dh > 0) tries.push({ add, i, c, dp, dh, eff: dh / Math.max(dp, 1) });
+    if (!add && dh < 0) tries.push({ add, i, c, dp, dh, eff: -dh / Math.max(-dp, 1) });
+  }
+  const per = H / ks.length;
+  const adds = tries.filter(t => t.add && t.dh / N >= .01).sort((a, b) => b.eff - a.eff).slice(0, 3);
+  const cuts = tries.filter(t => !t.add && t.eff < per * .5).sort((a, b) => a.eff - b.eff).slice(0, 2);
+  const say = t => `<li class="${t.add ? "up" : "dn"}">${t.i + 1}着に${car(t.c)}を${t.add ? "足す" : "外す"}と <b>${t.add ? "+" : ""}${t.dh.toLocaleString()}回</b>（${t.add ? "+" : ""}${t.dp}点）</li>`;
+  const xr = resOf(r), win = xr ? `${xr.first}-${xr.second}-${xr.third}` : null, hit = win && ks.includes(win);
+  const top = ks.map(k => [k, S0.tri.get(k) || 0]).sort((a, b) => b[1] - a[1]);
+  const pctw = Math.min(100, H / N * 100);
+  return head + cond + rows + `
+    <div class="tst"><div class="tstn"><b>${ks.length}点</b>で、1万回のうち<br><span>${H.toLocaleString()}回</span> 当たる</div><div class="tstb"><i style="width:${pctw.toFixed(1)}%"></i></div><div class="tstw">${tn(H)}当たる買い目です${win ? `　／　実際の決着 ${win}：<b class="${hit ? "evg" : "dn2"}">${hit ? "当たり" : "はずれ"}</b>` : ""}</div></div>
+    ${adds.length || cuts.length ? `<div class="ktl">1頭足す・外すと</div><ul class="tsa">${adds.map(say).join("")}${cuts.map(say).join("")}</ul>
+      <div class="note" style="margin:0">今の買い目は1点あたり平均${Math.round(per).toLocaleString()}回当たります。足すと点数の割によく増えるもの（上の緑）と、外しても点数の割に減らないもの（赤）を出しています。</div>` : ""}
+    <details class="sqd"><summary>並びごとの回数（${ks.length}点）</summary>${top.map(([k, v]) => `<div class="smx${k === win ? " hitbg" : ""}"><span>${k.split("-").map(c => car(c)).join("<i>▶</i>")}</span><b>${v.toLocaleString()}回</b></div>`).join("")}</details>
+    <div class="note">シミュレーターで1万回走らせた結果で数えています。オッズは使っていません。</div></div>`;
+}
 function tensakuHTML(r) {
   if (r.noNara) return "";
   if (PK.rid !== String(r.race_id)) { PK.rid = String(r.race_id); PK.a = [new Set(), new Set(), new Set()]; }
@@ -1852,8 +1890,8 @@ function renderRace() {
   if (!S.venue || !venuesOf().includes(S.venue)) return renderAll();
   const r = raceOf(S.venue, S.rno);
   if (!r) return `<div class="empty">レースが見つかりません</div>`;
-  if (S.easy) return easyBar() + ketsuronHTML(r) + simHTML2(r) + tensakuHTML(r) + naraHTML(r) + storyHTML(r) + `<button class="morebtn" data-easy="0">くわしいデータを見る（研究・展開・オッズ・選手など）</button>`;
-  return easyBar() + ketsuronHTML(r) + simHTML2(r) + tensakuHTML(r) + trendHTML(r) + aiHTML(r) + proHTML(r) + researchHTML(r) + rsmHTML(r) + tenkaiHTML(r) + storyHTML(r) + simHTML(r) + oddsHTML(r) + naraHTML(r) + bankHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
+  if (S.easy) return easyBar() + ketsuronHTML(r) + simHTML2(r) + testHTML(r) + naraHTML(r) + storyHTML(r) + `<button class="morebtn" data-easy="0">くわしいデータを見る（研究・展開・オッズ・選手など）</button>`;
+  return easyBar() + ketsuronHTML(r) + simHTML2(r) + testHTML(r) + trendHTML(r) + aiHTML(r) + proHTML(r) + researchHTML(r) + rsmHTML(r) + tenkaiHTML(r) + storyHTML(r) + simHTML(r) + oddsHTML(r) + naraHTML(r) + bankHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
 }
 
 /* ---- 攻略 ---- */
