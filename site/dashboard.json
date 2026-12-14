@@ -211,7 +211,7 @@
    }
   ]
  },
- "updated_at": "2026-12-14 12:21",
+ "updated_at": "2026-12-14 12:25",
  "picks": {
   "date": "2026-12-14",
   "races": [
@@ -4533,7 +4533,10 @@
     "race_no": 4,
     "deadline": "12:13",
     "judged_at": "12:07:06",
-    "result": null,
+    "result": {
+     "combo": "2-6-3",
+     "payout": 386730
+    },
     "bets": [],
     "invest": [],
     "ex": [],
@@ -4545,7 +4548,7 @@
       "odds": 1.1,
       "p": 0.6633,
       "ev": 0.569,
-      "hit": null
+      "hit": false
      },
      {
       "combo": "4=7",
@@ -4553,11 +4556,15 @@
       "odds": 11.3,
       "p": 0.0737,
       "ev": 0.649,
-      "hit": null
+      "hit": false
      }
     ],
     "wide": [],
-    "wide_result": null,
+    "wide_result": {
+     "combo": "2=3",
+     "payout": 8930,
+     "all": "2=3・2=6・3=6"
+    },
     "tenkai": [],
     "pool": [],
     "hit4": [],
@@ -4570,9 +4577,18 @@
     "evk2": [],
     "hit_side": [],
     "hit_side_kind": null,
-    "qn_result": null,
-    "ex_result": null,
-    "trio_result": null,
+    "qn_result": {
+     "combo": "2=6",
+     "payout": 15090
+    },
+    "ex_result": {
+     "combo": "2-6",
+     "payout": 31630
+    },
+    "trio_result": {
+     "combo": "2=3=6",
+     "payout": 36360
+    },
     "notes": [
      "1着が出るライン：1-4-7 が 89%",
      "上がり最速：4 植木和広（直近平均 11.1秒、2位と0.2秒差）",
@@ -11601,12 +11617,12 @@
   },
   "qn": {
    "total": {
-    "stake": 851600,
+    "stake": 852600,
     "payout": 591280.0,
-    "roi": 0.6943,
-    "points": 1305,
+    "roi": 0.6935,
+    "points": 1307,
     "hits": 267,
-    "races": 522,
+    "races": 523,
     "race_hits": 267,
     "days": 31
    },
@@ -11943,14 +11959,14 @@
     },
     {
      "date": "2026-12-14",
-     "stake": 4000,
+     "stake": 5000,
      "payout": 7170.0,
-     "points": 8,
+     "points": 10,
      "hits": 3,
-     "races": 4,
+     "races": 5,
      "race_hits": 3,
-     "roi": 1.7925,
-     "cum": -260320.0
+     "roi": 1.434,
+     "cum": -261320.0
     }
    ]
   },
@@ -12568,12 +12584,12 @@
   },
   "rec": {
    "total": {
-    "stake": 1325400,
+    "stake": 1326400,
     "payout": 986380.0,
-    "roi": 0.7442,
-    "points": 3767,
+    "roi": 0.7437,
+    "points": 3769,
     "hits": 584,
-    "races": 1126,
+    "races": 1127,
     "race_hits": 567,
     "days": 21
    },
@@ -12800,14 +12816,14 @@
     },
     {
      "date": "2026-12-14",
-     "stake": 12700,
+     "stake": 13700,
      "payout": 11500.0,
-     "points": 31,
+     "points": 33,
      "hits": 5,
-     "races": 13,
+     "races": 14,
      "race_hits": 5,
-     "roi": 0.9055,
-     "cum": -339020.0
+     "roi": 0.8394,
+     "cum": -340020.0
     }
    ]
   },
