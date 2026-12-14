@@ -1387,16 +1387,16 @@ function bikeTf(u, lane) {   // 位置と向き（進む向きに合わせて自
 }
 function trackSVG(r) {
   const R = 52, W = 150, cx = 175, cy = 92, path = rr => `M${cx + W / 2},${cy + rr} H${cx - W / 2} A${rr},${rr} 0 0 1 ${cx - W / 2},${cy - rr} H${cx + W / 2} A${rr},${rr} 0 0 1 ${cx + W / 2},${cy + rr} Z`;
-  const live = r.riders.map(x => x.car).filter(c => !SIMS.out.has(c)), big = (r.tenkai || []).slice().sort((a, b) => b.p - a.p)[0]?.line || [];
+  const live = r.riders.map(x => x.car).filter(c => !SIMS.out.has(c)), big = (SIMS.li != null && r.tenkai?.[SIMS.li] ? r.tenkai[SIMS.li].line : (r.tenkai || []).slice().sort((a, b) => b.p - a.p)[0]?.line) || [];
   const O0 = simStartOrder(r, live, big.filter(c => live.includes(c))), lead0 = -0.25 + 35 / (300 + 2 * Math.PI * 52);
-  const at = c => { const i = O0.indexOf(c); if (i < 0) return "translate(-50,-50)"; return bikeTf(lead0 - .03 * i, 0)[0]; };
-  const riders = r.riders.slice().sort((a, b) => b.car - a.car).map(x => `<g class="srd" data-c="${x.car}" transform="${at(x.car)}"${O0.includes(x.car) ? "" : ' opacity="0"'}><g transform="scale(1.45)">${BIKE}<circle cy="-10" r="6.6" fill="var(--c${x.car})" stroke="#222" stroke-width=".9"/><text y="-10" text-anchor="middle" dy="3.3" font-size="9" font-weight="900" fill="var(--t${x.car})">${x.car}</text></g></g>`).join("");
-  return `<svg id="simtrack" viewBox="0 0 350 190" style="width:100%;display:block;background:#2b3034;border-radius:6px">
+  const at = c => { const i = O0.indexOf(c); if (i < 0) return "translate(-50,-50)"; return bikeTf(lead0 - .036 * i, 0)[0]; };
+  const riders = r.riders.slice().sort((a, b) => b.car - a.car).map(x => `<g class="srd" data-c="${x.car}" transform="${at(x.car)}"${O0.includes(x.car) ? "" : ' opacity="0"'}><g transform="scale(1.7)">${BIKE}<circle cy="-10" r="6.6" fill="var(--c${x.car})" stroke="#222" stroke-width=".9"/><text y="-10" text-anchor="middle" dy="3.3" font-size="9" font-weight="900" fill="var(--t${x.car})">${x.car}</text></g></g>`).join("");
+  return `<svg id="simtrack" viewBox="10 0 330 194" style="width:100%;display:block;background:#2b3034;border-radius:6px">
     <path d="${path(R + 34)}" fill="#8a8f93"/><path d="${path(R - 2)}" fill="#3f7a46"/>
     <path d="${path(R + 1)}" fill="none" stroke="var(--lane)" stroke-width="6"/>
     <path d="${path(R + 6)}" fill="none" stroke="#fff" stroke-width=".8"/><path d="${path(R + 13)}" fill="none" stroke="var(--red)" stroke-width="1.2"/>
     <line x1="${cx + 40}" y1="${cy + R - 2}" x2="${cx + 40}" y2="${cy + R + 34}" stroke="#fff" stroke-width="2"/><text x="${cx + 40}" y="${cy + R + 44}" text-anchor="middle" font-size="9" fill="#fff">ゴール</text>
-    <text x="${cx}" y="${cy - 8}" text-anchor="middle" font-size="12" font-weight="900" fill="#fff" id="simphase">▶を押すと走ります</text>
+    <text x="${cx}" y="${cy - 8}" text-anchor="middle" font-size="14" font-weight="900" fill="#fff" id="simphase">▶を押すと走ります</text>
     <text x="${cx}" y="${cy + 10}" text-anchor="middle" font-size="10" fill="#e8f3ea" id="simsub"></text>${riders}</svg>`;
 }
 function simPlay(r) {
@@ -1412,7 +1412,7 @@ function simPlay(r) {
   const KN = { nige: "逃げ切り", bante: "番手から", makuri: "別線の捲り", sashi: "別線の差し" };
   const nmc = c => `${c}番${(r.riders.find(x => x.car === c)?.name || "").slice(0, 3)}`;
   const ph = document.getElementById("simphase"), sub = document.getElementById("simsub"), nodes = [...svg.querySelectorAll(".srd")];
-  const T = 9000, t0 = performance.now(), LAPS = 2.25, G = .03; SIMA.busyTill = Date.now() + T + 3000;
+  const T = 9000, t0 = performance.now(), LAPS = 2.25, G = .036; SIMA.busyTill = Date.now() + T + 3000;
   const frame = now => {
     const t = Math.min((now - t0) / T, 1);
     ph.textContent = t < .3 ? "周回中（初手）" : t < .5 ? "赤板〜打鐘：主導権の取り合い" : t < .72 ? `${L.join("-")}${L.length > 1 ? "ライン" : "番"}が主導権` : t < .97 ? "最終バック〜4角" : `ゴール：${sp.top.join("-")}`;
@@ -1440,6 +1440,13 @@ function simPlay(r) {
       box.dataset.prev = [sp.top.join("-"), ...(box.dataset.prev ? box.dataset.prev.split("　") : [])].slice(0, 5).join("　"); }
   };
   SIMA.raf = requestAnimationFrame(frame);
+}
+const SIMAUTO = new Set();
+function simAuto() {   // 描き直しのたびに呼ぶ：このレースでまだ走らせていなければ、自転車が見えたときに1回だけ自動で走らせる
+  const svg = document.getElementById("simtrack"); if (!svg || !("IntersectionObserver" in window)) return;
+  const r = S.v === "race" ? raceOf(S.venue, S.rno) : null; if (!r || SIMAUTO.has(String(r.race_id))) return;
+  const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); if (SIMAUTO.has(String(r.race_id))) return; SIMAUTO.add(String(r.race_id)); simPlay(r); } }, { threshold: .6 });
+  io.observe(svg);
 }
 function simRun() {   // 1着の回数が、仮想レース1万回ぶん伸びていく表
   const S0 = SIMS.cache, box = document.getElementById("simbars"); if (!S0 || !box) return;
@@ -2081,6 +2088,7 @@ function render() {
   const r = S.v === "race" && S.venue ? raceOf(S.venue, S.rno) : null;
   $("#fabType").hidden = !r;
   if (r) $("#fabType").innerHTML = `<span class="ic">📖</span>${r.type}`;
+  try { simAuto(); } catch (e) {}
 }
 function go(v, opt = {}) {
   S.v = v; Object.assign(S, opt);
