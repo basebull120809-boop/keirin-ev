@@ -339,6 +339,7 @@ table.ot td.evg{color:var(--good)}table.ot td.dn2{color:var(--red)}
 .tst{border:2px solid var(--navy);border-radius:6px;padding:10px 12px;margin:10px 0}.tstn{font-size:14px;line-height:1.5}.tstn b{font-size:18px}.tstn span{font-family:var(--num);font-size:34px;font-weight:800;color:var(--red)}.tstb{height:12px;background:var(--b4);border-radius:2px;overflow:hidden;margin:6px 0}.tstb i{display:block;height:100%;background:var(--red)}.tstw{font-size:13px}.tsa{list-style:none;padding:0;margin:4px 0}.tsa li{font-size:14px;padding:6px 0;border-bottom:1px dashed var(--line);display:flex;align-items:center;gap:4px;flex-wrap:wrap}.tsa li b{margin-left:auto}.tsa li.up b{color:var(--good)}.tsa li.dn b{color:var(--red)}
 .kmb{border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:8px 0}.kmh{display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.5}.kmh .pwl{margin-left:0;flex:none}.kms{font-size:12px;color:var(--sub);margin:4px 0}.kmc{display:flex;flex-wrap:wrap;gap:6px}.kmk{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:4px;padding:3px 5px}.kmk i{font-style:normal;color:var(--mute);font-size:10px}
 .kmp{display:flex;align-items:center;gap:6px;padding:5px 0;border-top:1px dashed var(--line2);flex-wrap:wrap}.kmpl{display:inline-flex;align-items:center;gap:2px}.kmpl i{font-style:normal;color:var(--mute);font-size:10px}.kmp3{display:inline-flex;flex-wrap:wrap;gap:3px}.kmt{display:inline-flex;border-radius:4px;padding:1px}.kmt.ex{outline:1.5px dashed var(--lane);outline-offset:1px}.kmw{margin-left:auto;border:1.5px solid var(--lane);background:#fff;color:var(--blue);border-radius:4px;font-size:12px;font-weight:700;padding:3px 8px}.kmw.on{background:var(--lane);color:#fff}
+.evr{display:flex;flex-direction:column;gap:3px;margin-top:5px}.evc{display:grid;grid-template-columns:22px 86px 1fr;align-items:center;gap:6px;font-size:12.5px;font-weight:700}.evc small{font-weight:400;color:var(--sub);font-size:11.5px;line-height:1.4}.evg{display:inline-grid;place-items:center;width:22px;height:20px;border-radius:3px;font-family:var(--num);font-size:14px;color:#fff}.g5{background:var(--red)}.g4{background:#e0735f}.g3{background:#9aa0a5}.g2{background:#6f8fa6}.g1{background:var(--blue)}.rix{display:grid;grid-template-columns:1fr 1fr;gap:6px}.rib{border:1px solid var(--line);border-radius:6px;padding:8px;display:flex;flex-direction:column;align-items:flex-start;gap:2px}.rib span{font-size:11.5px;color:var(--mute);font-weight:700}.rib b{font-size:22px;font-family:var(--num);color:#fff;padding:0 8px;border-radius:3px;line-height:1.3}.rib em{font-style:normal;font-weight:900;font-size:14px}.rib small{font-size:11px;color:var(--sub);line-height:1.4}
 .kod{margin:12px 0 4px;border:1px solid var(--line);border-radius:6px;padding:8px 10px}.kod summary{font-size:13px;font-weight:900;color:var(--navy);cursor:pointer}.kod summary small{font-weight:400;color:var(--mute);margin-left:6px}
 .ktl{font-size:12px;font-weight:900;color:var(--red);margin:10px 0 4px}.ktb{display:flex;align-items:center;gap:4px;font-size:16px;padding:6px 4px;border-bottom:1px solid var(--line)}.ktb i{font-style:normal;color:var(--mute);margin:0 1px}.ktb .mk{font-weight:900;color:var(--red);width:20px}.ktb .o{margin-left:auto;font-family:var(--num);font-weight:900}
 .ktf{font-size:11px;color:var(--mute);margin-top:8px;line-height:1.6}.morebtn{display:block;width:100%;border:1px dashed var(--navy);background:#fff;color:var(--navy);border-radius:6px;padding:12px;font-weight:900;font-size:14px;margin:12px 0;font-family:inherit}
@@ -1751,6 +1752,7 @@ function ketsuronHTML(r) {
   const odd = M ? `${say.length ? `<ul class="kts">${say.slice(0, 4).map(([c, t]) => `<li class="${c}"><span>${c === "up" ? "狙い" : "注意"}</span>${t}</li>`).join("")}</ul>` : `<div class="ktn">人気との差が大きい形は、このレースにはありません。</div>`}${list}`
     : `<div class="ktn">締切6分前ごろにオッズが出ると、人気と比べた見方をここに出します${r.deadline ? `（${String(Math.floor((mins(r.deadline) - 6) / 60)).padStart(2, "0")}:${String((mins(r.deadline) - 6) % 60).padStart(2, "0")}ごろ）` : ""}。</div>`;
   return `<div class="card kt"><div class="kth">EV BANKの予想</div>
+    ${raceIndexHTML(r)}
     ${powerHTML(r)}
     ${predHTML(r)}
     ${secondHTML(r, null, null)}
@@ -1758,6 +1760,43 @@ function ketsuronHTML(r) {
     <details class="kod"><summary>オッズと比べると（人気より来る・来ない並び）${O ? `<small>${O.kind === "late" ? "締切1分前" : "締切6分前"}のオッズ</small>` : ""}</summary>${odd}
       <div class="ktf">過去2年・5万5千レースの研究で「人気より来る・来ない」と確かめた形です。値段の目安で、予想そのものではありません。</div></details>
     <div class="ktf">予想は自分で。EV BANKは、並び・展開・選手の成績と走りの癖から、予想の材料を出す補助です。必ず当たるわけではありません。</div></div>`;
+}
+/* ---- EV BANK独自の物差し：選手（押し切り力・捲り届き力・番手の仕事度＝site/ev_index.json、展開不問度＝シミュレーター）とレース（混戦度・主導権争い） ---- */
+let EVI = null;
+const eviOf = x => { if (!EVI) return null; let t = String(x.term ?? ""); const n = parseFloat(t); if (!isNaN(n)) t = String(Math.trunc(n));
+  return EVI.riders[`${String(x.name || "").replace(/[ 　]/g, "")}|${String(x.pref || "").replace(/　/g, "").trim()}|${t}`] || null; };
+const GCLS = { S: "g5", A: "g4", B: "g3", C: "g2", D: "g1" };
+function tenkaiFree(r, S0, c) {   // 展開不問度：主導権ラインごとの3着以内の割合のうち、一番悪い展開÷全体
+  const ix = S0.cars.indexOf(c); if (ix < 0) return null;
+  const all = (S0.fin[ix][0] + S0.fin[ix][1] + S0.fin[ix][2]) / S0.N; if (all < .25) return null;
+  const by = new Map(); for (const e of S0.scen.values()) { const g = by.get(e.i) || { n: 0, h: 0 }; g.n += e.n; for (const [k, v] of e.tri) if (k.split("-").map(Number).includes(c)) g.h += v; by.set(e.i, g); }
+  const rs = [...by].filter(([, g]) => g.n / S0.N >= .1).map(([i, g]) => [i, g.h / g.n]); if (rs.length < 2) return null;
+  const [wi, w] = rs.sort((a, b) => a[1] - b[1])[0], q = w / all;
+  return { g: q >= .92 ? "S" : q >= .86 ? "A" : q >= .72 ? "B" : q >= .6 ? "C" : "D", worst: r.tenkai[wi].line, w };   // 段階の区切りは、12/12〜14の1,097人の分布（上位1割・2割・中4割・2割・下位1割）
+}
+function eviRows(r, x, S0) {
+  const v = eviOf(x), out = [], ten = (a, b) => `${b}回中${a}回`;
+  if (v?.oshi) out.push([v.oshi[0], "押し切り力", `バックを取った${ten(v.oshi[1], v.oshi[2])}、3着以内に残った`]);
+  if (v?.maku) out.push([v.maku[0], "捲り届き力", `前を取れなかった${ten(v.maku[1], v.maku[2])}、捲って3着以内`]);
+  if (v?.shigoto && x.pos === 2 && (x.lsize || 1) > 1) out.push([v.shigoto[0], "番手の仕事度", `番手で3着以内の${ten(v.shigoto[1], v.shigoto[2])}、前も残した`]);
+  const tf = S0 ? tenkaiFree(r, S0, x.car) : null;
+  if (tf) out.push([tf.g, "展開不問度", tf.g === "S" ? "どの展開でもほとんど崩れない" : `${tf.worst.join("-")}${tf.worst.length > 1 ? "ライン" : "番"}が前だと3着以内が10回に${Math.round(tf.w * 10)}回に落ちる`]);
+  if (!out.length) return "";
+  return `<div class="evr">${out.map(([g, n, t]) => `<span class="evc"><b class="evg ${GCLS[g] || "g3"}">${g}</b>${n}<small>${t}</small></span>`).join("")}</div>`;
+}
+function raceIndexHTML(r) {
+  const S0 = simBase(r); if (!S0 || r.noNara) return "";
+  // 混戦度：1着の割れ方（エントロピーを0〜100に）
+  const p = S0.fin.map(f => f[0] / S0.N).filter(v => v > 0), H = -p.reduce((a, v) => a + v * Math.log(v), 0), mix = Math.round(H / Math.log(S0.cars.length) * 100);
+  const mw = mix >= 85 ? ["大混戦", "g5"] : mix >= 75 ? ["混戦", "g4"] : mix >= 62 ? ["ふつう", "g3"] : ["本命が堅い", "g1"];
+  // 主導権争い：前に行きたいライン（先行・押え先・カマシ）の数と、主導権の見込みの拮抗
+  const heads = r.riders.filter(x => x.pos === 1 && (x.lsize || 1) > 1 && SEN_T.includes(x.tactic));
+  const ts = (r.tenkai || []).slice().sort((a, b) => b.p - a.p), gap = ts[1] ? ts[0].p - ts[1].p : 1;
+  const fw = heads.length >= 3 || (heads.length >= 2 && gap < .25) ? ["激しい", "g5"] : heads.length >= 2 ? ["ややあり", "g3"] : ["すんなり", "g1"];
+  const top1 = Math.max(...S0.fin.map(f => f[0])) / S0.N;
+  return `<div class="ktl">このレースの物差し</div><div class="rix">
+    <div class="rib"><span>混戦度</span><b class="${mw[1]}">${mix}</b><em>${mw[0]}</em><small>1着が一番多い選手でも10回に${Math.round(top1 * 10)}回</small></div>
+    <div class="rib"><span>主導権争い</span><b class="${fw[1]}">${fw[0]}</b><small>前に行きたいライン${heads.length}本${ts[1] ? `・前を取る見込み${Math.round(ts[0].p * 10)}対${Math.round(ts[1].p * 10)}` : ""}</small></div></div>`;
 }
 /* ---- 力くらべ：出走表の読み方（ライン・競走得点・決まり手・S/B・展開）で、誰が強いか弱いかを言葉で。強さはシミュレーター1万回の3着以内の回数 ---- */
 const SIMB = { rid: null, v: null };
@@ -1794,7 +1833,7 @@ function powerHTML(r) {
     const rows = l.map(c => { const x = L.get(c), [w, k] = lv(c);
       return `<div class="pwr"><div class="pwn">${car(c)}<b>${esc((x.name || "").slice(0, 5))}</b><span class="pwl ${k}">${w}</span></div>
         <div class="pwb"><span class="pb"><i style="width:${Math.min(100, Math.round(p3(c) * 100))}%"></i></span><small>3着以内 10回に${Math.round(p3(c) * 10)}回・1着 10回に${Math.round(p1(c) * 10)}回</small></div>
-        <div class="pww">${why(x)}</div></div>`; }).join("");
+        <div class="pww">${why(x)}</div>${eviRows(r, x, S0)}</div>`; }).join("");
     return `<div class="pwk"><div class="pwh"><span>${pl(i, lines.length)}</span>${lab}${fp != null ? `<small>主導権を取るのは10回に${Math.round(fp * 10)}回</small>` : ""}</div>${rows}</div>`;
   }).join("");
   // 一言：一番強い・一番弱い
@@ -1803,7 +1842,7 @@ function powerHTML(r) {
   return `<div class="ktl">力くらべ（誰が強いか・弱いか）</div>
     <div class="ktt">一番強いのは${nm(top)}（3着以内 10回に${Math.round(p3(top) * 10)}回）。一番弱いのは${nm(low)}（10回に${Math.round(p3(low) * 10)}回）。</div>
     ${blocks}
-    <div class="ktf" style="margin-top:4px">強い・弱いは、仮想レース1万回で3着以内に入った回数で決めています（${n}車なら平均は10回に${Math.round(avg * 10)}回）。強い＝平均の1.5倍以上、やや強い＝1.1倍以上、ふつう、弱い＝0.7倍未満。並びは周回中の予想（前受け→中団→後ろ攻め）。決まり手は最近2着以内に入ったときの戦法の回数、Sはスタートで前を取った回数、Bは最終バックを先頭で通った回数です。</div>`;
+    <div class="ktf" style="margin-top:4px">強い・弱いは、仮想レース1万回で3着以内に入った回数で決めています（${n}車なら平均は10回に${Math.round(avg * 10)}回）。強い＝平均の1.5倍以上、やや強い＝1.1倍以上、ふつう、弱い＝0.7倍未満。並びは周回中の予想（前受け→中団→後ろ攻め）。決まり手は最近2着以内に入ったときの戦法の回数、Sはスタートで前を取った回数、Bは最終バックを先頭で通った回数です。<br>S〜Dは<b>EV BANK独自の物差し</b>（直近1年・全選手の上位1割がS、次の2割がA、中ほど4割がB、次の2割がC、下位1割がD）。押し切り力・捲り届き力・番手の仕事度は、1年目で決めた段階が2年目でもそのまま差になったことを確かめています（押し切り力：Sは82%残り、Dは57%）。展開不問度は、シミュレーターで一番悪い展開でも3着以内の割合がどれだけ残るか。</div>`;
 }
 /* EV BANKの予想：オッズを使わず、並び・展開・選手の成績と癖から（AIの見込み r.riders[].p と展開 r.tenkai） */
 function styleShort(x) {   // 走りの性格を短い言葉で（予想の理由に添える）
@@ -2320,6 +2359,7 @@ async function load(force) {
   if (!DNA) { try { DNA = await getJSON("site/rider_dna.json"); } catch (e) {} }
   if (!STY) { try { STY = await getJSON("site/rider_style.json"); } catch (e) {} }
   if (!SIMM) { try { SIMM = await getJSON("site/sim_model.json"); } catch (e) {} }
+  if (!EVI) { try { EVI = await getJSON("site/ev_index.json"); } catch (e) {} }
   if (Y) { try { await loadOdds(Y.date); } catch (e) {} }
   S.date = null;
   const y = window.scrollY; render(); window.scrollTo(0, y);
