@@ -338,6 +338,7 @@ table.ot td.evg{color:var(--good)}table.ot td.dn2{color:var(--red)}
 .smres{display:flex;align-items:center;gap:6px;justify-content:center;margin:6px 0 2px;font-weight:900}.smres span{font-size:12px;color:var(--mute);margin-left:6px}.smhow{text-align:center;font-size:13.5px}.smprev{text-align:center;font-size:11.5px;color:var(--mute);margin-top:2px}
 .tst{border:2px solid var(--navy);border-radius:6px;padding:10px 12px;margin:10px 0}.tstn{font-size:14px;line-height:1.5}.tstn b{font-size:18px}.tstn span{font-family:var(--num);font-size:34px;font-weight:800;color:var(--red)}.tstb{height:12px;background:var(--b4);border-radius:2px;overflow:hidden;margin:6px 0}.tstb i{display:block;height:100%;background:var(--red)}.tstw{font-size:13px}.tsa{list-style:none;padding:0;margin:4px 0}.tsa li{font-size:14px;padding:6px 0;border-bottom:1px dashed var(--line);display:flex;align-items:center;gap:4px;flex-wrap:wrap}.tsa li b{margin-left:auto}.tsa li.up b{color:var(--good)}.tsa li.dn b{color:var(--red)}
 .kmb{border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:8px 0}.kmh{display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.5}.kmh .pwl{margin-left:0;flex:none}.kms{font-size:12px;color:var(--sub);margin:4px 0}.kmc{display:flex;flex-wrap:wrap;gap:6px}.kmk{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:4px;padding:3px 5px}.kmk i{font-style:normal;color:var(--mute);font-size:10px}
+.kmp{display:flex;align-items:center;gap:6px;padding:5px 0;border-top:1px dashed var(--line2);flex-wrap:wrap}.kmpl{display:inline-flex;align-items:center;gap:2px}.kmpl i{font-style:normal;color:var(--mute);font-size:10px}.kmp3{display:inline-flex;flex-wrap:wrap;gap:3px}.kmt{display:inline-flex;border-radius:4px;padding:1px}.kmt.ex{outline:1.5px dashed var(--lane);outline-offset:1px}.kmw{margin-left:auto;border:1.5px solid var(--lane);background:#fff;color:var(--blue);border-radius:4px;font-size:12px;font-weight:700;padding:3px 8px}.kmw.on{background:var(--lane);color:#fff}
 .kod{margin:12px 0 4px;border:1px solid var(--line);border-radius:6px;padding:8px 10px}.kod summary{font-size:13px;font-weight:900;color:var(--navy);cursor:pointer}.kod summary small{font-weight:400;color:var(--mute);margin-left:6px}
 .ktl{font-size:12px;font-weight:900;color:var(--red);margin:10px 0 4px}.ktb{display:flex;align-items:center;gap:4px;font-size:16px;padding:6px 4px;border-bottom:1px solid var(--line)}.ktb i{font-style:normal;color:var(--mute);margin:0 1px}.ktb .mk{font-weight:900;color:var(--red);width:20px}.ktb .o{margin-left:auto;font-family:var(--num);font-weight:900}
 .ktf{font-size:11px;color:var(--mute);margin-top:8px;line-height:1.6}.morebtn{display:block;width:100%;border:1px dashed var(--navy);background:#fff;color:var(--navy);border-radius:6px;padding:12px;font-weight:900;font-size:14px;margin:12px 0;font-family:inherit}
@@ -1283,6 +1284,7 @@ function pickProbs(r) {
   const m = aiProb(r); let t = 0; for (const v of m.values()) t += v; return { p: new Map([...m].map(([k, v]) => [k, v / t])), O: null, src: "AIの見込み" };
 }
 /* ---- 買い目の組み立て：シミュレーターの展開ごとに、本線・押さえ・穴の買い目を作る（オッズは使わない） ---- */
+const KM = { rid: null, wide: new Set() };
 function kumiHTML(r) {
   if (r.noNara) return "";
   const S0 = simBase(r); if (!S0) return "";
@@ -1299,19 +1301,31 @@ function kumiHTML(r) {
   if (second) tiers.push(["押さえ", "s3", second, pick(second, 4, .5)]);
   const ana = sc.find(e => e !== main && e !== second && (e.k === "makuri" || e.k === "sashi") && e.n / N >= .04);
   if (ana) tiers.push(["穴", "s2", ana, pick(ana, 4, .45)]);
-  const all = tiers.flatMap(t => t[3]), hitAll = all.reduce((x, k) => x + (S0.tri.get(k) || 0), 0);
+  // 「そう思ったときだけ広げる」：1着・2着の組ごとに、3着を全員に広げられる
+  if (KM.rid !== String(r.race_id)) { KM.rid = String(r.race_id); KM.wide = new Set(); }
+  const riders = r.riders.map(x => x.car).sort((a, b) => a - b);
+  const expand = ks => { const out = []; const pairs = [...new Set(ks.map(k => k.split("-").slice(0, 2).join("-")))];
+    for (const pr of pairs) { const base = ks.filter(k => k.startsWith(pr + "-")); out.push(...base);
+      if (KM.wide.has(pr)) { const [a, b] = pr.split("-").map(Number); for (const c of riders) { const k = `${a}-${b}-${c}`; if (c !== a && c !== b && !base.includes(k) && !out.includes(k)) out.push(k); } } }
+    return out; };
+  tiers.forEach(t => { t[4] = t[3]; t[3] = expand(t[3]); });
+  const all = [...new Set(tiers.flatMap(t => t[3]))], hitAll = all.reduce((x, k) => x + (S0.tri.get(k) || 0), 0);
   const xr = resOf(r), win = xr ? `${xr.first}-${xr.second}-${xr.third}` : null;
-  const block = ([lab, cls, e, ks]) => { const h = ks.reduce((x, k) => x + (S0.tri.get(k) || 0), 0), w = winnerOf(e);
+  const block = ([lab, cls, e, ks, base]) => { const h = ks.reduce((x, k) => x + (S0.tri.get(k) || 0), 0), w = winnerOf(e);
     const ws = [...new Set(ks.map(k => +k.split("-")[0]))];
     const KW = { nige: "そのまま逃げ切る", bante: "番手から抜け出す", makuri: "後ろから捲る", sashi: "後ろから差す" };
     const who = e.k === "nige" || e.k === "bante" || ws.length === 1 ? `${ws.map(c => nm(c)).join("・")}が${KW[e.k]}` : `${KW[e.k]}形（1着は${ws.map(c => nm(c)).join("・")}）`;
+    const pairs = [...new Set(ks.map(k => k.split("-").slice(0, 2).join("-")))];
+    const rows = pairs.map(pr => { const [a, b] = pr.split("-").map(Number), g = ks.filter(k => k.startsWith(pr + "-")), on = KM.wide.has(pr);
+      const add = riders.filter(c => c !== a && c !== b).length - base.filter(k => k.startsWith(pr + "-")).length;
+      return `<div class="kmp"><span class="kmpl">${car(a)}<i>▶</i>${car(b)}<i>▶</i></span><span class="kmp3">${g.map(k => { const c = +k.split("-")[2], ex = !base.includes(k); return `<span class="kmt${ex ? " ex" : ""}${k === win ? " hitbg" : ""}">${car(c)}</span>`; }).join("")}</span>
+        ${add > 0 || on ? `<button class="kmw${on ? " on" : ""}" data-kw="${pr}">${on ? "元に戻す" : `3着を広げる +${add}点`}</button>` : ""}</div>`; }).join("");
     return `<div class="kmb"><div class="kmh"><span class="pwl ${cls}">${lab}</span><b>${lname(e.line)}が前を取り、${who}</b></div>
-      <div class="kms">この展開は${tn(e.n)}。下の${ks.length}点で、1万回のうち${h.toLocaleString()}回当たる（${tn(h)}）</div>
-      <div class="kmc">${ks.map(k => `<span class="kmk${k === win ? " hitbg" : ""}">${k.split("-").map(c => car(c)).join("<i>▶</i>")}</span>`).join("")}</div></div>`; };
+      <div class="kms">この展開は${tn(e.n)}。下の${ks.length}点で、1万回のうち${h.toLocaleString()}回当たる（${tn(h)}）</div>${rows}</div>`; };
   return `<div class="card"><div class="h2">買い目の組み立て <small>展開ごとに本線・押さえ・穴</small></div>
     ${tiers.map(block).join("")}
     <div class="ktt">全部で<b>${all.length}点</b>。1万回のうち<b>${hitAll.toLocaleString()}回</b>当たる（${tn(hitAll)}）。${win ? `実際の決着 ${win}：<b class="${all.includes(win) ? "evg" : "dn2"}">${all.includes(win) ? "当たり" : "はずれ"}</b>` : ""}</div>
-    <div class="note">シミュレーターの1万回で、一番多い展開を本線、勝つ人が違う次の展開を押さえ、主導権ラインがやられる展開を穴にして、それぞれよく出た並びを選んでいます。オッズは使っていません。点数を絞る・広げるのは自分で。<br>12/12〜12/14の212レースで全部（平均12点）買った場合：当たり85レース（40%）・回収83%。</div></div>`;
+    <div class="note">シミュレーターの1万回で、一番多い展開を本線、勝つ人が違う次の展開を押さえ、主導権ラインがやられる展開を穴にして、それぞれよく出た並びを選んでいます。オッズは使っていません。「3着を広げる」は、その1着・2着で来ると思ったときに、3着を全員にする押さえです。点数を絞る・広げるのは自分で。<br>12/12〜12/14の212レースで全部（平均12点）買った場合：当たり85レース（40%）・回収83%。</div></div>`;
 }
 /* ---- 買い目の1万回テスト：自分の買い目が、シミュレーターの1万回で何回当たるか。1頭足す・外すとどう変わるか（オッズは使わない） ---- */
 function testHTML(r) {
@@ -2174,7 +2188,7 @@ function openVenue(v) {
 
 /* ---- 操作 ---- */
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-v],[data-venue],[data-strat],[data-nota],[data-tbl],[data-easy],[data-pk],[data-wl],[data-wk],[data-sl],[data-sk],[data-so],[data-splay],[data-srun],[data-sreset],#openall,#back,#menu,#mClose,#mReload,#mAbout,#fabUp,#fabType,#prev,#nextR");
+  const t = e.target.closest("[data-v],[data-venue],[data-strat],[data-nota],[data-tbl],[data-easy],[data-pk],[data-wl],[data-wk],[data-sl],[data-sk],[data-so],[data-splay],[data-srun],[data-sreset],[data-kw],#openall,#back,#menu,#mClose,#mReload,#mAbout,#fabUp,#fabType,#prev,#nextR");
   if (!t) { if (e.target.id === "sheet") $("#sheet").hidden = true; return; }
   if (t.dataset.v) { if (t.dataset.v === "race" && !S.venue && venuesOf().length) return openVenue(venuesOf()[0]); return go(t.dataset.v); }
   if (t.dataset.venue) return openVenue(t.dataset.venue);
@@ -2185,6 +2199,7 @@ document.addEventListener("click", e => {
   if (t.dataset.pk) { const [i, c] = t.dataset.pk.split(":").map(Number); PK.a[i].has(c) ? PK.a[i].delete(c) : PK.a[i].add(c); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (t.dataset.splay) { const r = raceOf(S.venue, S.rno); if (r) simPlay(r); return; }
   if (t.dataset.srun) { simRun(); return; }
+  if (t.dataset.kw) { const k = t.dataset.kw; KM.wide.has(k) ? KM.wide.delete(k) : KM.wide.add(k); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (t.dataset.sreset) { SIMS.li = null; SIMS.k = null; SIMS.out = new Set(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (t.dataset.sl) { SIMS.li = t.dataset.sl === "-" || SIMS.li === +t.dataset.sl ? null : +t.dataset.sl; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (t.dataset.sk) { SIMS.k = t.dataset.sk === "-" ? null : t.dataset.sk; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
