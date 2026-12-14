@@ -1393,7 +1393,7 @@ function trackSVG(r) {
 function simPlay(r) {
   const S0 = SIMS.cache, svg = document.getElementById("simtrack"); if (!S0 || !svg || !S0.samples.length) return;
   cancelAnimationFrame(SIMA.raf);
-  const sp = S0.samples[SIMA.n++ % S0.samples.length], cars = S0.cars, L = sp.line;
+  SIMA.n++; const sp = S0.samples[Math.floor(Math.random() * S0.samples.length)], cars = S0.cars, L = sp.line;
   const lines = (r.lines || []).map(l => l.cars.filter(c => cars.includes(c))).filter(l => l.length);
   const O0 = simStartOrder(r, cars, L);
   const O1 = [...L, ...O0.filter(c => !L.includes(c))];                         // 打鐘：主導権ラインが前へ
@@ -1422,7 +1422,13 @@ function simPlay(r) {
       g.setAttribute("transform", `translate(${x.toFixed(1)},${y.toFixed(1)})`); g.setAttribute("opacity", "1");
     }
     if (t < 1) SIMA.raf = requestAnimationFrame(frame);
-    else { const box = document.getElementById("simlog"); if (box) box.innerHTML = `<b>${SIMA.n}回目</b>：${L.join("-")}${L.length > 1 ? "ライン" : "番"}が主導権 → ${KN[sp.k]} → <b>${sp.top.join("-")}</b>` + (box.innerHTML ? "<br>" + box.innerHTML.split("<br>").slice(0, 4).join("<br>") : ""); }
+    else { const box = document.getElementById("simlog"); if (!box) return;
+      // この1回の勝者が、1万回で見ると何回勝っているか（たまたまの1回と、よくある形を区別できるように）
+      const w = sp.top[0], wi = S0.cars.indexOf(w), best = S0.cars.map((c, i) => [c, S0.fin[i][0]]).sort((a, b) => b[1] - a[1])[0];
+      const sc = [...S0.scen.values()].find(e => e.i === sp.i && e.k === sp.k), ten = v => Math.round(v / S0.N * 10);
+      const note = w === best[0] ? `${w}番は1万回でも1着が一番多い（10回に${ten(best[1])}回）` : `この1回は${w}番が勝ちましたが、1万回では${w}番の1着は10回に${ten(S0.fin[wi][0])}回。一番多いのは${best[0]}番（10回に${ten(best[1])}回）`;
+      box.innerHTML = `<b>${SIMA.n}回目</b>：${L.join("-")}${L.length > 1 ? "ライン" : "番"}が主導権 → ${KN[sp.k]} → <b>${sp.top.join("-")}</b>（この展開は${sc ? (sc.n / S0.N < .05 ? `100回に${Math.max(1, Math.round(sc.n / S0.N * 100))}回のめずらしい形` : `10回に${ten(sc.n)}回`) : "?"}）<br><small>${note}</small>` + (box.dataset.prev ? "<br>" + box.dataset.prev : "");
+      box.dataset.prev = [`${SIMA.n}回目：${sp.top.join("-")}`, ...(box.dataset.prev ? box.dataset.prev.split("<br>") : [])].slice(0, 4).join("<br>"); }
   };
   SIMA.raf = requestAnimationFrame(frame);
 }
@@ -1504,7 +1510,7 @@ function simHTML2(r) {
     <div class="ktl">1着になった回数（1万回のうち）${changed ? "　↑↓はいつもどおりと比べて大きく変わった選手" : ""}</div>
     <div id="simbars" class="sbw" style="height:${cars.length * 30}px">${bars}</div>
     <button class="sbtn" data-srun="1">⏩ 1万回を早送りで見る</button><small id="simcnt" style="display:none"></small>
-    <div class="ktl">レースを見てみる（1万回のうちの1回をバンクで再現）</div>${trackSVG(r)}
+    <div class="ktl">レースを見てみる（1万回の中から1回を選んでバンクで再現。押すたびに違う1回）</div>${trackSVG(r)}
     <button class="sbtn main" data-splay="1">▶ 1回走らせる</button>
     <div id="simlog" class="smlog"></div>
     <details class="sqd"><summary>くわしい内訳（展開の分かれ道・着順の分布・多い決着）</summary>
