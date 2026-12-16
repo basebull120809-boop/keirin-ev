@@ -211,7 +211,7 @@
    }
   ]
  },
- "updated_at": "2026-12-16 11:19",
+ "updated_at": "2026-12-16 11:24",
  "picks": {
   "date": "2026-12-16",
   "races": [
@@ -2270,7 +2270,10 @@
     "race_no": 1,
     "deadline": "11:12",
     "judged_at": "11:06:26",
-    "result": null,
+    "result": {
+     "combo": "5-1-4",
+     "payout": 4120
+    },
     "bets": [],
     "invest": [],
     "ex": [],
@@ -2281,7 +2284,7 @@
       "odds": 3.2,
       "p": 0.2804,
       "ev": 0.772,
-      "hit": null
+      "hit": false
      },
      {
       "combo": "1=5=7",
@@ -2289,12 +2292,16 @@
       "odds": 5.6,
       "p": 0.1451,
       "ev": 0.699,
-      "hit": null
+      "hit": false
      }
     ],
     "qn": [],
     "wide": [],
-    "wide_result": null,
+    "wide_result": {
+     "combo": "1=4",
+     "payout": 360,
+     "all": "1=4・1=5・4=5"
+    },
     "tenkai": [],
     "pool": [],
     "hit4": [],
@@ -2307,9 +2314,18 @@
     "evk2": [],
     "hit_side": [],
     "hit_side_kind": null,
-    "qn_result": null,
-    "ex_result": null,
-    "trio_result": null,
+    "qn_result": {
+     "combo": "1=5",
+     "payout": 200
+    },
+    "ex_result": {
+     "combo": "5-1",
+     "payout": 460
+    },
+    "trio_result": {
+     "combo": "1=4=5",
+     "payout": 800
+    },
     "notes": [
      "1着が出るライン：1-5 が 68%",
      "上がり最速：5 荻野哲（直近平均 11.0秒、2位と0.1秒差）",
@@ -8294,12 +8310,12 @@
   },
   "trio": {
    "total": {
-    "stake": 1585500,
+    "stake": 1586500,
     "payout": 1137990.0,
-    "roi": 0.7177,
-    "points": 3958,
+    "roi": 0.7173,
+    "points": 3960,
     "hits": 486,
-    "races": 1113,
+    "races": 1114,
     "race_hits": 486,
     "days": 34
    },
@@ -8669,14 +8685,14 @@
     },
     {
      "date": "2026-12-16",
-     "stake": 5000,
+     "stake": 6000,
      "payout": 0.0,
-     "points": 15,
+     "points": 17,
      "hits": 0,
-     "races": 5,
+     "races": 6,
      "race_hits": 0,
      "roi": 0.0,
-     "cum": -447510.0
+     "cum": -448510.0
     }
    ]
   },
@@ -8732,12 +8748,12 @@
   },
   "rec": {
    "total": {
-    "stake": 1470400,
+    "stake": 1471400,
     "payout": 1080460.0,
-    "roi": 0.7348,
-    "points": 4176,
+    "roi": 0.7343,
+    "points": 4178,
     "hits": 645,
-    "races": 1262,
+    "races": 1263,
     "race_hits": 628,
     "days": 23
    },
@@ -8986,14 +9002,14 @@
     },
     {
      "date": "2026-12-16",
-     "stake": 6000,
+     "stake": 7000,
      "payout": 0.0,
-     "points": 17,
+     "points": 19,
      "hits": 0,
-     "races": 6,
+     "races": 7,
      "race_hits": 0,
      "roi": 0.0,
-     "cum": -389940.0
+     "cum": -390940.0
     }
    ]
   },
