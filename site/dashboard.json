@@ -211,7 +211,7 @@
    }
   ]
  },
- "updated_at": "2026-12-18 11:01",
+ "updated_at": "2026-12-18 11:14",
  "picks": {
   "date": "2026-12-18",
   "races": [
@@ -2586,7 +2586,10 @@
     "race_no": 1,
     "deadline": "11:00",
     "judged_at": "10:54:06",
-    "result": null,
+    "result": {
+     "combo": "2-4-1",
+     "payout": 1510
+    },
     "bets": [],
     "invest": [],
     "ex": [],
@@ -2597,7 +2600,7 @@
       "odds": 2.9,
       "p": 0.3233,
       "ev": 0.806,
-      "hit": null
+      "hit": false
      },
      {
       "combo": "2=3=4",
@@ -2605,12 +2608,16 @@
       "odds": 5.0,
       "p": 0.1443,
       "ev": 0.62,
-      "hit": null
+      "hit": false
      }
     ],
     "qn": [],
     "wide": [],
-    "wide_result": null,
+    "wide_result": {
+     "combo": "1=2",
+     "payout": 450,
+     "all": "1=2・1=4・2=4"
+    },
     "tenkai": [],
     "pool": [],
     "hit4": [],
@@ -2623,9 +2630,18 @@
     "evk2": [],
     "hit_side": [],
     "hit_side_kind": null,
-    "qn_result": null,
-    "ex_result": null,
-    "trio_result": null,
+    "qn_result": {
+     "combo": "2=4",
+     "payout": 130
+    },
+    "ex_result": {
+     "combo": "2-4",
+     "payout": 240
+    },
+    "trio_result": {
+     "combo": "1=2=4",
+     "payout": 540
+    },
     "notes": [
      "1着が出るライン：4-2-6 が 74%",
      "上がり最速：5 佐々木健司（直近平均 10.3秒、2位と0.3秒差）",
@@ -8216,12 +8232,12 @@
   },
   "trio": {
    "total": {
-    "stake": 1675500,
+    "stake": 1676500,
     "payout": 1223560.0,
-    "roi": 0.7303,
-    "points": 4216,
+    "roi": 0.7298,
+    "points": 4218,
     "hits": 537,
-    "races": 1198,
+    "races": 1199,
     "race_hits": 537,
     "days": 36
    },
@@ -8613,14 +8629,14 @@
     },
     {
      "date": "2026-12-18",
-     "stake": 5000,
+     "stake": 6000,
      "payout": 5200.0,
-     "points": 12,
+     "points": 14,
      "hits": 4,
-     "races": 5,
+     "races": 6,
      "race_hits": 4,
-     "roi": 1.04,
-     "cum": -451940.0
+     "roi": 0.8667,
+     "cum": -452940.0
     }
    ]
   },
@@ -8676,12 +8692,12 @@
   },
   "rec": {
    "total": {
-    "stake": 1592900,
+    "stake": 1593900,
     "payout": 1191060.0,
-    "roi": 0.7477,
-    "points": 4505,
+    "roi": 0.7473,
+    "points": 4507,
     "hits": 718,
-    "races": 1379,
+    "races": 1380,
     "race_hits": 701,
     "days": 25
    },
@@ -8952,14 +8968,14 @@
     },
     {
      "date": "2026-12-18",
-     "stake": 7000,
+     "stake": 8000,
      "payout": 6900.0,
-     "points": 16,
+     "points": 18,
      "hits": 6,
-     "races": 7,
+     "races": 8,
      "race_hits": 6,
-     "roi": 0.9857,
-     "cum": -401840.0
+     "roi": 0.8625,
+     "cum": -402840.0
     }
    ]
   },
