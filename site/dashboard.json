@@ -211,7 +211,7 @@
    }
   ]
  },
- "updated_at": "2026-12-18 09:41",
+ "updated_at": "2026-12-18 09:58",
  "picks": {
   "date": "2026-12-18",
   "races": [
@@ -1271,7 +1271,10 @@
     "race_no": 4,
     "deadline": "09:47",
     "judged_at": "09:41:04",
-    "result": null,
+    "result": {
+     "combo": "1-4-6",
+     "payout": 680
+    },
     "bets": [],
     "invest": [],
     "ex": [],
@@ -1282,7 +1285,7 @@
       "odds": 4.4,
       "p": 0.223,
       "ev": 0.844,
-      "hit": null
+      "hit": false
      },
      {
       "combo": "1=2=4",
@@ -1290,7 +1293,7 @@
       "odds": 6.2,
       "p": 0.1098,
       "ev": 0.585,
-      "hit": null
+      "hit": false
      },
      {
       "combo": "1=4=6",
@@ -1298,12 +1301,16 @@
       "odds": 9.1,
       "p": 0.1077,
       "ev": 0.843,
-      "hit": null
+      "hit": true
      }
     ],
     "qn": [],
     "wide": [],
-    "wide_result": null,
+    "wide_result": {
+     "combo": "1=4",
+     "payout": 130,
+     "all": "1=4・1=6・4=6"
+    },
     "tenkai": [],
     "pool": [],
     "hit4": [],
@@ -1316,9 +1323,18 @@
     "evk2": [],
     "hit_side": [],
     "hit_side_kind": null,
-    "qn_result": null,
-    "ex_result": null,
-    "trio_result": null,
+    "qn_result": {
+     "combo": "1=4",
+     "payout": 160
+    },
+    "ex_result": {
+     "combo": "1-4",
+     "payout": 220
+    },
+    "trio_result": {
+     "combo": "1=4=6",
+     "payout": 510
+    },
     "notes": [
      "1着が出るライン：1-4-6-5 が 84%",
      "上がり最速：3 齋藤昌太（直近平均 11.2秒、2位と0.1秒差）",
@@ -5890,13 +5906,13 @@
   },
   "trio": {
    "total": {
-    "stake": 1673500,
-    "payout": 1222540.0,
-    "roi": 0.7305,
-    "points": 4211,
-    "hits": 536,
-    "races": 1196,
-    "race_hits": 536,
+    "stake": 1674500,
+    "payout": 1223560.0,
+    "roi": 0.7307,
+    "points": 4214,
+    "hits": 537,
+    "races": 1197,
+    "race_hits": 537,
     "days": 36
    },
    "daily": [
@@ -6287,14 +6303,14 @@
     },
     {
      "date": "2026-12-18",
-     "stake": 3000,
-     "payout": 4180.0,
-     "points": 7,
-     "hits": 3,
-     "races": 3,
-     "race_hits": 3,
-     "roi": 1.3933,
-     "cum": -450960.0
+     "stake": 4000,
+     "payout": 5200.0,
+     "points": 10,
+     "hits": 4,
+     "races": 4,
+     "race_hits": 4,
+     "roi": 1.3,
+     "cum": -450940.0
     }
    ]
   },
@@ -6350,13 +6366,13 @@
   },
   "rec": {
    "total": {
-    "stake": 1588900,
-    "payout": 1188340.0,
-    "roi": 0.7479,
-    "points": 4496,
-    "hits": 715,
-    "races": 1375,
-    "race_hits": 698,
+    "stake": 1589900,
+    "payout": 1189360.0,
+    "roi": 0.7481,
+    "points": 4499,
+    "hits": 716,
+    "races": 1376,
+    "race_hits": 699,
     "days": 25
    },
    "daily": [
@@ -6626,14 +6642,14 @@
     },
     {
      "date": "2026-12-18",
-     "stake": 3000,
-     "payout": 4180.0,
-     "points": 7,
-     "hits": 3,
-     "races": 3,
-     "race_hits": 3,
-     "roi": 1.3933,
-     "cum": -400560.0
+     "stake": 4000,
+     "payout": 5200.0,
+     "points": 10,
+     "hits": 4,
+     "races": 4,
+     "race_hits": 4,
+     "roi": 1.3,
+     "cum": -400540.0
     }
    ]
   },
