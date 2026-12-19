@@ -72,6 +72,30 @@ def line_table(ent, races=None):
 VFEATS = ["v_nige", "v_bante", "v_makuri", "v_sashi", "v_bhead"]
 
 
+FORM = ["h_bad1", "h_bb", "h_good1", "b_bad1", "b_good1", "h_bb_o", "h_good1_o"]   # 決着モデルだけに使う直近の調子（先頭・番手・他ラインの先頭）
+FEATS_O = None   # 下で FEATS + FORM
+
+
+def add_form(L, R):
+    """L：ライン表、R：選手ごと（race_id, car, line_id, line_pos, p1, p2, h1, h2）→ 調子の列を足す"""
+    R = R.copy()
+    for c in ["p1", "p2"]:
+        R[c] = _num(R.get(c))
+    h1 = R.get("h1", False); h2 = R.get("h2", False)
+    R["bad1"] = (h1 & (R.p1.isna() | (R.p1 >= 6))).astype(float); R["bad2"] = (h2 & (R.p2.isna() | (R.p2 >= 6))).astype(float)
+    R["good1"] = (h1 & (R.p1 <= 2)).astype(float); R["bb"] = R.bad1 * R.bad2
+    R["line_id"] = _num(R.line_id).fillna(-1); R["line_pos"] = _num(R.line_pos)
+    H = R[R.line_pos == 1][["race_id", "line_id", "bad1", "bb", "good1"]].rename(columns={"bad1": "h_bad1", "bb": "h_bb", "good1": "h_good1"})
+    B2 = R[R.line_pos == 2][["race_id", "line_id", "bad1", "good1"]].rename(columns={"bad1": "b_bad1", "good1": "b_good1"})
+    L = L.drop(columns=[c for c in FORM if c in L], errors="ignore").merge(H.drop_duplicates(["race_id", "line_id"]), on=["race_id", "line_id"], how="left") \
+        .merge(B2.drop_duplicates(["race_id", "line_id"]), on=["race_id", "line_id"], how="left")
+    for c in ["h_bad1", "h_bb", "h_good1", "b_bad1", "b_good1"]:
+        L[c] = L[c].fillna(0)
+    for c in ["h_bb", "h_good1"]:
+        L[c + "_o"] = L.groupby("race_id")[c].transform("sum") - L[c]
+    return L
+
+
 def venue_table(L):
     """場の特性：主導権ラインの決まり方の割合と、主導権を取るのが記者の戦法でいちばん前向きなラインだった割合（少ない場は全体へ寄せる）"""
     b = L[L.y_b]
@@ -98,6 +122,7 @@ FEATS = ["line_size", "order", "n_lines", "n_sen", "score", "s_cnt", "back_cnt",
          "b_score", "b_sashi", "b_mark", "l_score", "score_rk", "back_cnt_rk", "s_cnt_rk", "nige_rk", "makuri_rk", "tac_rk",
          "score_oth", "score_d", "back_cnt_oth", "back_cnt_d", "nige_oth", "nige_d", "makuri_oth", "makuri_d", "tac_oth", "tac_d",
          "l_score_oth", "l_score_d", "n_riders", "bank_len", "gr"] + VFEATS
+FEATS_O = FEATS + FORM
 
 
 def _read(pattern, cols):
@@ -135,6 +160,14 @@ def dataset():
             return 1
         return 2 if r.kimarite == "捲" else 3
     L["y_o"] = [out(r) if r.y_b else -1 for r in L.itertuples()]
+    # 直近の調子（同じ選手の前走・前々走の着）
+    from .ridermkt import key
+    P = _read("entries.csv.gz", ["race_id", "car", "name", "pref", "term", "line_id", "line_pos"]).drop_duplicates(["race_id", "car"])
+    P = P.merge(F[["race_id", "car", "rank"]], on=["race_id", "car"]).merge(G[["race_id", "date"]], on="race_id")
+    P["rank"] = _num(P["rank"]); P["k"] = [key(a, b, c) for a, b, c in P[["name", "pref", "term"]].values]
+    P = P.sort_values(["k", "date", "race_id"]); g = P.groupby("k")["rank"]; n = P.groupby("k").cumcount()
+    P["p1"], P["p2"], P["h1"], P["h2"] = g.shift(1), g.shift(2), n >= 1, n >= 2
+    L = add_form(L, P[P.race_id.isin(set(L.race_id))])
     return L
 
 
@@ -151,7 +184,7 @@ def train(log=print):
     NA, NB = 400, 300
     ma = lgb.train(pa, lgb.Dataset(tr[FEATS], tr.y_b.astype(int)), NA)
     tb = tr[tr.y_b]; ma_te = te.copy()
-    mb = lgb.train(pb, lgb.Dataset(tb[FEATS], tb.y_o), NB)
+    mb = lgb.train(pb, lgb.Dataset(tb[FEATS_O], tb.y_o), NB)
     # 確認：主導権
     ma_te["p"] = ma.predict(te[FEATS]); ma_te["p"] /= ma_te.groupby("race_id").p.transform("sum")
     top = ma_te.loc[ma_te.groupby("race_id").p.idxmax()]
@@ -163,7 +196,7 @@ def train(log=print):
     bt["q"] /= bt.groupby("race_id").q.transform("sum")
     acc_b = float(bt[bt.y_b].q.mean())
     # 確認：決着
-    eb = te[te.y_b]; pr = mb.predict(eb[FEATS])
+    eb = te[te.y_b]; pr = mb.predict(eb[FEATS_O])
     ll_o = float(-np.log(pr[np.arange(len(eb)), eb.y_o.values].clip(1e-6)).mean())
     fr = np.bincount(tb.y_o, minlength=4) / len(tb)
     ll_o0 = float(-np.log(fr[eb.y_o.values]).mean())
@@ -175,7 +208,7 @@ def train(log=print):
     with open(os.path.join(MODEL_DIR, "tenkai_venue.json"), "w", encoding="utf-8") as fp:
         json.dump(vt, fp, ensure_ascii=False)
     ma = lgb.train(pa, lgb.Dataset(L[FEATS], L.y_b.astype(int)), NA)
-    lb = L[L.y_b]; mb = lgb.train(pb, lgb.Dataset(lb[FEATS], lb.y_o), NB)
+    lb = L[L.y_b]; mb = lgb.train(pb, lgb.Dataset(lb[FEATS_O], lb.y_o), NB)
     os.makedirs(MODEL_DIR, exist_ok=True)
     ma.save_model(os.path.join(MODEL_DIR, "tenkai_b.txt")); mb.save_model(os.path.join(MODEL_DIR, "tenkai_o.txt"))
     meta = dict(trained=str(ds[-1]), period=f"{ds[0]}〜{ds[-1]}", check_period=f"{cut}〜{ds[-1]}", races=int(L.race_id.nunique()),
@@ -214,7 +247,11 @@ def race(ent, race_info):
         if c not in L:
             L[c] = np.nan
     p = ma.predict(L[FEATS]); p = p / p.sum()
-    po = mb.predict(L[FEATS])
+    L = add_form(L, e) if "p1" in e else L
+    for c in FORM:
+        if c not in L:
+            L[c] = 0.0
+    po = mb.predict(L[FEATS_O])
     E = e.set_index("car")
     out = []
     for i, r in enumerate(L.itertuples()):
@@ -231,13 +268,25 @@ def race(ent, race_info):
     return sorted(out, key=lambda x: -x["p"])
 
 
+def _form_of(x):
+    """予習の選手の近走（hist：古い順）→ 前走・前々走の着（落車などは着なし）"""
+    h = x.get("hist") or []
+    def rk(z):
+        try:
+            return float(str(z.get("r", "")).replace("着", ""))
+        except ValueError:
+            return float("nan")
+    return dict(p1=rk(h[-1]) if len(h) >= 1 else float("nan"), p2=rk(h[-2]) if len(h) >= 2 else float("nan"), h1=len(h) >= 1, h2=len(h) >= 2)
+
+
 def from_json(r):
     """予習のレース（site/yoshu の1レース）→ 展開シナリオ。予習を書き出すときに使う"""
     rows = []
     for x in r["riders"]:
         rows.append(dict(race_id=str(r["race_id"]), car=x["car"], name=x.get("name"), style=x.get("style"), score=x.get("score"),
                          s_cnt=x.get("s"), back_cnt=x.get("b"), nige=x.get("nige"), makuri=x.get("makuri"), sashi=x.get("sashi"),
-                         mark=x.get("mark"), line_id=x.get("line"), line_pos=x.get("pos"), line_size=x.get("lsize"), tactic=x.get("tactic")))
+                         mark=x.get("mark"), line_id=x.get("line"), line_pos=x.get("pos"), line_size=x.get("lsize"), tactic=x.get("tactic"),
+                         **_form_of(x)))
     ent = pd.DataFrame(rows)
     cls = pd.Series([x.get("cls") for x in r["riders"]]).dropna()
     from .kdreams import BANK
