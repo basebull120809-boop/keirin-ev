@@ -338,6 +338,9 @@ def main():
     elif a.cmd == "evindex":                     # EV BANK独自の物差し（押し切り力・捲り届き力・番手の仕事度）→ site/ev_index.json
         from keirin_ev.evindex import build as evi_build
         evi_build()
+    elif a.cmd == "replay":                      # 答え合わせのレース再現用（着順・B・S・決まり手・短評）→ site/replay/日付.json
+        from keirin_ev.replay import build as rp_build
+        rp_build()
     elif a.cmd == "record":                      # サイトに出した予想の実績（展開・本命・おすすめ・的中重視・ライン3人）→ site/record.json
         from keirin_ev.record import build as rec_build
         rec_build()
