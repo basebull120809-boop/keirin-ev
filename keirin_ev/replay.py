@@ -8,6 +8,9 @@ import os
 
 import pandas as pd
 
+from .ridermkt import key
+from .kdreams import VENUE_JA as VN
+
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 DAILY = os.path.join(ROOT, "data", "daily")
 OUT = os.path.join(ROOT, "site", "replay")
@@ -26,13 +29,23 @@ def build_day(date, log=print):
             continue
         F = pd.read_csv(f, dtype={"race_id": str})
         F = F[F.race_id.isin(ids)].drop_duplicates(["race_id", "car"])
+        ef = os.path.join(d, "entries.csv.gz")
+        E = pd.read_csv(ef, dtype={"race_id": str}) if os.path.exists(ef) else pd.DataFrame(columns=["race_id"])
+        E = E[E.race_id.isin(ids)].drop_duplicates(["race_id", "car"])
+        Gi = G.set_index("race_id")
         for rid, R in F.groupby("race_id"):
             R = R.assign(rk=pd.to_numeric(R["rank"], errors="coerce").fillna(99)).sort_values(["rk", "car"])
             sb = R.sb.fillna("").astype(str)
             b, s = R.car[sb.str.contains("B")], R.car[sb.str.contains("S")]
             w = R[R.rk == 1]
             rs = {str(int(c)): str(t) for c, t in zip(R.car, R.reason) if isinstance(t, str) and t.strip()}
-            out[rid] = dict(o=[int(c) for c in R.car], B=int(b.iloc[0]) if len(b) else None, S=int(s.iloc[0]) if len(s) else None,
+            e = E[E.race_id == rid]
+            nm = {str(int(c)): key(a, b, t) for c, a, b, t in zip(e.car, e.name, e.pref, e.term)} if len(e) else {}
+            ln = []
+            if len(e) and "line_id" in e:
+                for _, g2 in e.dropna(subset=["line_id"]).groupby("line_id"):
+                    ln.append([int(c) for c in g2.sort_values("line_pos").car])
+            out[rid] = dict(v=VN.get(str(Gi.venue.get(rid, "")), str(Gi.venue.get(rid, ""))), no=int(Gi.race_no.get(rid, 0) or 0), nm=nm, ln=ln, o=[int(c) for c in R.car], B=int(b.iloc[0]) if len(b) else None, S=int(s.iloc[0]) if len(s) else None,
                             k=str(w.kimarite.iloc[0]) if len(w) and isinstance(w.kimarite.iloc[0], str) else None, rs=rs)
     if not out:
         return 0
