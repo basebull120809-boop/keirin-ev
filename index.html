@@ -347,6 +347,7 @@ table.ot td.evg{color:var(--good)}table.ot td.dn2{color:var(--red)}
 .rpc{display:grid;gap:4px;margin:6px 0;font-size:13.5px;line-height:1.7}.rpl{display:inline-block;font-size:11px;font-weight:900;padding:1px 7px;border-radius:3px;margin-right:6px;background:var(--b4);color:var(--sub)}.rpl.real{background:var(--navy);color:#fff}.rps{display:flex;flex-direction:column;gap:3px;font-size:13px}.rps span{display:flex;align-items:center;gap:6px}
 .pvr{border-top:1px solid var(--line2);padding:7px 0}.pvr.on{background:var(--goldbg)}.pvh{display:flex;align-items:center;gap:6px;font-size:14px}.pvd{font-size:11.5px;color:var(--mute)}.pvk{margin-left:auto;font-family:var(--num);font-weight:800;font-size:16px;color:var(--sub)}.pvk.in{color:var(--red)}.pvh .kmw{margin-left:6px}.pvt{font-size:12.5px;color:var(--ink);margin-top:2px;line-height:1.6}
 .yqw{display:grid;gap:5px}.yq{display:block;text-align:left;border:2px solid var(--line);background:#fff;border-radius:6px;padding:7px 10px}.yq.on{border-color:var(--red);background:var(--red2)}.yqt{display:inline-flex;align-items:center;gap:3px;font-weight:900;font-size:14px}.yq small{display:block;font-size:11.5px;color:var(--sub);margin-top:2px}.yr{display:flex;align-items:center;gap:6px;padding:5px 0;border-top:1px dashed var(--line2);font-size:14px}.yb{margin-left:auto;display:flex;gap:4px}.yb button{border:1.5px solid var(--line);background:#fff;border-radius:4px;font-size:12px;font-weight:700;padding:3px 8px;color:var(--sub)}.yb button.on.up{background:var(--good);border-color:var(--good);color:#fff}.yb button.on.dn{background:var(--gold);border-color:var(--gold);color:#fff}.yb button.on.ko{background:var(--navy);border-color:var(--navy);color:#fff}.ptb td em{display:block;font-style:normal;font-size:10.5px;line-height:1}.ptb td em.up{color:var(--good)}.ptb td em.dn{color:var(--red)}.ybk{border:1px solid var(--line);border-radius:6px;padding:6px 8px;margin:6px 0}.ybh{font-size:13.5px;margin-bottom:4px}.ybh b{font-size:16px;color:var(--red)}.ybh small{color:var(--mute);margin-left:4px}.kmk small{font-size:10px;color:var(--mute);margin-left:3px}.kmk.yg{border-color:var(--good);background:#e8f6ee}
+.lnj{align-self:center;margin-left:auto;border:1.5px solid var(--gold);background:transparent;color:var(--gold);border-radius:4px;font-size:12px;font-weight:900;padding:6px 8px}.lnj.in{grid-column:1/5;margin:6px 0 0;width:100%;background:#fff;color:var(--red);border-color:var(--red);font-size:13px;padding:8px}
 .kod{margin:12px 0 4px;border:1px solid var(--line);border-radius:6px;padding:8px 10px}.kod summary{font-size:13px;font-weight:900;color:var(--navy);cursor:pointer}.kod summary small{font-weight:400;color:var(--mute);margin-left:6px}
 .ktl{font-size:12px;font-weight:900;color:var(--red);margin:10px 0 4px}.ktb{display:flex;align-items:center;gap:4px;font-size:16px;padding:6px 4px;border-bottom:1px solid var(--line)}.ktb i{font-style:normal;color:var(--mute);margin:0 1px}.ktb .mk{font-weight:900;color:var(--red);width:20px}.ktb .o{margin-left:auto;font-family:var(--num);font-weight:900}
 .ktf{font-size:11px;color:var(--mute);margin-top:8px;line-height:1.6}.morebtn{display:block;width:100%;border:1px dashed var(--navy);background:#fff;color:var(--navy);border-radius:6px;padding:12px;font-weight:900;font-size:14px;margin:12px 0;font-family:inherit}
@@ -576,6 +577,7 @@ function renderHead() {
     lb.innerHTML = ls.map((l, i) => { const pp = pm.get(l.join("-")), star = T[0] && T[0].line.join("-") === l.join("-");
       return `<div class="lng${star ? " st" : ""}"><div class="lnl">${lab(i, ls.length)}${pp != null && pp >= .1 ? `<small>${star ? "★" : ""}主導権${Math.round(pp * 10)}/10</small>` : ""}</div><div class="lnc">${l.map(c => `<span class="lnr">${car(c)}<em>${esc((L.get(c)?.name || "").slice(0, 2))}</em></span>`).join("")}</div></div>`; }).join("")
 ;
+    lb.innerHTML += `<button class="lnj" data-jump="yomi">読みナビへ ▼</button>`;
     lb.hidden = false;
   } else { lb.hidden = true; lb.innerHTML = ""; }
   $("#datel").innerHTML = `▶ <select id="selD" aria-label="日付">${IDX.map(d => `<option value="${d}"${d === Y?.date ? " selected" : ""}>${d}${d === n.date ? "（今日）" : d > n.date ? "（明日）" : ""}</option>`).join("")}</select> 日付を変更`;
@@ -2067,7 +2069,7 @@ function predHTML(r) {
   const pc = v => v >= .005 ? Math.round(v * 100) : "0";
   const tbl = SB || by.length ? `<table class="ptb"><tr><th></th><th>1着</th><th>2着</th><th>3着</th><th>3着以内</th></tr>${P.map(([x, q]) => { const f = xr ? [+xr.first, +xr.second, +xr.third].indexOf(x.car) : -1;
     return `<tr${f >= 0 ? ' class="hitbg"' : ""}><td>${car(x.car)}${esc((x.name || "").slice(0, 3))}${f >= 0 ? `<b class="smr">${f + 1}着</b>` : ""}</td>${q.map((v, j) => `<td class="${v === mx[j] ? "top" : ""}">${pc(v)}<small>%</small></td>`).join("")}<td>${pc(q[0] + q[1] + q[2])}<small>%</small></td></tr>`; }).join("")}</table>` : "";
-  const one = hx ? `<div class="p1box"><span>1着予想</span>${car(hx.car, "md")}<b>${esc((hx.name || "").slice(0, 5))}</b><em>10回に${ten(hp)}回</em><div class="p1n">${oneNote}</div>${two}</div>
+  const one = hx ? `<div class="p1box"><span>1着予想</span>${car(hx.car, "md")}<b>${esc((hx.name || "").slice(0, 5))}</b><em>10回に${ten(hp)}回</em><div class="p1n">${oneNote}</div>${two}<button class="lnj in" data-jump="yomi">自分の読みで確率を変える（読みナビ）▼</button></div>
     <div class="ktl">着順の確率（全員・シミュレーター1万回）</div>${tbl}` : "";
   return `${one}${tale ? `<div class="ktl">展開の予想</div><div class="ktt">${tale}</div>` : ""}
     ${by.length ? `<div class="ktl">着の予想</div>${pick.map(row).join("")}` : ""}`;
@@ -2368,7 +2370,7 @@ function render() {
   let h = "";
   try { h = S.v === "race" ? renderRace() : S.v === "guide" ? renderGuide() : S.v === "money" ? renderMoney() : renderAll(); }
   catch (e) { console.error(e); h = `<div class="empty">表示でエラーが出ました</div>`; }
-  $("#main").innerHTML = h + `<div class="foot">予習 ${esc(Y?.updated_at || "—")}・直前 ${esc(D.updated_at || "—")}　／　このページは予想の参考です。購入の推奨ではありません。</div>`;
+  $("#main").innerHTML = h + `<div class="foot">画面の版 ${APPV}・予習 ${esc(Y?.updated_at || "—")}・直前 ${esc(D.updated_at || "—")}　／　このページは予想の参考です。購入の推奨ではありません。</div>`;
   const r = S.v === "race" && S.venue ? raceOf(S.venue, S.rno) : null;
   $("#fabType").hidden = !r;
   if (r) $("#fabType").innerHTML = `<span class="ic">📖</span>${r.type}`;
@@ -2388,7 +2390,7 @@ function openVenue(v) {
 
 /* ---- 操作 ---- */
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-v],[data-venue],[data-strat],[data-nota],[data-tbl],[data-easy],[data-pk],[data-wl],[data-wk],[data-sl],[data-sk],[data-so],[data-splay],[data-srun],[data-sreset],[data-kw],[data-rplay],[data-pv],[data-ya],#openall,#back,#menu,#mClose,#mReload,#mAbout,#fabUp,#fabType,#prev,#nextR");
+  const t = e.target.closest("[data-v],[data-venue],[data-strat],[data-nota],[data-tbl],[data-easy],[data-pk],[data-wl],[data-wk],[data-sl],[data-sk],[data-so],[data-splay],[data-srun],[data-sreset],[data-kw],[data-rplay],[data-pv],[data-ya],[data-jump],#openall,#back,#menu,#mClose,#mReload,#mAbout,#fabUp,#fabType,#prev,#nextR");
   if (!t) { if (e.target.id === "sheet") $("#sheet").hidden = true; return; }
   if (t.dataset.v) { if (t.dataset.v === "race" && !S.venue && venuesOf().length) return openVenue(venuesOf()[0]); return go(t.dataset.v); }
   if (t.dataset.venue) return openVenue(t.dataset.venue);
@@ -2399,6 +2401,7 @@ document.addEventListener("click", e => {
   if (t.dataset.pk) { const [i, c] = t.dataset.pk.split(":").map(Number); PK.a[i].has(c) ? PK.a[i].delete(c) : PK.a[i].add(c); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (t.dataset.splay) { const r = raceOf(S.venue, S.rno); if (r) simPlay(r); return; }
   if (t.dataset.srun) { simRun(); return; }
+  if (t.dataset.jump) { const e = document.querySelector("." + t.dataset.jump); if (e) window.scrollTo({ top: e.getBoundingClientRect().top + window.scrollY - document.querySelector(".hdr").offsetHeight - 8, behavior: "smooth" }); return; }
   if (t.dataset.ya) { const [c, a] = t.dataset.ya.split(":").map(Number); SIMS.adj.get(c) === a ? SIMS.adj.delete(c) : SIMS.adj.set(c, a); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (t.dataset.pv) { const c = +t.dataset.pv; PV.sel = PV.sel === c ? null : c; const y = window.scrollY; render(); window.scrollTo(0, y);
     const r = raceOf(S.venue, S.rno), x = r?.riders.find(z => z.car === c), e = x && prevOf(r, x);
@@ -2543,7 +2546,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "431fa7ca2e9b81c1946082ef87d1d648ea4fe43937827ab57e07a5c911aca628";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-19-1515";
+const APPV = "2026-12-19-1525";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
