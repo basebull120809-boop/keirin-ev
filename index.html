@@ -1433,7 +1433,10 @@ function simRace(r, li, kk, out, adj = null) {   // adj：車番→+1（買え�
   const sc0 = R.map(x => +x.score || 0), mu = sc0.reduce((a, b) => a + b, 0) / n, l1 = v => Math.log1p(Math.max(+v || 0, 0));
   const multi = R.map(x => (x.lsize || 1) > 1), pos = R.map(x => x.pos || 1), line = R.map(x => x.line);
   const F = R.map((x, i) => ({ sc: (sc0[i] - mu) / 5, win: (+x.win || 0) / 100, san: (+x.san || 0) / 100, nige: l1(x.nige), makuri: l1(x.makuri), sashi: l1(x.sashi), mark: l1(x.mark), s: l1(x.s), b: l1(x.b),
-    head: multi[i] && pos[i] === 1 ? 1 : 0, bante: multi[i] && pos[i] === 2 ? 1 : 0, third: multi[i] && pos[i] >= 3 ? 1 : 0, single: multi[i] ? 0 : 1, nigeT: x.style === "逃" ? 1 : 0 }));
+    head: multi[i] && pos[i] === 1 ? 1 : 0, bante: multi[i] && pos[i] === 2 ? 1 : 0, third: multi[i] && pos[i] >= 3 ? 1 : 0, single: multi[i] ? 0 : 1, nigeT: x.style === "逃" ? 1 : 0,
+    ...(() => { const h = x.hist || [], r1 = h.length >= 1 ? parseInt(h[h.length - 1].r) : null, r2 = h.length >= 2 ? parseInt(h[h.length - 2].r) : null;   // 直近の調子（前走・前々走の着。落車などは悪い扱い）
+      const b1 = h.length >= 1 && (isNaN(r1) || r1 >= 6), b2 = h.length >= 2 && (isNaN(r2) || r2 >= 6);
+      return { p1good: h.length >= 1 && !isNaN(r1) && r1 <= 2 ? 1 : 0, p1bad: b1 ? 1 : 0, p12bad: b1 && b2 ? 1 : 0 }; })() }));
   const rel = (a, b) => { if (!(multi[a] && multi[b] && line[a] === line[b])) return [0, 0, 0]; const d = pos[b] - pos[a]; return [d === 1 ? 1 : 0, d === -1 ? 1 : 0, Math.abs(d) > 1 ? 1 : 0]; };
   // 欠場を外したシナリオ
   let T = r.tenkai.map((t, i) => ({ i, line: t.line.filter(c => ix.has(c)), p: t.p, out: t.out })).filter(t => t.line.length);
@@ -1735,7 +1738,7 @@ function simHTML2(r) {
     <div class="ktl">着順の分布（1万回のうち、何回その着か）</div>${dist}
     <div class="ktl">要点</div><ul class="smp">${pts.map(t => `<li>${t}</li>`).join("")}</ul>
     <div class="ktl">多い決着</div>${tops}${win ? `<div class="note">実際の決着 ${win} は、1万回のうち${fmt(wn)}回でした。</div>` : ""}
-    <div class="ktf">3つのレイヤーで走らせています。①選手の力（競走得点・勝率・逃げ/捲り/差し/マーク・S/B・脚質） ②ラインと主導権（どのラインがバックを取り、逃げ切り・番手・捲り・差しのどれで決まるか） ③バンク（場ごとの決まり方・周長）。過去2年・5万4千レースで学び、オッズは使っていません。<br>確かめ：学習に使っていない1万8千レースで、1着が「10回に2〜3回」と出た選手は実際に10回に2.5回、「10回に4〜5回」は4.3回、「10回に6〜8回」は7.0回勝ちました。1着が一番多い選手が勝ったのは100回に44回（一番人気は100回に49回）。</div></details></div>`;
+    <div class="ktf">3つのレイヤーで走らせています。①選手の力（競走得点・勝率・逃げ/捲り/差し/マーク・S/B・脚質） ②ラインと主導権（どのラインがバックを取り、逃げ切り・番手・捲り・差しのどれで決まるか） ③バンク（場ごとの決まり方・周長）。過去2年・5万4千レースで学び、オッズは使っていません。<br>確かめ：学習に使っていない1万8千レースで、1着が「10回に2〜3回」と出た選手は実際に10回に2.5回、「10回に4〜5回」は4.3回、「10回に6〜8回」は6.9回勝ちました。直近の調子（前走・前々走の着）も入れています。1着が一番多い選手が勝ったのは100回に44回（一番人気は100回に49回）。</div></details></div>`;
 }
 function whatifSim(r, li, kind) {
   const T = r.tenkai, t = T[li], R = r.riders, cars = R.map(x => x.car), ci = new Map(cars.map((c, i) => [c, i]));
@@ -2599,7 +2602,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "431fa7ca2e9b81c1946082ef87d1d648ea4fe43937827ab57e07a5c911aca628";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-19-2255";
+const APPV = "2026-12-20-0010";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}

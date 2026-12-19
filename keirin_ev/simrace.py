@@ -24,10 +24,12 @@ ROOT = os.path.join(os.path.dirname(__file__), "..")
 OUT = os.path.join(ROOT, "site", "sim_model.json")
 KS = ["nige", "bante", "makuri", "sashi"]
 # 全体の確認（展開シナリオも前2/3で学習し直し、後ろ1/3の18,066レースで。研究ノートのテーマ19）
-FULL = dict(races=18066, ll_sim=-4.2067, ll_mkt=-3.9650, ll_uniform=-5.3841, top1_sim=0.443, top1_mkt=0.485,
-            calib=[[0.024, 0.021], [0.073, 0.072], [0.144, 0.146], [0.245, 0.254], [0.345, 0.354], [0.445, 0.43], [0.545, 0.522], [0.684, 0.697], [0.866, 0.853]],
-            with_mkt=dict(ll=-3.9517, ll_mkt=-3.9556))
+FULL = dict(races=17731, ll_sim=-4.2076, ll_mkt=-3.9682, ll_uniform=-5.3831, top1_sim=0.442, top1_mkt=0.484,
+            calib=[[0.024, 0.021], [0.073, 0.073], [0.144, 0.146], [0.245, 0.254], [0.346, 0.351], [0.445, 0.434], [0.545, 0.514], [0.686, 0.694], [0.869, 0.857]],
+            with_mkt=dict(ll=-3.9486, ll_mkt=-3.9527),
+            form=dict(note="直近の調子（前走2着以内・前走6着以下・直近2走とも6着以下）を入れると、11段階中10段階で当たりやすさが上がった（1レースあたり+0.0044）"))
 BASE = ["sc", "win", "san", "nige", "makuri", "sashi", "mark", "s", "b", "head", "bante", "third", "single", "nigeT"]
+FORM = ["p1good", "p1bad", "p12bad"]   # 直近の調子：前走2着以内／前走6着以下・落車など／直近2走とも6着以下
 CTX1 = ["inL", "inL_h"]
 CTX2 = ["inL", "inL_h", "w_next", "w_prev", "w_same"]
 CTX3 = ["inL", "inL_h", "w_next", "w_prev", "w_same", "s_next", "s_prev", "s_same"]
@@ -45,6 +47,12 @@ def rider_feats(R):
     f["head"] = (multi & (pos == 1)).astype(float); f["bante"] = (multi & (pos == 2)).astype(float)
     f["third"] = (multi & (pos >= 3)).astype(float); f["single"] = (~multi).astype(float)
     f["nigeT"] = (R["style"] == "逃").astype(float)
+    p1, p2 = _num(R.get("p1", pd.Series(index=R.index, dtype=float))), _num(R.get("p2", pd.Series(index=R.index, dtype=float)))
+    has1 = R.get("h1", pd.Series(False, index=R.index)).astype(bool); has2 = R.get("h2", pd.Series(False, index=R.index)).astype(bool)
+    bad1 = has1 & (p1.isna() | (p1 >= 6)); bad2 = has2 & (p2.isna() | (p2 >= 6))
+    f["p1good"] = (has1 & (p1 <= 2)).astype(float); f["p1bad"] = bad1.astype(float); f["p12bad"] = (bad1 & bad2).astype(float)
+    if os.environ.get("SIM_NOFORM"):          # 比べるため：調子を使わない版
+        f[FORM] = 0.0
     return f
 
 
@@ -68,13 +76,20 @@ def candidates(k, L, cars, pos, multi):
 
 
 def dataset():
-    E = _read("entries.csv.gz", ["race_id", "car", "style", "score", "s_cnt", "back_cnt", "nige", "makuri", "sashi", "mark",
+    E = _read("entries.csv.gz", ["race_id", "car", "name", "pref", "term", "style", "score", "s_cnt", "back_cnt", "nige", "makuri", "sashi", "mark",
                                  "win_rate", "san_rate", "line_id", "line_pos", "line_size", "tactic"]).drop_duplicates(["race_id", "car"])
     F = _read("finish.csv.gz", ["race_id", "car", "rank", "kimarite", "sb"]).drop_duplicates(["race_id", "car"])
     G = _read("races.csv.gz", ["race_id", "date"]).drop_duplicates("race_id")
     E = E.rename(columns={"s_cnt": "s", "back_cnt": "b", "win_rate": "win", "san_rate": "san", "line_pos": "pos", "line_size": "lsize", "line_id": "line"})
     F["rank"] = _num(F["rank"]); F["B"] = F.sb.fillna("").astype(str).str.contains("B")
     X = E.merge(F, on=["race_id", "car"]).merge(G, on="race_id")
+    # 直近の調子：同じ選手の前走・前々走の着（落車・失格などは着なし＝悪い扱い）
+    from .ridermkt import key
+    X["k"] = [key(a, b, c) for a, b, c in X[["name", "pref", "term"]].values]
+    X = X.sort_values(["k", "date", "race_id"])
+    g = X.groupby("k")["rank"]
+    X["p1"], X["p2"] = g.shift(1), g.shift(2)
+    X["h1"] = X.groupby("k").cumcount() >= 1; X["h2"] = X.groupby("k").cumcount() >= 2
     X = X[X.pos.notna()]
     X = X[X.groupby("race_id").tactic.transform(lambda s: s.notna().any())]
     return X
@@ -158,7 +173,7 @@ def build(log=print):
             inf["date"] = str(R.date.iloc[0]); infos[rid] = inf
     log(f"シミュレーター：{len(infos)}レース（確認は {cut}〜）")
     W, chk = {}, {}
-    names = {1: BASE + CTX1, 2: BASE + CTX2, 3: BASE + CTX3}
+    names = {1: BASE + FORM + CTX1, 2: BASE + FORM + CTX2, 3: BASE + FORM + CTX3}
     for st in (1, 2, 3):
         for k in KS:
             tr, te = [], []
