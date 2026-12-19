@@ -350,7 +350,7 @@ table.ot td.evg{color:var(--good)}table.ot td.dn2{color:var(--red)}
 .lnj{align-self:center;margin-left:auto;border:1.5px solid var(--gold);background:transparent;color:var(--gold);border-radius:4px;font-size:12px;font-weight:900;padding:6px 8px}.lnj.in{grid-column:1/5;margin:6px 0 0;width:100%;background:#fff;color:var(--red);border-color:var(--red);font-size:13px;padding:8px}
 .ytl{font-size:15px;font-weight:900;margin:14px 0 6px}.yhint{text-align:center;color:var(--mute);font-size:13px;margin:10px 0 2px}.ybw{display:flex;flex-wrap:wrap;gap:6px}.yb1,.yb2{display:flex;flex-direction:column;align-items:center;gap:3px;border:2px solid var(--line);background:#fff;border-radius:8px;padding:8px 10px;min-width:96px}.ylc{display:flex;gap:2px}.yb1 small,.yb2 small{font-size:11.5px;color:var(--sub)}.yb2{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:4px 6px}.yb2 small{width:100%;text-align:center}.yb1.on,.yb2.on{border-color:var(--red);background:var(--red2)}.yres{display:grid;gap:6px}.yres>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.yl{font-size:12px;font-weight:900;color:#fff;background:var(--navy);border-radius:3px;padding:2px 8px}.ych{display:inline-flex;align-items:center;gap:3px}.ych em{font-style:normal;font-weight:900;font-family:var(--num);font-size:15px}.ybuy{border:2px solid var(--red);border-radius:8px;padding:10px;margin-top:10px;text-align:center}.ybt{font-size:12px;font-weight:900;color:var(--red)}.ybf{display:flex;align-items:center;justify-content:center;gap:4px;margin:6px 0;flex-wrap:wrap}.ybf i{font-style:normal;color:var(--mute)}.ybn{font-size:14px}.ybn b{font-size:17px}
 .obk{color:var(--mute);font-size:11px}.obr{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0 4px}.obp{display:flex;flex-direction:column;align-items:center;background:var(--card2);border-radius:4px;padding:3px 0}.obp small{font-size:10px;color:var(--mute)}.obp b{font-family:var(--num);font-size:18px;line-height:1.1}.obp b.top{color:var(--red)}.obcw{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 4px}.obc{font-size:11.5px;border:1px solid var(--line);border-radius:3px;padding:1px 6px;color:var(--sub);background:#fff}.obc.hot{border-color:var(--red);color:var(--red);font-weight:700}
-.vd{border:2px solid var(--navy);border-radius:6px;padding:8px 10px;margin:4px 0 10px}.vdh{font-weight:900;font-size:15px;margin-bottom:4px}.vdr{display:grid;grid-template-columns:52px 1fr;gap:8px;padding:6px 0;border-top:1px dashed var(--line)}.vdl{align-self:start;text-align:center;color:#fff;font-weight:900;font-size:14px;border-radius:4px;padding:4px 0}.vdc{display:flex;flex-direction:column;gap:4px}.vdi{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:6px;font-size:14px}.vdi em{font-style:normal;font-family:var(--num);font-weight:800;font-size:16px;text-align:right}.vdi small{grid-column:1/4;font-size:12px;color:var(--sub);margin-top:-2px}.vdf{font-size:11px;color:var(--mute);margin-top:4px}
+.vd{border:2px solid var(--navy);border-radius:6px;padding:8px 10px;margin:4px 0 10px}.vdh{font-weight:900;font-size:15px;margin-bottom:4px}.vdr{display:grid;grid-template-columns:52px 1fr;gap:8px;padding:6px 0;border-top:1px dashed var(--line)}.vdl{align-self:start;text-align:center;color:#fff;font-weight:900;font-size:14px;border-radius:4px;padding:4px 0}.vdc{display:flex;flex-direction:column;gap:4px}.vdi{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:6px;font-size:14px}.vdi em{font-style:normal;font-family:var(--num);font-weight:800;font-size:16px;text-align:right}.vdi small{grid-column:1/4;font-size:12px;color:var(--sub);margin-top:-2px}.vdw{color:var(--red);font-weight:700}.vdg{color:var(--good);font-weight:700}.vdf{font-size:11px;color:var(--mute);margin-top:4px}
 .kod{margin:12px 0 4px;border:1px solid var(--line);border-radius:6px;padding:8px 10px}.kod summary{font-size:13px;font-weight:900;color:var(--navy);cursor:pointer}.kod summary small{font-weight:400;color:var(--mute);margin-left:6px}
 .ktl{font-size:12px;font-weight:900;color:var(--red);margin:10px 0 4px}.ktb{display:flex;align-items:center;gap:4px;font-size:16px;padding:6px 4px;border-bottom:1px solid var(--line)}.ktb i{font-style:normal;color:var(--mute);margin:0 1px}.ktb .mk{font-weight:900;color:var(--red);width:20px}.ktb .o{margin-left:auto;font-family:var(--num);font-weight:900}
 .ktf{font-size:11px;color:var(--mute);margin-top:8px;line-height:1.6}.morebtn{display:block;width:100%;border:1px dashed var(--navy);background:#fff;color:var(--navy);border-radius:6px;padding:12px;font-weight:900;font-size:14px;margin:12px 0;font-family:inherit}
@@ -2009,7 +2009,10 @@ function verdictHTML(r) {
   const keep = ord.filter(c => !come.includes(c) && !cut.includes(c));
   const sc = R.map(x => num(x.score)).sort((a, b) => b - a), mxB = Math.max(...R.map(x => num(x.b))), mxS = Math.max(...R.map(x => num(x.s)));
   const T = (r.tenkai || []).slice().sort((a, b) => b.p - a.p), star = T[0]?.line || [];
+  const form = x => { const h = (x.hist || []).slice(-2).map(z => parseInt(z.r)).filter(v => !isNaN(v)); const fall = (x.hist || []).slice(-2).some(z => /落|失|棄/.test(z.r || ""));
+    if (fall) return ["bad", "直近に落車・棄権"]; if (h.length === 2 && h.every(v => v >= 6)) return ["bad", `調子落ち（直近2走 ${h.join("着・")}着）`]; if (h.length === 2 && h.every(v => v <= 2)) return ["good", `好調（直近2走 ${h.join("着・")}着）`]; return null; };
   const why = (c, good) => { const x = Lm.get(c), v = typeof eviOf === "function" ? (eviOf(x) || {}) : {}, rk = sc.indexOf(num(x.score)) + 1, out = [];
+    const fm = form(x); if (fm && fm[0] === "bad" && good) out.push(`<span class="vdw">注意：${fm[1]}</span>`); if (fm && fm[0] === "good" && !good) out.push(`<span class="vdg">${fm[1]}</span>`);
     const pv = typeof prevOf === "function" ? prevOf(r, x) : null, pr = pv ? pv.x.o.indexOf(pv.car) + 1 : null;
     if (good) {
       if (rk === 1) out.push("得点1位"); else if (rk === 2) out.push("得点2位");
@@ -2017,16 +2020,16 @@ function verdictHTML(r) {
       if (mxB > 0 && num(x.b) === mxB) out.push(`B${num(x.b)}回で最多`);
       if (v.oshi && "SA".includes(v.oshi[0])) out.push(`押し切り力${v.oshi[0]}`);
       if (v.maku && "SA".includes(v.maku[0]) && !star.includes(c)) out.push(`捲り届き力${v.maku[0]}`);
-      if (pr && pr <= 2) out.push(`前走${pr}着`);
+      if (fm && fm[0] === "good") out.push(fm[1]); else if (pr && pr <= 2) out.push(`前走${pr}着`);
     } else {
       if (rk === n) out.push("得点最下位"); else if (rk >= n - 1) out.push(`得点${rk}位`);
       if ((x.lsize || 1) > 1 && x.pos >= 3) out.push("ラインの3番手");
       if ((x.lsize || 1) <= 1 && num(x.nige) + num(x.makuri) === 0) out.push("単騎で自力なし");
       if (v.maku && "CD".includes(v.maku[0]) && x.pos === 1) out.push(`捲り届き力${v.maku[0]}`);
       if (!star.includes(c) && x.pos === 2 && (x.lsize || 1) > 1) out.push("ラインが主導権を取りにくい");
-      if (pr && pr >= 6) out.push(`前走${pr}着`);
+      if (fm && fm[0] === "bad") out.push(fm[1]); else if (pr && pr >= 6) out.push(`前走${pr}着`);
     }
-    return out.slice(0, 2).join("・"); };
+    return out.slice(0, 3).join("・"); };
   const row = (lab, cls, cs, good) => cs.length ? `<div class="vdr"><span class="vdl ${cls}">${lab}</span><div class="vdc">${cs.map(c => { const y = why(c, good);
     return `<span class="vdi">${car(c, "md")}<b>${esc((Lm.get(c)?.name || "").slice(0, 4))}</b><em>${Math.round(t3(c) * 100)}%</em>${y ? `<small>${y}</small>` : ""}</span>`; }).join("")}</div></div>` : "";
   return `<div class="vd"><div class="vdh">EV BANKの判定</div>${row("来る", "g5", come, true)}${row("押さえ", "g3", keep, true)}${cut.length ? row("切る", "g1", cut, false) : `<div class="vdr"><span class="vdl g1">切る</span><div class="vdc"><span class="vdi" style="grid-template-columns:1fr">なし。全員が3着以内22%以上で、切れる選手がいない混戦です。</span></div></div>`}
@@ -2596,7 +2599,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "431fa7ca2e9b81c1946082ef87d1d648ea4fe43937827ab57e07a5c911aca628";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-19-1700";
+const APPV = "2026-12-19-2255";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
