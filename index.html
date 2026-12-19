@@ -1972,7 +1972,7 @@ function powerHTML(r) {
     const fp = front.get(l.join("-")), lab = l.length > 1 ? `${l.join("-")}ライン` : `${l[0]}番 単騎`;
     const rows = l.map(c => { const x = L.get(c), q = S0.fin[ix.get(c)].map(v => v / S0.N), t3 = q[0] + q[1] + q[2];
       // 絞り込みの札：軸・相手・ヒモ・消し
-      const tag = t3 >= .5 ? ["来る", "s4"] : t3 >= .36 ? ["押さえ", "s3"] : ["切る", "s1"];
+      const tag = t3 >= .5 ? ["来る", "s4"] : t3 >= .22 ? ["押さえ", "s3"] : ["切る", "s1"];
       const rk = sc.indexOf(num(x.score)) + 1, jr = num(x.nige) + num(x.makuri), oi = num(x.sashi) + num(x.mark);
       const typ = jr + oi === 0 ? "—" : jr >= oi * 1.5 ? "自力" : oi >= jr * 1.5 ? "追込" : "自在";
       const pv = typeof prevOf === "function" ? prevOf(r, x) : null, pvr = pv ? pv.x.o.indexOf(pv.car) + 1 : null;
@@ -1996,7 +1996,7 @@ function powerHTML(r) {
   return `<div class="ktl">出走表と力くらべ（ラインの並び順・来る／押さえ／切る）</div>
     <div class="ktt">一番強いのは${nm(top)}（3着以内 10回に${Math.round(p3(top) * 10)}回）。一番弱いのは${nm(low)}（10回に${Math.round(p3(low) * 10)}回）。</div>
     ${blocks}
-    <div class="ktf" style="margin-top:4px">札：来る＝3着以内50%以上、押さえ＝36%以上、切る＝36%未満（シミュレーター1万回）。赤い数字は各着で一番高い選手。並びは周回中の予想（前受け→中団→後ろ攻め）。決まり手は最近2着以内に入ったときの戦法の回数、Sはスタートで前を取った回数、Bは最終バックを先頭で通った回数です。<br>S〜Dは<b>EV BANK独自の物差し</b>（直近1年・全選手の上位1割がS、次の2割がA、中ほど4割がB、次の2割がC、下位1割がD）。押し切り力・捲り届き力・番手の仕事度は、1年目で決めた段階が2年目でもそのまま差になったことを確かめています（押し切り力：Sは82%残り、Dは57%）。展開不問度は、シミュレーターで一番悪い展開でも3着以内の割合がどれだけ残るか。</div>`;
+    <div class="ktf" style="margin-top:4px">札：来る＝3着以内50%以上、押さえ＝22%以上、切る＝22%未満（シミュレーター1万回）。赤い数字は各着で一番高い選手。並びは周回中の予想（前受け→中団→後ろ攻め）。決まり手は最近2着以内に入ったときの戦法の回数、Sはスタートで前を取った回数、Bは最終バックを先頭で通った回数です。<br>S〜Dは<b>EV BANK独自の物差し</b>（直近1年・全選手の上位1割がS、次の2割がA、中ほど4割がB、次の2割がC、下位1割がD）。押し切り力・捲り届き力・番手の仕事度は、1年目で決めた段階が2年目でもそのまま差になったことを確かめています（押し切り力：Sは82%残り、Dは57%）。展開不問度は、シミュレーターで一番悪い展開でも3着以内の割合がどれだけ残るか。</div>`;
 }
 /* ---- EV BANKの判定：来る・押さえ・切る を言い切る（シミュレーター1万回の3着以内と、出走表の数字から理由） ---- */
 function verdictHTML(r) {
@@ -2005,7 +2005,7 @@ function verdictHTML(r) {
   const t3 = c => { const f = SB.fin[ix.get(c)]; return f ? (f[0] + f[1] + f[2]) / SB.N : 0; }, w1 = c => (SB.fin[ix.get(c)]?.[0] || 0) / SB.N;
   const ord = SB.cars.slice().sort((a, b) => t3(b) - t3(a));
   const come = ord.filter(c => t3(c) >= .5).slice(0, 3); if (come.length < 2) for (const c of ord) { if (come.length >= 2) break; if (!come.includes(c)) come.push(c); }
-  const cut = ord.filter(c => !come.includes(c) && t3(c) < .36);
+  const cut = ord.filter(c => !come.includes(c) && t3(c) < .22);
   const keep = ord.filter(c => !come.includes(c) && !cut.includes(c));
   const sc = R.map(x => num(x.score)).sort((a, b) => b - a), mxB = Math.max(...R.map(x => num(x.b))), mxS = Math.max(...R.map(x => num(x.s)));
   const T = (r.tenkai || []).slice().sort((a, b) => b.p - a.p), star = T[0]?.line || [];
@@ -2029,8 +2029,8 @@ function verdictHTML(r) {
     return out.slice(0, 2).join("・"); };
   const row = (lab, cls, cs, good) => cs.length ? `<div class="vdr"><span class="vdl ${cls}">${lab}</span><div class="vdc">${cs.map(c => { const y = why(c, good);
     return `<span class="vdi">${car(c, "md")}<b>${esc((Lm.get(c)?.name || "").slice(0, 4))}</b><em>${Math.round(t3(c) * 100)}%</em>${y ? `<small>${y}</small>` : ""}</span>`; }).join("")}</div></div>` : "";
-  return `<div class="vd"><div class="vdh">EV BANKの判定</div>${row("来る", "g5", come, true)}${row("押さえ", "g3", keep, true)}${row("切る", "g1", cut, false)}
-    <div class="vdf">%は3着以内に入る確率（シミュレーター1万回）。来る＝3着以内50%以上（少なくとも上位2人）、切る＝36%未満。</div></div>`;
+  return `<div class="vd"><div class="vdh">EV BANKの判定</div>${row("来る", "g5", come, true)}${row("押さえ", "g3", keep, true)}${cut.length ? row("切る", "g1", cut, false) : `<div class="vdr"><span class="vdl g1">切る</span><div class="vdc"><span class="vdi" style="grid-template-columns:1fr">なし。全員が3着以内22%以上で、切れる選手がいない混戦です。</span></div></div>`}
+    <div class="vdf">%は3着以内に入る確率（シミュレーター1万回）。来る＝3着以内50%以上（少なくとも上位2人）、切る＝22%未満。12/12〜15の1,941人で確かめると、「来る」の選手は71%、「押さえ」は37%、「切る」は11%が実際に3着以内に来ました。</div></div>`;
 }
 /* EV BANKの予想：オッズを使わず、並び・展開・選手の成績と癖から（AIの見込み r.riders[].p と展開 r.tenkai） */
 function styleShort(x) {   // 走りの性格を短い言葉で（予想の理由に添える）
@@ -2596,7 +2596,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "431fa7ca2e9b81c1946082ef87d1d648ea4fe43937827ab57e07a5c911aca628";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-19-1630";
+const APPV = "2026-12-19-1700";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
