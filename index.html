@@ -2030,7 +2030,7 @@ function verdictHTML(r) {
   const row = (lab, cls, cs, good) => cs.length ? `<div class="vdr"><span class="vdl ${cls}">${lab}</span><div class="vdc">${cs.map(c => { const y = why(c, good);
     return `<span class="vdi">${car(c, "md")}<b>${esc((Lm.get(c)?.name || "").slice(0, 4))}</b><em>${Math.round(t3(c) * 100)}%</em>${y ? `<small>${y}</small>` : ""}</span>`; }).join("")}</div></div>` : "";
   return `<div class="vd"><div class="vdh">EV BANKの判定</div>${row("来る", "g5", come, true)}${row("押さえ", "g3", keep, true)}${cut.length ? row("切る", "g1", cut, false) : `<div class="vdr"><span class="vdl g1">切る</span><div class="vdc"><span class="vdi" style="grid-template-columns:1fr">なし。全員が3着以内22%以上で、切れる選手がいない混戦です。</span></div></div>`}
-    <div class="vdf">%は3着以内に入る確率（シミュレーター1万回）。来る＝3着以内50%以上（少なくとも上位2人）、切る＝22%未満。12/12〜15の1,941人で確かめると、「来る」の選手は71%、「押さえ」は37%、「切る」は11%が実際に3着以内に来ました。</div></div>`;
+    <div class="vdf">%は3着以内に入る確率（シミュレーター1万回）。来る＝3着以内50%以上（少なくとも上位2人）、切る＝22%未満。12/12〜15の1,941人で確かめると、「来る」の選手は71%、「押さえ」は35%、「切る」は11%が実際に3着以内に来ました。</div></div>`;
 }
 /* EV BANKの予想：オッズを使わず、並び・展開・選手の成績と癖から（AIの見込み r.riders[].p と展開 r.tenkai） */
 function styleShort(x) {   // 走りの性格を短い言葉で（予想の理由に添える）
