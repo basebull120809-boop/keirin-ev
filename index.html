@@ -2542,7 +2542,14 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 /* 承認制：合言葉（SHA-256で照合。一度入ればこの端末では次から聞かない） */
 const GATE = "431fa7ca2e9b81c1946082ef87d1d648ea4fe43937827ab57e07a5c911aca628";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
+/* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
+const APPV = "2026-12-19-1515";
+async function checkAppVersion() {
+  try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
+    if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
+}
 function start() {
+  checkAppVersion(); setInterval(checkAppVersion, 5 * 60000);
   document.getElementById("gate")?.remove();
   fromHash();
   load();
