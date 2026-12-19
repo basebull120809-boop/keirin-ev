@@ -348,6 +348,7 @@ table.ot td.evg{color:var(--good)}table.ot td.dn2{color:var(--red)}
 .pvr{border-top:1px solid var(--line2);padding:7px 0}.pvr.on{background:var(--goldbg)}.pvh{display:flex;align-items:center;gap:6px;font-size:14px}.pvd{font-size:11.5px;color:var(--mute)}.pvk{margin-left:auto;font-family:var(--num);font-weight:800;font-size:16px;color:var(--sub)}.pvk.in{color:var(--red)}.pvh .kmw{margin-left:6px}.pvt{font-size:12.5px;color:var(--ink);margin-top:2px;line-height:1.6}
 .yqw{display:grid;gap:5px}.yq{display:block;text-align:left;border:2px solid var(--line);background:#fff;border-radius:6px;padding:7px 10px}.yq.on{border-color:var(--red);background:var(--red2)}.yqt{display:inline-flex;align-items:center;gap:3px;font-weight:900;font-size:14px}.yq small{display:block;font-size:11.5px;color:var(--sub);margin-top:2px}.yr{display:flex;align-items:center;gap:6px;padding:5px 0;border-top:1px dashed var(--line2);font-size:14px}.yb{margin-left:auto;display:flex;gap:4px}.yb button{border:1.5px solid var(--line);background:#fff;border-radius:4px;font-size:12px;font-weight:700;padding:3px 8px;color:var(--sub)}.yb button.on.up{background:var(--good);border-color:var(--good);color:#fff}.yb button.on.dn{background:var(--gold);border-color:var(--gold);color:#fff}.yb button.on.ko{background:var(--navy);border-color:var(--navy);color:#fff}.ptb td em{display:block;font-style:normal;font-size:10.5px;line-height:1}.ptb td em.up{color:var(--good)}.ptb td em.dn{color:var(--red)}.ybk{border:1px solid var(--line);border-radius:6px;padding:6px 8px;margin:6px 0}.ybh{font-size:13.5px;margin-bottom:4px}.ybh b{font-size:16px;color:var(--red)}.ybh small{color:var(--mute);margin-left:4px}.kmk small{font-size:10px;color:var(--mute);margin-left:3px}.kmk.yg{border-color:var(--good);background:#e8f6ee}
 .lnj{align-self:center;margin-left:auto;border:1.5px solid var(--gold);background:transparent;color:var(--gold);border-radius:4px;font-size:12px;font-weight:900;padding:6px 8px}.lnj.in{grid-column:1/5;margin:6px 0 0;width:100%;background:#fff;color:var(--red);border-color:var(--red);font-size:13px;padding:8px}
+.ytl{font-size:15px;font-weight:900;margin:14px 0 6px}.yhint{text-align:center;color:var(--mute);font-size:13px;margin:10px 0 2px}.ybw{display:flex;flex-wrap:wrap;gap:6px}.yb1,.yb2{display:flex;flex-direction:column;align-items:center;gap:3px;border:2px solid var(--line);background:#fff;border-radius:8px;padding:8px 10px;min-width:96px}.ylc{display:flex;gap:2px}.yb1 small,.yb2 small{font-size:11.5px;color:var(--sub)}.yb2{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:4px 6px}.yb2 small{width:100%;text-align:center}.yb1.on,.yb2.on{border-color:var(--red);background:var(--red2)}.yres{display:grid;gap:6px}.yres>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.yl{font-size:12px;font-weight:900;color:#fff;background:var(--navy);border-radius:3px;padding:2px 8px}.ych{display:inline-flex;align-items:center;gap:3px}.ych em{font-style:normal;font-weight:900;font-family:var(--num);font-size:15px}.ybuy{border:2px solid var(--red);border-radius:8px;padding:10px;margin-top:10px;text-align:center}.ybt{font-size:12px;font-weight:900;color:var(--red)}.ybf{display:flex;align-items:center;justify-content:center;gap:4px;margin:6px 0;flex-wrap:wrap}.ybf i{font-style:normal;color:var(--mute)}.ybn{font-size:14px}.ybn b{font-size:17px}
 .kod{margin:12px 0 4px;border:1px solid var(--line);border-radius:6px;padding:8px 10px}.kod summary{font-size:13px;font-weight:900;color:var(--navy);cursor:pointer}.kod summary small{font-weight:400;color:var(--mute);margin-left:6px}
 .ktl{font-size:12px;font-weight:900;color:var(--red);margin:10px 0 4px}.ktb{display:flex;align-items:center;gap:4px;font-size:16px;padding:6px 4px;border-bottom:1px solid var(--line)}.ktb i{font-style:normal;color:var(--mute);margin:0 1px}.ktb .mk{font-weight:900;color:var(--red);width:20px}.ktb .o{margin-left:auto;font-family:var(--num);font-weight:900}
 .ktf{font-size:11px;color:var(--mute);margin-top:8px;line-height:1.6}.morebtn{display:block;width:100%;border:1px dashed var(--navy);background:#fff;color:var(--navy);border-radius:6px;padding:12px;font-weight:900;font-size:14px;margin:12px 0;font-family:inherit}
@@ -1605,48 +1606,44 @@ function flowSVG(r, S0) {
     <svg viewBox="0 0 ${W} ${Math.max(H, ...[...PL.values(), ...PR.values()].map(p => p.y + p.h + 1))}" style="width:100%;display:block">${ribbons}${left}${right}</svg>
     <div class="fll">${leg}</div><div class="note" style="margin:2px 0 0">帯が太いほどよく起きる形。帯の色が決まり方です。</div>`;
 }
-/* ---- 読みナビ：自分の読み（主導権・決まり方・消し・上げ下げ）を選ぶと、1万回走らせ直して確率と買い目にする ---- */
+/* ---- 読みナビ（かんたん版）：①前を取るライン → ②1着 を選ぶだけで、2着・3着の候補と買い目を出す ---- */
+const YM = { rid: null, li: null, w: null, cache: new Map() };
+function yomiSim(r, li) { const k = String(li); if (!YM.cache.has(k)) YM.cache.set(k, simRace(r, li, null, new Set())); return YM.cache.get(k); }
 function yomiHTML(r) {
   if (r.noNara || !r.tenkai?.length || !SIMM) return "";
-  const S1 = simEnsure(r), B0 = simBase(r); if (!S1 || !B0) return "";
-  const Lm = new Map(r.riders.map(x => [x.car, x])), nm = c => `${car(c)}${esc((Lm.get(c)?.name || "").slice(0, 4))}`, num = v => +v || 0;
-  const lname = l => l.length > 1 ? `${l.join("-")}ライン` : `${l[0]}番`, ten = v => Math.round(v * 10);
-  const ev = x => eviOf(x) || {}, gr = (x, k) => ev(x)[k]?.[0] || "—";
-  // ① 主導権
+  if (YM.rid !== String(r.race_id)) { YM.rid = String(r.race_id); YM.li = null; YM.w = null; YM.cache = new Map(); }
+  const Lm = new Map(r.riders.map(x => [x.car, x])), nm = c => `${car(c, "md")}<b>${esc((Lm.get(c)?.name || "").slice(0, 4))}</b>`, ten = v => Math.round(v * 10);
+  const pc = v => `${Math.round(v * 100)}%`;
   const T = r.tenkai.map((t, i) => [t, i]).filter(([t]) => t.p >= .02).sort((a, b) => b[0].p - a[0].p);
-  const q1 = T.map(([t, i]) => { const h = Lm.get(t.line[0]) || {};
-    return `<button class="yq${SIMS.li === i ? " on" : ""}" data-sl="${i}"><span class="yqt">${t.line.map(c => car(c)).join("")}</span><small>EV BANKの見込み10回に${ten(t.p)}回・先頭のB${num(h.b)}回・S${num(h.s)}回・押し切り力${gr(h, "oshi")}</small></button>`; }).join("");
-  // ② 決まり方（選んだライン、なければ一番のライン）
-  const tl = SIMS.li != null ? r.tenkai[SIMS.li] : T[0]?.[0], L = tl?.line || [];
-  const bante = Lm.get(L[1]), oth = r.riders.filter(x => !L.includes(x.car)), bestMk = oth.map(x => [x, ev(x).maku]).filter(([, v]) => v).sort((a, b) => "SABCD".indexOf(a[1][0]) - "SABCD".indexOf(b[1][0]))[0];
-  const KD = { nige: [`${L[0]}番が逃げ切る`, `先頭の押し切り力${gr(Lm.get(L[0]) || {}, "oshi")}`], bante: [`番手${L[1] ? `の${L[1]}番` : ""}が差す`, bante ? `番手の仕事度${gr(bante, "shigoto")}（低いほど自分だけ来る）` : "番手なし"],
-    makuri: ["別線が捲る", bestMk ? `捲り届き力が一番高いのは${bestMk[0].car}番（${bestMk[1][0]}）` : ""], sashi: ["別線が差す", "後ろの追込の差し"] };
-  const q2 = [["-", "おまかせ", "EV BANKの見込みどおり"], ...SIMK.map(k => [k, KD[k][0], `見込み10回に${ten(tl?.out?.[k] || 0)}回・${KD[k][1]}`])]
-    .map(([k, a, b]) => `<button class="yq${(SIMS.k || "-") === k ? " on" : ""}" data-sk="${k}"><span class="yqt">${a}</span><small>${b}</small></button>`).join("");
-  // ③ 選手の気配（上げ・下げ・消し）
-  const q3 = r.riders.slice().sort((a, b) => a.car - b.car).map(x => { const a = SIMS.adj.get(x.car) || 0, o = SIMS.out.has(x.car);
-    return `<div class="yr">${nm(x.car)}<span class="yb"><button class="${a > 0 ? "on up" : ""}" data-ya="${x.car}:1">買える</button><button class="${a < 0 ? "on dn" : ""}" data-ya="${x.car}:-1">不安</button><button class="${o ? "on ko" : ""}" data-so="${x.car}">消し</button></span></div>`; }).join("");
-  // ④ 結果：いつもどおりと比べた確率
-  const bi = new Map(B0.cars.map((c, i) => [c, i])), N = S1.N;
-  const rows = S1.cars.map((c, i) => [c, S1.fin[i]]).sort((a, b) => b[1][0] - a[1][0]).map(([c, f]) => { const b = B0.fin[bi.get(c)] || [0, 0, 0], p = v => Math.round(v / N * 100);
-    const d1 = p(f[0]) - p(b[0]), d3 = p(f[0] + f[1] + f[2]) - p(b[0] + b[1] + b[2]);
-    const dd = d => Math.abs(d) >= 3 ? `<em class="${d > 0 ? "up" : "dn"}">${d > 0 ? "+" : ""}${d}</em>` : "";
-    return `<tr><td>${car(c)}${esc((Lm.get(c)?.name || "").slice(0, 3))}</td><td>${p(f[0])}<small>%</small>${dd(d1)}</td><td>${p(f[1])}<small>%</small></td><td>${p(f[2])}<small>%</small></td><td>${p(f[0] + f[1] + f[2])}<small>%</small>${dd(d3)}</td></tr>`; }).join("");
-  // ⑤ 買い目：当たりやすい順に積み、3点・6点・10点で何回当たるか。締切前なら、読みが当たれば割安な目に印
-  const O = oddsOf(r), tri = [...S1.tri].sort((a, b) => b[1] - a[1]);
-  const steps = [3, 6, 10].map(n => { const ks = tri.slice(0, n), h = ks.reduce((x, [, v]) => x + v, 0);
-    return `<div class="ybk"><div class="ybh"><b>${n}点</b>で 10回に${ten(h / N)}回 当たる<small>（1万回中${h.toLocaleString()}回）</small></div><div class="kmc">${ks.map(([k, v]) => { const o = O?.o.get(k), good = o && o * v / N >= 1.2;
-      return `<span class="kmk${good ? " yg" : ""}">${k.split("-").map(c => car(c)).join("<i>▶</i>")}${o ? `<small>${o.toFixed(0)}倍${good ? "◎" : ""}</small>` : ""}</span>`; }).join("")}</div></div>`; }).join("");
-  const reads = [SIMS.li != null ? `主導権は${lname(r.tenkai[SIMS.li].line)}` : "", SIMS.k ? `${SIMKN[SIMS.k]}で決まる` : "", ...[...SIMS.adj].map(([c, a]) => `${c}番${a > 0 ? "は買える" : "は不安"}`), SIMS.out.size ? `${[...SIMS.out].join("・")}番を消し` : ""].filter(Boolean);
-  return `<div class="card yomi"><div class="h2">読みナビ <small>自分の読みを数字にする</small></div>
-    <div class="ktt">${reads.length ? `<b>あなたの読み：</b>${reads.join("・")}　<button class="kmw" data-sreset="1">読みを消す</button>` : "下の①〜③で自分の読みを選ぶと、その読みで1万回走らせ直して、確率と買い目を出します。選ばなければEV BANKの見込みどおりです。"}</div>
-    <div class="ktl">① 主導権を取るのは？</div><div class="yqw">${q1}</div>
-    <div class="ktl">② ${lname(L)}が主導権なら、どう決まる？</div><div class="yqw">${q2}</div>
-    <details class="sqd"${SIMS.adj.size || SIMS.out.size ? " open" : ""}><summary>③ 選手の気配（買える・不安・消し）</summary>${q3}<div class="note" style="margin:2px 0 0">短評・前回の走り・当日の気配から、自分の判断で選んでください。「買える」は来やすく、「不安」は来にくくして走らせます。</div></details>
-    <div class="ktl">④ この読みだと（%・EV BANKの見込みより3以上動いた所に±）</div>
-    <table class="ptb"><tr><th></th><th>1着</th><th>2着</th><th>3着</th><th>3着以内</th></tr>${rows}</table>
-    <div class="ktl">⑤ この読みの買い目（当たりやすい順）</div>${steps}
-    <div class="note">${O ? "◎＝この読みが当たるなら、今のオッズが割安な目（読みでの当たる見込み×オッズが1.2以上）。" : "締切前にオッズが出ると、この読みで割安な目に◎を付けます。"}読みが外れれば当たりません。読みの確からしさは自分で判断してください。</div></div>`;
+  // ① 前を取るライン
+  const q1 = T.map(([t, i]) => `<button class="yb1${YM.li === i ? " on" : ""}" data-yl="${i}"><span class="ylc">${t.line.map(c => car(c, "md")).join("")}</span><small>EV BANKは10回に${ten(t.p)}回</small></button>`).join("");
+  let body = `<div class="yhint">↑ 前を取ると思うラインを押してください</div>`;
+  if (YM.li != null) {
+    const S1 = yomiSim(r, YM.li); if (!S1) return "";
+    const RW = { nige: "逃げ切り", bante: "番手から", makuri: "捲り", sashi: "差し" };
+    const how = new Map(); for (const e of S1.scen.values()) for (const [c, v] of e.win) { const m = how.get(c) || {}; m[e.k] = (m[e.k] || 0) + v; how.set(c, m); }
+    const ws = S1.cars.map((c, i) => [c, S1.fin[i][0] / S1.N]).sort((a, b) => b[1] - a[1]).filter(([, v]) => v >= .03).slice(0, 5);
+    const q2 = ws.map(([c, v]) => { const m = how.get(c) || {}, k = Object.keys(m).sort((a, b) => m[b] - m[a])[0];
+      return `<button class="yb2${YM.w === c ? " on" : ""}" data-yw="${c}">${nm(c)}<small>${k ? RW[k] : ""}・${pc(v)}</small></button>`; }).join("");
+    body = `<div class="ytl">② そのとき、1着は誰だと思う？</div><div class="ybw">${q2}</div>`;
+    if (YM.w != null) {
+      const s2 = new Map(), s3 = new Map(), pair = new Map(); let t = 0;
+      for (const [k, v] of S1.tri) { const [a, b, c] = k.split("-").map(Number); if (a !== YM.w) continue; t += v; s2.set(b, (s2.get(b) || 0) + v); s3.set(c, (s3.get(c) || 0) + v); pair.set(k, v); }
+      const top2 = [...s2].sort((a, b) => b[1] - a[1]).slice(0, 3), top3 = [...s3].sort((a, b) => b[1] - a[1]).slice(0, 4);
+      const chips = (arr) => arr.map(([c, v]) => `<span class="ych">${car(c, "md")}<em>${pc(v / t)}</em></span>`).join("");
+      // おすすめ：2着上位2人 × 3着上位3人
+      const f2 = top2.slice(0, 2).map(x => x[0]), f3 = top3.slice(0, 3).map(x => x[0]), ks = [];
+      for (const b of f2) for (const c of f3) if (b !== c) ks.push(`${YM.w}-${b}-${c}`);
+      const h = ks.reduce((x, k) => x + (pair.get(k) || 0), 0) / t;
+      body += `<div class="ytl">③ ${YM.w}番が1着なら</div>
+        <div class="yres"><div><span class="yl">2着</span>${chips(top2)}</div><div><span class="yl">3着</span>${chips(top3)}</div></div>
+        <div class="ybuy"><div class="ybt">この読みの買い目</div><div class="ybf">${car(YM.w, "md")}<i>▶</i>${f2.map(c => car(c, "md")).join("")}<i>▶</i>${f3.map(c => car(c, "md")).join("")}</div>
+          <div class="ybn"><b>${ks.length}点</b>　${YM.w}番が1着なら<b>10回に${ten(h)}回</b>当たる</div></div>`;
+    }
+  }
+  return `<div class="card yomi"><div class="h2">読みナビ <small>自分の読みで買い目を作る</small></div>
+    <div class="ytl" style="margin-top:0">① どのラインが前を取ると思う？</div><div class="ybw">${q1}</div>${body}
+    ${YM.li != null ? `<button class="kmw" data-yreset="1" style="margin-top:8px">最初からやり直す</button>` : ""}</div>`;
 }
 function simEnsure(r) {   // 読み（主導権・決まり方・消し・上げ下げ）に合わせた1万回をそろえる
   if (SIMS.rid !== String(r.race_id)) { SIMS.rid = String(r.race_id); SIMS.li = null; SIMS.k = null; SIMS.out = new Set(); SIMS.adj = new Map(); SIMS.key = null; }
@@ -2390,7 +2387,7 @@ function openVenue(v) {
 
 /* ---- 操作 ---- */
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-v],[data-venue],[data-strat],[data-nota],[data-tbl],[data-easy],[data-pk],[data-wl],[data-wk],[data-sl],[data-sk],[data-so],[data-splay],[data-srun],[data-sreset],[data-kw],[data-rplay],[data-pv],[data-ya],[data-jump],#openall,#back,#menu,#mClose,#mReload,#mAbout,#fabUp,#fabType,#prev,#nextR");
+  const t = e.target.closest("[data-v],[data-venue],[data-strat],[data-nota],[data-tbl],[data-easy],[data-pk],[data-wl],[data-wk],[data-sl],[data-sk],[data-so],[data-splay],[data-srun],[data-sreset],[data-kw],[data-rplay],[data-pv],[data-ya],[data-jump],[data-yl],[data-yw],[data-yreset],#openall,#back,#menu,#mClose,#mReload,#mAbout,#fabUp,#fabType,#prev,#nextR");
   if (!t) { if (e.target.id === "sheet") $("#sheet").hidden = true; return; }
   if (t.dataset.v) { if (t.dataset.v === "race" && !S.venue && venuesOf().length) return openVenue(venuesOf()[0]); return go(t.dataset.v); }
   if (t.dataset.venue) return openVenue(t.dataset.venue);
@@ -2401,6 +2398,9 @@ document.addEventListener("click", e => {
   if (t.dataset.pk) { const [i, c] = t.dataset.pk.split(":").map(Number); PK.a[i].has(c) ? PK.a[i].delete(c) : PK.a[i].add(c); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (t.dataset.splay) { const r = raceOf(S.venue, S.rno); if (r) simPlay(r); return; }
   if (t.dataset.srun) { simRun(); return; }
+  if (t.dataset.yl) { const i = +t.dataset.yl; YM.li = YM.li === i ? null : i; YM.w = null; SIMS.li = YM.li; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  if (t.dataset.yw) { const c = +t.dataset.yw; YM.w = YM.w === c ? null : c; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  if (t.dataset.yreset) { YM.li = null; YM.w = null; SIMS.li = null; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (t.dataset.jump) { const e = document.querySelector("." + t.dataset.jump); if (e) window.scrollTo({ top: e.getBoundingClientRect().top + window.scrollY - document.querySelector(".hdr").offsetHeight - 8, behavior: "smooth" }); return; }
   if (t.dataset.ya) { const [c, a] = t.dataset.ya.split(":").map(Number); SIMS.adj.get(c) === a ? SIMS.adj.delete(c) : SIMS.adj.set(c, a); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (t.dataset.pv) { const c = +t.dataset.pv; PV.sel = PV.sel === c ? null : c; const y = window.scrollY; render(); window.scrollTo(0, y);
@@ -2546,7 +2546,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "431fa7ca2e9b81c1946082ef87d1d648ea4fe43937827ab57e07a5c911aca628";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-19-1525";
+const APPV = "2026-12-19-1545";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
