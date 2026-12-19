@@ -351,6 +351,7 @@ table.ot td.evg{color:var(--good)}table.ot td.dn2{color:var(--red)}
 .ytl{font-size:15px;font-weight:900;margin:14px 0 6px}.yhint{text-align:center;color:var(--mute);font-size:13px;margin:10px 0 2px}.ybw{display:flex;flex-wrap:wrap;gap:6px}.yb1,.yb2{display:flex;flex-direction:column;align-items:center;gap:3px;border:2px solid var(--line);background:#fff;border-radius:8px;padding:8px 10px;min-width:96px}.ylc{display:flex;gap:2px}.yb1 small,.yb2 small{font-size:11.5px;color:var(--sub)}.yb2{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:4px 6px}.yb2 small{width:100%;text-align:center}.yb1.on,.yb2.on{border-color:var(--red);background:var(--red2)}.yres{display:grid;gap:6px}.yres>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.yl{font-size:12px;font-weight:900;color:#fff;background:var(--navy);border-radius:3px;padding:2px 8px}.ych{display:inline-flex;align-items:center;gap:3px}.ych em{font-style:normal;font-weight:900;font-family:var(--num);font-size:15px}.ybuy{border:2px solid var(--red);border-radius:8px;padding:10px;margin-top:10px;text-align:center}.ybt{font-size:12px;font-weight:900;color:var(--red)}.ybf{display:flex;align-items:center;justify-content:center;gap:4px;margin:6px 0;flex-wrap:wrap}.ybf i{font-style:normal;color:var(--mute)}.ybn{font-size:14px}.ybn b{font-size:17px}
 .obk{color:var(--mute);font-size:11px}.obr{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0 4px}.obp{display:flex;flex-direction:column;align-items:center;background:var(--card2);border-radius:4px;padding:3px 0}.obp small{font-size:10px;color:var(--mute)}.obp b{font-family:var(--num);font-size:18px;line-height:1.1}.obp b.top{color:var(--red)}.obcw{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 4px}.obc{font-size:11.5px;border:1px solid var(--line);border-radius:3px;padding:1px 6px;color:var(--sub);background:#fff}.obc.hot{border-color:var(--red);color:var(--red);font-weight:700}
 .vd{border:2px solid var(--navy);border-radius:6px;padding:8px 10px;margin:4px 0 10px}.vdh{font-weight:900;font-size:15px;margin-bottom:4px}.vdr{display:grid;grid-template-columns:52px 1fr;gap:8px;padding:6px 0;border-top:1px dashed var(--line)}.vdl{align-self:start;text-align:center;color:#fff;font-weight:900;font-size:14px;border-radius:4px;padding:4px 0}.vdc{display:flex;flex-direction:column;gap:4px}.vdi{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:6px;font-size:14px}.vdi em{font-style:normal;font-family:var(--num);font-weight:800;font-size:16px;text-align:right}.vdi small{grid-column:1/4;font-size:12px;color:var(--sub);margin-top:-2px}.vdw{color:var(--red);font-weight:700}.vdg{color:var(--good);font-weight:700}.vdf{font-size:11px;color:var(--mute);margin-top:4px}
+.sgc{border:2px solid var(--gold);border-radius:6px;padding:8px 10px;margin:0 0 10px;background:var(--goldbg)}.sgh{font-weight:900;font-size:15px}.sgh small{font-weight:400;font-size:11px;color:var(--sub);margin-left:6px}.sgn{font-size:13px;color:var(--sub);margin-top:4px}.sgr{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:6px;padding:6px 0;border-top:1px dashed var(--line);font-size:14px}.sgb{font-size:12px;font-weight:900;color:#fff;border-radius:3px;padding:2px 7px}.sgr.up .sgb{background:var(--good)}.sgr.dn .sgb{background:var(--red)}.sgt{grid-column:1/4;font-size:12.5px;line-height:1.6}.sgt small{display:block;color:var(--mute);font-size:11px}
 .kod{margin:12px 0 4px;border:1px solid var(--line);border-radius:6px;padding:8px 10px}.kod summary{font-size:13px;font-weight:900;color:var(--navy);cursor:pointer}.kod summary small{font-weight:400;color:var(--mute);margin-left:6px}
 .ktl{font-size:12px;font-weight:900;color:var(--red);margin:10px 0 4px}.ktb{display:flex;align-items:center;gap:4px;font-size:16px;padding:6px 4px;border-bottom:1px solid var(--line)}.ktb i{font-style:normal;color:var(--mute);margin:0 1px}.ktb .mk{font-weight:900;color:var(--red);width:20px}.ktb .o{margin-left:auto;font-family:var(--num);font-weight:900}
 .ktf{font-size:11px;color:var(--mute);margin-top:8px;line-height:1.6}.morebtn{display:block;width:100%;border:1px dashed var(--navy);background:#fff;color:var(--navy);border-radius:6px;padding:12px;font-weight:900;font-size:14px;margin:12px 0;font-family:inherit}
@@ -2001,6 +2002,41 @@ function powerHTML(r) {
     ${blocks}
     <div class="ktf" style="margin-top:4px">札：来る＝3着以内50%以上、押さえ＝22%以上、切る＝22%未満（シミュレーター1万回）。赤い数字は各着で一番高い選手。並びは周回中の予想（前受け→中団→後ろ攻め）。決まり手は最近2着以内に入ったときの戦法の回数、Sはスタートで前を取った回数、Bは最終バックを先頭で通った回数です。<br>S〜Dは<b>EV BANK独自の物差し</b>（直近1年・全選手の上位1割がS、次の2割がA、中ほど4割がB、次の2割がC、下位1割がD）。押し切り力・捲り届き力・番手の仕事度は、1年目で決めた段階が2年目でもそのまま差になったことを確かめています（押し切り力：Sは82%残り、Dは57%）。展開不問度は、シミュレーターで一番悪い展開でも3着以内の割合がどれだけ残るか。</div>`;
 }
+/* ---- EV BANKシグナル：独自の観点（前日の走り・ギア・ラインの組み方＝番組）。過去2年で人気より来る／来ない形だけ ---- */
+const VPREF = {"函館": "北海道", "青森": "青森", "いわき平": "福島", "弥彦": "新潟", "前橋": "群馬", "取手": "茨城", "宇都宮": "栃木", "大宮": "埼玉", "西武園": "埼玉", "京王閣": "東京", "立川": "東京", "松戸": "千葉", "千葉": "千葉", "川崎": "神奈川", "平塚": "神奈川", "小田原": "神奈川", "伊東": "静岡", "静岡": "静岡", "名古屋": "愛知", "岐阜": "岐阜", "大垣": "岐阜", "豊橋": "愛知", "富山": "富山", "松阪": "三重", "四日市": "三重", "福井": "福井", "奈良": "奈良", "向日町": "京都", "和歌山": "和歌山", "岸和田": "大阪", "玉野": "岡山", "広島": "広島", "防府": "山口", "高松": "香川", "小松島": "徳島", "高知": "高知", "松山": "愛媛", "小倉": "福岡", "久留米": "福岡", "武雄": "佐賀", "佐世保": "長崎", "別府": "大分", "熊本": "熊本"};
+const REGION = {"北海道": "北日本", "青森": "北日本", "岩手": "北日本", "宮城": "北日本", "秋田": "北日本", "山形": "北日本", "福島": "北日本", "茨城": "関東", "栃木": "関東", "群馬": "関東", "埼玉": "関東", "長野": "関東", "新潟": "関東", "千葉": "南関東", "東京": "南関東", "神奈川": "南関東", "静岡": "南関東", "山梨": "南関東", "愛知": "中部", "岐阜": "中部", "三重": "中部", "富山": "中部", "石川": "中部", "福井": "中部", "滋賀": "近畿", "京都": "近畿", "大阪": "近畿", "兵庫": "近畿", "奈良": "近畿", "和歌山": "近畿", "岡山": "中国", "広島": "中国", "山口": "中国", "鳥取": "中国", "島根": "中国", "香川": "四国", "徳島": "四国", "愛媛": "四国", "高知": "四国", "福岡": "九州", "佐賀": "九州", "長崎": "九州", "熊本": "九州", "大分": "九州", "宮崎": "九州", "鹿児島": "九州", "沖縄": "九州"};
+const regOf = p => REGION[String(p || "").replace(/[　\s]/g, "")] || null;
+function signalsOf(r) {
+  const R = r.riders, out = new Map(), add = (c, sgn, name, txt, ev) => { const a = out.get(c) || []; a.push({ sgn, name, txt, ev }); out.set(c, a); };
+  const md = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`, yday = (() => { const t = new Date(Y.date + "T12:00:00+09:00"); t.setDate(t.getDate() - 1); return t.toISOString().slice(0, 10); })();
+  for (const x of R) {
+    const pv = typeof prevOf === "function" ? prevOf(r, x) : null;
+    if (pv && pv.d === yday && pv.x.v === r.venue && pv.x.B === pv.car && x.pos === 1 && SEN_T.includes(x.tactic))
+      add(x.car, 1, "前日主導権", `前日（${md(pv.d)} ${pv.x.no}R）にバック先頭。今日も先行`, "前日に主導権を取った先行は、1着が人気で100回のはずが108回");
+    const g0 = pv?.x.gr?.[pv.car], g1 = +x.gear;
+    if (g0 && g1 && g1 < g0 - .005) add(x.car, -1, "ギア下げ", `前走${g0.toFixed(2)} → 今日${g1.toFixed(2)}`, "ギアを下げた選手は、1着が人気で100回のはずが84回");
+  }
+  // ラインの組み方（番組）：同じ地区の3車ライン
+  for (const l of (r.lines || []).filter(l => l.cars.length === 3)) {
+    const rg = l.cars.map(c => regOf(R.find(x => x.car === c)?.pref)); if (!rg[0] || !rg.every(v => v === rg[0])) continue;
+    add(l.cars[0], 1, "結束ライン", `${rg[0]}でまとまった3車ラインの先頭`, "同じ地区の3車ラインの先頭は、1着が人気で100回のはずが108回");
+    add(l.cars[1], -1, "結束ラインの番手", "仲間の先頭を残して2着に回りがち", "同じ地区のラインの番手は、1着が人気で100回のはずが95回");
+  }
+  // アウェーの1強：勝率1位の自力の先頭が地元地区でなく、相手に地元地区の3車以上のライン
+  const vr = regOf(VPREF[r.venue]), jir = R.filter(x => x.pos === 1 && ["先行", "押え先", "カマシ", "まくり", "自在"].includes(x.tactic));
+  const top = jir.sort((a, b) => (+b.win || 0) - (+a.win || 0))[0], maxw = Math.max(...R.map(x => +x.win || 0));
+  if (top && vr && (+top.win || 0) === maxw && regOf(top.pref) !== vr) {
+    const big = (r.lines || []).find(l => l.cars.length >= 3 && !l.cars.includes(top.car) && l.cars.every(c => regOf(R.find(x => x.car === c)?.pref) === vr));
+    if (big) add(top.car, -1, "アウェーの1強", `勝率1位だが地元地区ではなく、相手に地元地区の${big.cars.join("-")}ライン`, "この形の1強は、1着が人気で100回のはずが97回");
+  }
+  return out;
+}
+function signalHTML(r) {
+  if (r.noNara) return "";
+  const S = signalsOf(r); if (!S.size) return `<div class="sgc"><div class="sgh">EV BANKシグナル</div><div class="sgn">このレースに当てはまる独自の形はありません。</div></div>`;
+  const Lm = new Map(r.riders.map(x => [x.car, x]));
+  return `<div class="sgc"><div class="sgh">EV BANKシグナル <small>市場が見落としている形（過去2年）</small></div>${[...S].sort((a, b) => a[0] - b[0]).map(([c, a]) => a.map(z => `<div class="sgr ${z.sgn > 0 ? "up" : "dn"}"><span class="sgb">${z.sgn > 0 ? "↑" : "↓"} ${z.name}</span>${car(c, "md")}<b>${esc((Lm.get(c)?.name || "").slice(0, 4))}</b><div class="sgt">${z.txt}<small>${z.ev}</small></div></div>`).join("")).join("")}</div>`;
+}
 /* ---- EV BANKの判定：来る・押さえ・切る を言い切る（シミュレーター1万回の3着以内と、出走表の数字から理由） ---- */
 function verdictHTML(r) {
   const SB = simBase(r); if (!SB || r.noNara) return "";
@@ -2124,7 +2160,7 @@ function predHTML(r) {
     return `<tr${f >= 0 ? ' class="hitbg"' : ""}><td>${car(x.car)}${esc((x.name || "").slice(0, 3))}${f >= 0 ? `<b class="smr">${f + 1}着</b>` : ""}</td>${q.map((v, j) => `<td class="${v === mx[j] ? "top" : ""}">${pc(v)}<small>%</small></td>`).join("")}<td>${pc(q[0] + q[1] + q[2])}<small>%</small></td></tr>`; }).join("")}</table>` : "";
   const one = hx ? `<div class="p1box"><span>1着予想</span>${car(hx.car, "md")}<b>${esc((hx.name || "").slice(0, 5))}</b><em>10回に${ten(hp)}回</em><div class="p1n">${oneNote}</div>${two}<button class="lnj in" data-jump="yomi">自分の読みで確率を変える（読みナビ）▼</button></div>
     <div class="ktl">着順の確率（全員・シミュレーター1万回）</div>${tbl}` : "";
-  return `${verdictHTML(r)}${one}${tale ? `<div class="ktl">展開の予想</div><div class="ktt">${tale}</div>` : ""}
+  return `${verdictHTML(r)}${signalHTML(r)}${one}${tale ? `<div class="ktl">展開の予想</div><div class="ktt">${tale}</div>` : ""}
     ${by.length ? `<div class="ktl">着の予想</div>${pick.map(row).join("")}` : ""}`;
 }
 /* 1着が決まったときの2着・3着の候補：研究の予想（なければAI）から、1着を固定した見込みと「どこまで広げれば何割押さえられるか」 */
@@ -2602,7 +2638,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "431fa7ca2e9b81c1946082ef87d1d648ea4fe43937827ab57e07a5c911aca628";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-20-0010";
+const APPV = "2026-12-20-0200";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}

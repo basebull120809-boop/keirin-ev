@@ -41,11 +41,12 @@ def build_day(date, log=print):
             rs = {str(int(c)): str(t) for c, t in zip(R.car, R.reason) if isinstance(t, str) and t.strip()}
             e = E[E.race_id == rid]
             nm = {str(int(c)): key(a, b, t) for c, a, b, t in zip(e.car, e.name, e.pref, e.term)} if len(e) else {}
+            gr = {str(int(c)): float(g) for c, g in zip(e.car, e.get("gear", [])) if pd.notna(g)} if len(e) and "gear" in e else {}
             ln = []
             if len(e) and "line_id" in e:
                 for _, g2 in e.dropna(subset=["line_id"]).groupby("line_id"):
                     ln.append([int(c) for c in g2.sort_values("line_pos").car])
-            out[rid] = dict(v=VN.get(str(Gi.venue.get(rid, "")), str(Gi.venue.get(rid, ""))), no=int(Gi.race_no.get(rid, 0) or 0), nm=nm, ln=ln, o=[int(c) for c in R.car], B=int(b.iloc[0]) if len(b) else None, S=int(s.iloc[0]) if len(s) else None,
+            out[rid] = dict(v=VN.get(str(Gi.venue.get(rid, "")), str(Gi.venue.get(rid, ""))), no=int(Gi.race_no.get(rid, 0) or 0), nm=nm, gr=gr, ln=ln, o=[int(c) for c in R.car], B=int(b.iloc[0]) if len(b) else None, S=int(s.iloc[0]) if len(s) else None,
                             k=str(w.kimarite.iloc[0]) if len(w) and isinstance(w.kimarite.iloc[0], str) else None, rs=rs)
     if not out:
         return 0
