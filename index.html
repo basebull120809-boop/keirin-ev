@@ -346,6 +346,7 @@ table.ot td.evg{color:var(--good)}table.ot td.dn2{color:var(--red)}
 .ptb{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed;margin-bottom:6px}.ptb th{font-size:11px;color:var(--mute);font-weight:700;padding:3px;text-align:right}.ptb th:first-child{width:34%}.ptb td{padding:5px 4px;text-align:right;font-family:var(--num);font-size:16px;font-weight:700;border-bottom:1px solid var(--line2)}.ptb td small{font-size:10px;color:var(--mute);margin-left:1px}.ptb td:first-child{text-align:left;font-family:inherit;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden}.ptb td.top{color:var(--red);background:var(--red2)}
 .rpc{display:grid;gap:4px;margin:6px 0;font-size:13.5px;line-height:1.7}.rpl{display:inline-block;font-size:11px;font-weight:900;padding:1px 7px;border-radius:3px;margin-right:6px;background:var(--b4);color:var(--sub)}.rpl.real{background:var(--navy);color:#fff}.rps{display:flex;flex-direction:column;gap:3px;font-size:13px}.rps span{display:flex;align-items:center;gap:6px}
 .pvr{border-top:1px solid var(--line2);padding:7px 0}.pvr.on{background:var(--goldbg)}.pvh{display:flex;align-items:center;gap:6px;font-size:14px}.pvd{font-size:11.5px;color:var(--mute)}.pvk{margin-left:auto;font-family:var(--num);font-weight:800;font-size:16px;color:var(--sub)}.pvk.in{color:var(--red)}.pvh .kmw{margin-left:6px}.pvt{font-size:12.5px;color:var(--ink);margin-top:2px;line-height:1.6}
+.yqw{display:grid;gap:5px}.yq{display:block;text-align:left;border:2px solid var(--line);background:#fff;border-radius:6px;padding:7px 10px}.yq.on{border-color:var(--red);background:var(--red2)}.yqt{display:inline-flex;align-items:center;gap:3px;font-weight:900;font-size:14px}.yq small{display:block;font-size:11.5px;color:var(--sub);margin-top:2px}.yr{display:flex;align-items:center;gap:6px;padding:5px 0;border-top:1px dashed var(--line2);font-size:14px}.yb{margin-left:auto;display:flex;gap:4px}.yb button{border:1.5px solid var(--line);background:#fff;border-radius:4px;font-size:12px;font-weight:700;padding:3px 8px;color:var(--sub)}.yb button.on.up{background:var(--good);border-color:var(--good);color:#fff}.yb button.on.dn{background:var(--gold);border-color:var(--gold);color:#fff}.yb button.on.ko{background:var(--navy);border-color:var(--navy);color:#fff}.ptb td em{display:block;font-style:normal;font-size:10.5px;line-height:1}.ptb td em.up{color:var(--good)}.ptb td em.dn{color:var(--red)}.ybk{border:1px solid var(--line);border-radius:6px;padding:6px 8px;margin:6px 0}.ybh{font-size:13.5px;margin-bottom:4px}.ybh b{font-size:16px;color:var(--red)}.ybh small{color:var(--mute);margin-left:4px}.kmk small{font-size:10px;color:var(--mute);margin-left:3px}.kmk.yg{border-color:var(--good);background:#e8f6ee}
 .kod{margin:12px 0 4px;border:1px solid var(--line);border-radius:6px;padding:8px 10px}.kod summary{font-size:13px;font-weight:900;color:var(--navy);cursor:pointer}.kod summary small{font-weight:400;color:var(--mute);margin-left:6px}
 .ktl{font-size:12px;font-weight:900;color:var(--red);margin:10px 0 4px}.ktb{display:flex;align-items:center;gap:4px;font-size:16px;padding:6px 4px;border-bottom:1px solid var(--line)}.ktb i{font-style:normal;color:var(--mute);margin:0 1px}.ktb .mk{font-weight:900;color:var(--red);width:20px}.ktb .o{margin-left:auto;font-family:var(--num);font-weight:900}
 .ktf{font-size:11px;color:var(--mute);margin-top:8px;line-height:1.6}.morebtn{display:block;width:100%;border:1px dashed var(--navy);background:#fff;color:var(--navy);border-radius:6px;padding:12px;font-weight:900;font-size:14px;margin:12px 0;font-family:inherit}
@@ -1419,8 +1420,8 @@ function tensakuHTML(r) {
 const WI = { rid: null, li: null, k: null };
 /* ---- レースシミュレーター（3つのレイヤー）：展開シナリオ r.tenkai（主導権・決まり方・場の特性）× site/sim_model.json（誰が1・2・3着か）で仮想レースを1万回 ---- */
 const SIMK = ["nige", "bante", "makuri", "sashi"], SIMKN = { nige: "逃げ切り", bante: "番手から", makuri: "別線の捲り", sashi: "別線の差し" };
-const SIMS = { rid: null, li: null, k: null, out: new Set(), cache: null, key: null };
-function simRace(r, li, kk, out) {
+const SIMS = { rid: null, li: null, k: null, out: new Set(), adj: new Map(), cache: null, key: null };
+function simRace(r, li, kk, out, adj = null) {   // adj：車番→+1（買える）/−1（不安）。各段階の選ばれやすさに足す
   if (!SIMM || !r.tenkai || !r.tenkai.length) return null;
   const R = r.riders.filter(x => !out.has(x.car)).slice().sort((a, b) => a.car - b.car); if (R.length < 3) return null;
   const cars = R.map(x => x.car), n = cars.length, ix = new Map(cars.map((c, i) => [c, i]));
@@ -1434,7 +1435,7 @@ function simRace(r, li, kk, out) {
   if (li != null) T = T.filter(t => t.i === li);
   const Zt = T.reduce((a, t) => a + t.p, 0); if (!Zt) return null;
   const W = SIMM.w, dot = (w, f) => { let z = 0; for (const k in w) z += w[k] * (f[k] || 0); return z; };
-  const util = (st, k, j, ctx) => dot(W[`${st}_${k}`], Object.assign({}, F[j], ctx));
+  const util = (st, k, j, ctx) => dot(W[`${st}_${k}`], Object.assign({}, F[j], ctx)) + (adj ? (adj.get(cars[j]) || 0) * .7 : 0);
   let seed = 20261213; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
   const pickW = w => { let s = 0; for (const v of w) s += v; let x = rnd() * s; for (let i = 0; i < w.length; i++) { x -= w[i]; if (x <= 0) return i; } return w.length - 1; };
   const sm = z => { const m = Math.max(...z); return z.map(v => Math.exp(v - m)); };
@@ -1602,13 +1603,61 @@ function flowSVG(r, S0) {
     <svg viewBox="0 0 ${W} ${Math.max(H, ...[...PL.values(), ...PR.values()].map(p => p.y + p.h + 1))}" style="width:100%;display:block">${ribbons}${left}${right}</svg>
     <div class="fll">${leg}</div><div class="note" style="margin:2px 0 0">帯が太いほどよく起きる形。帯の色が決まり方です。</div>`;
 }
+/* ---- 読みナビ：自分の読み（主導権・決まり方・消し・上げ下げ）を選ぶと、1万回走らせ直して確率と買い目にする ---- */
+function yomiHTML(r) {
+  if (r.noNara || !r.tenkai?.length || !SIMM) return "";
+  const S1 = simEnsure(r), B0 = simBase(r); if (!S1 || !B0) return "";
+  const Lm = new Map(r.riders.map(x => [x.car, x])), nm = c => `${car(c)}${esc((Lm.get(c)?.name || "").slice(0, 4))}`, num = v => +v || 0;
+  const lname = l => l.length > 1 ? `${l.join("-")}ライン` : `${l[0]}番`, ten = v => Math.round(v * 10);
+  const ev = x => eviOf(x) || {}, gr = (x, k) => ev(x)[k]?.[0] || "—";
+  // ① 主導権
+  const T = r.tenkai.map((t, i) => [t, i]).filter(([t]) => t.p >= .02).sort((a, b) => b[0].p - a[0].p);
+  const q1 = T.map(([t, i]) => { const h = Lm.get(t.line[0]) || {};
+    return `<button class="yq${SIMS.li === i ? " on" : ""}" data-sl="${i}"><span class="yqt">${t.line.map(c => car(c)).join("")}</span><small>EV BANKの見込み10回に${ten(t.p)}回・先頭のB${num(h.b)}回・S${num(h.s)}回・押し切り力${gr(h, "oshi")}</small></button>`; }).join("");
+  // ② 決まり方（選んだライン、なければ一番のライン）
+  const tl = SIMS.li != null ? r.tenkai[SIMS.li] : T[0]?.[0], L = tl?.line || [];
+  const bante = Lm.get(L[1]), oth = r.riders.filter(x => !L.includes(x.car)), bestMk = oth.map(x => [x, ev(x).maku]).filter(([, v]) => v).sort((a, b) => "SABCD".indexOf(a[1][0]) - "SABCD".indexOf(b[1][0]))[0];
+  const KD = { nige: [`${L[0]}番が逃げ切る`, `先頭の押し切り力${gr(Lm.get(L[0]) || {}, "oshi")}`], bante: [`番手${L[1] ? `の${L[1]}番` : ""}が差す`, bante ? `番手の仕事度${gr(bante, "shigoto")}（低いほど自分だけ来る）` : "番手なし"],
+    makuri: ["別線が捲る", bestMk ? `捲り届き力が一番高いのは${bestMk[0].car}番（${bestMk[1][0]}）` : ""], sashi: ["別線が差す", "後ろの追込の差し"] };
+  const q2 = [["-", "おまかせ", "EV BANKの見込みどおり"], ...SIMK.map(k => [k, KD[k][0], `見込み10回に${ten(tl?.out?.[k] || 0)}回・${KD[k][1]}`])]
+    .map(([k, a, b]) => `<button class="yq${(SIMS.k || "-") === k ? " on" : ""}" data-sk="${k}"><span class="yqt">${a}</span><small>${b}</small></button>`).join("");
+  // ③ 選手の気配（上げ・下げ・消し）
+  const q3 = r.riders.slice().sort((a, b) => a.car - b.car).map(x => { const a = SIMS.adj.get(x.car) || 0, o = SIMS.out.has(x.car);
+    return `<div class="yr">${nm(x.car)}<span class="yb"><button class="${a > 0 ? "on up" : ""}" data-ya="${x.car}:1">買える</button><button class="${a < 0 ? "on dn" : ""}" data-ya="${x.car}:-1">不安</button><button class="${o ? "on ko" : ""}" data-so="${x.car}">消し</button></span></div>`; }).join("");
+  // ④ 結果：いつもどおりと比べた確率
+  const bi = new Map(B0.cars.map((c, i) => [c, i])), N = S1.N;
+  const rows = S1.cars.map((c, i) => [c, S1.fin[i]]).sort((a, b) => b[1][0] - a[1][0]).map(([c, f]) => { const b = B0.fin[bi.get(c)] || [0, 0, 0], p = v => Math.round(v / N * 100);
+    const d1 = p(f[0]) - p(b[0]), d3 = p(f[0] + f[1] + f[2]) - p(b[0] + b[1] + b[2]);
+    const dd = d => Math.abs(d) >= 3 ? `<em class="${d > 0 ? "up" : "dn"}">${d > 0 ? "+" : ""}${d}</em>` : "";
+    return `<tr><td>${car(c)}${esc((Lm.get(c)?.name || "").slice(0, 3))}</td><td>${p(f[0])}<small>%</small>${dd(d1)}</td><td>${p(f[1])}<small>%</small></td><td>${p(f[2])}<small>%</small></td><td>${p(f[0] + f[1] + f[2])}<small>%</small>${dd(d3)}</td></tr>`; }).join("");
+  // ⑤ 買い目：当たりやすい順に積み、3点・6点・10点で何回当たるか。締切前なら、読みが当たれば割安な目に印
+  const O = oddsOf(r), tri = [...S1.tri].sort((a, b) => b[1] - a[1]);
+  const steps = [3, 6, 10].map(n => { const ks = tri.slice(0, n), h = ks.reduce((x, [, v]) => x + v, 0);
+    return `<div class="ybk"><div class="ybh"><b>${n}点</b>で 10回に${ten(h / N)}回 当たる<small>（1万回中${h.toLocaleString()}回）</small></div><div class="kmc">${ks.map(([k, v]) => { const o = O?.o.get(k), good = o && o * v / N >= 1.2;
+      return `<span class="kmk${good ? " yg" : ""}">${k.split("-").map(c => car(c)).join("<i>▶</i>")}${o ? `<small>${o.toFixed(0)}倍${good ? "◎" : ""}</small>` : ""}</span>`; }).join("")}</div></div>`; }).join("");
+  const reads = [SIMS.li != null ? `主導権は${lname(r.tenkai[SIMS.li].line)}` : "", SIMS.k ? `${SIMKN[SIMS.k]}で決まる` : "", ...[...SIMS.adj].map(([c, a]) => `${c}番${a > 0 ? "は買える" : "は不安"}`), SIMS.out.size ? `${[...SIMS.out].join("・")}番を消し` : ""].filter(Boolean);
+  return `<div class="card yomi"><div class="h2">読みナビ <small>自分の読みを数字にする</small></div>
+    <div class="ktt">${reads.length ? `<b>あなたの読み：</b>${reads.join("・")}　<button class="kmw" data-sreset="1">読みを消す</button>` : "下の①〜③で自分の読みを選ぶと、その読みで1万回走らせ直して、確率と買い目を出します。選ばなければEV BANKの見込みどおりです。"}</div>
+    <div class="ktl">① 主導権を取るのは？</div><div class="yqw">${q1}</div>
+    <div class="ktl">② ${lname(L)}が主導権なら、どう決まる？</div><div class="yqw">${q2}</div>
+    <details class="sqd"${SIMS.adj.size || SIMS.out.size ? " open" : ""}><summary>③ 選手の気配（買える・不安・消し）</summary>${q3}<div class="note" style="margin:2px 0 0">短評・前回の走り・当日の気配から、自分の判断で選んでください。「買える」は来やすく、「不安」は来にくくして走らせます。</div></details>
+    <div class="ktl">④ この読みだと（%・EV BANKの見込みより3以上動いた所に±）</div>
+    <table class="ptb"><tr><th></th><th>1着</th><th>2着</th><th>3着</th><th>3着以内</th></tr>${rows}</table>
+    <div class="ktl">⑤ この読みの買い目（当たりやすい順）</div>${steps}
+    <div class="note">${O ? "◎＝この読みが当たるなら、今のオッズが割安な目（読みでの当たる見込み×オッズが1.2以上）。" : "締切前にオッズが出ると、この読みで割安な目に◎を付けます。"}読みが外れれば当たりません。読みの確からしさは自分で判断してください。</div></div>`;
+}
+function simEnsure(r) {   // 読み（主導権・決まり方・消し・上げ下げ）に合わせた1万回をそろえる
+  if (SIMS.rid !== String(r.race_id)) { SIMS.rid = String(r.race_id); SIMS.li = null; SIMS.k = null; SIMS.out = new Set(); SIMS.adj = new Map(); SIMS.key = null; }
+  const key = `${SIMS.li}|${SIMS.k}|${[...SIMS.out].sort().join(",")}|${[...SIMS.adj].sort().join(",")}`;
+  if (SIMS.key !== key + r.race_id) { SIMS.cache = simRace(r, SIMS.li, SIMS.k, SIMS.out, SIMS.adj.size ? SIMS.adj : null); SIMS.key = key + r.race_id; }
+  return SIMS.cache;
+}
+const yomiOn = () => SIMS.li != null || SIMS.k || SIMS.out.size || SIMS.adj.size;
 function simHTML2(r) {
   cancelAnimationFrame(SIMA.raf); cancelAnimationFrame(SIMA.raf2); SIMA.busyTill = 0;   // 描き直すときは動きを止める（古い絵を動かし続けない）
   if (r.noNara || !r.tenkai || !r.tenkai.length) return "";
   if (!SIMM) return "";
-  if (SIMS.rid !== String(r.race_id)) { SIMS.rid = String(r.race_id); SIMS.li = null; SIMS.k = null; SIMS.out = new Set(); SIMS.key = null; }
-  const key = `${SIMS.li}|${SIMS.k}|${[...SIMS.out].sort().join(",")}`;
-  if (SIMS.key !== key + r.race_id) { SIMS.cache = simRace(r, SIMS.li, SIMS.k, SIMS.out); SIMS.key = key + r.race_id; }
+  simEnsure(r);
   const S0 = SIMS.cache;
   const Lm = new Map(r.riders.map(x => [x.car, x])), nm = c => `${car(c)}${esc((Lm.get(c)?.name || "").slice(0, 4))}`, xr = resOf(r);
   const lname = l => l.length > 1 ? `${l.join("-")}ライン` : `${l[0]}番（単騎）`;
@@ -1675,7 +1724,7 @@ function simHTML2(r) {
     <button class="sbtn main" data-splay="1">▶ 走らせる</button>
     <div id="simlog" class="smlog"></div>
     ${head}
-    ${ctl}
+    <div class="note" style="margin:6px 0 0">${yomiOn() ? "上の「読みナビ」で選んだ読みで走らせています。" : "上の「読みナビ」で自分の読みを選ぶと、その読みで走らせ直します。"}</div>
     <details class="sqd"><summary>1万回の早送り</summary>
     <div id="simbars" class="sbw" style="height:${cars.length * 30}px">${bars}</div>
     <button class="sbtn" data-srun="1">⏩ 1万回を早送りで見る</button><small id="simcnt" style="display:none"></small>
@@ -2087,8 +2136,8 @@ function renderRace() {
   if (!S.venue || !venuesOf().includes(S.venue)) return renderAll();
   const r = raceOf(S.venue, S.rno);
   if (!r) return `<div class="empty">レースが見つかりません</div>`;
-  if (S.easy) return easyBar() + replayHTML(r) + ketsuronHTML(r) + prevHTML(r) + simHTML2(r) + kumiHTML(r) + testHTML(r) + naraHTML(r) + storyHTML(r) + `<button class="morebtn" data-easy="0">くわしいデータを見る（研究・展開・オッズ・選手など）</button>`;
-  return easyBar() + replayHTML(r) + ketsuronHTML(r) + prevHTML(r) + simHTML2(r) + kumiHTML(r) + testHTML(r) + trendHTML(r) + aiHTML(r) + proHTML(r) + researchHTML(r) + rsmHTML(r) + tenkaiHTML(r) + storyHTML(r) + simHTML(r) + oddsHTML(r) + naraHTML(r) + bankHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
+  if (S.easy) return easyBar() + replayHTML(r) + ketsuronHTML(r) + yomiHTML(r) + prevHTML(r) + simHTML2(r) + kumiHTML(r) + testHTML(r) + naraHTML(r) + storyHTML(r) + `<button class="morebtn" data-easy="0">くわしいデータを見る（研究・展開・オッズ・選手など）</button>`;
+  return easyBar() + replayHTML(r) + ketsuronHTML(r) + yomiHTML(r) + prevHTML(r) + simHTML2(r) + kumiHTML(r) + testHTML(r) + trendHTML(r) + aiHTML(r) + proHTML(r) + researchHTML(r) + rsmHTML(r) + tenkaiHTML(r) + storyHTML(r) + simHTML(r) + oddsHTML(r) + naraHTML(r) + bankHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
 }
 
 /* ---- 攻略 ---- */
@@ -2339,7 +2388,7 @@ function openVenue(v) {
 
 /* ---- 操作 ---- */
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-v],[data-venue],[data-strat],[data-nota],[data-tbl],[data-easy],[data-pk],[data-wl],[data-wk],[data-sl],[data-sk],[data-so],[data-splay],[data-srun],[data-sreset],[data-kw],[data-rplay],[data-pv],#openall,#back,#menu,#mClose,#mReload,#mAbout,#fabUp,#fabType,#prev,#nextR");
+  const t = e.target.closest("[data-v],[data-venue],[data-strat],[data-nota],[data-tbl],[data-easy],[data-pk],[data-wl],[data-wk],[data-sl],[data-sk],[data-so],[data-splay],[data-srun],[data-sreset],[data-kw],[data-rplay],[data-pv],[data-ya],#openall,#back,#menu,#mClose,#mReload,#mAbout,#fabUp,#fabType,#prev,#nextR");
   if (!t) { if (e.target.id === "sheet") $("#sheet").hidden = true; return; }
   if (t.dataset.v) { if (t.dataset.v === "race" && !S.venue && venuesOf().length) return openVenue(venuesOf()[0]); return go(t.dataset.v); }
   if (t.dataset.venue) return openVenue(t.dataset.venue);
@@ -2350,13 +2399,14 @@ document.addEventListener("click", e => {
   if (t.dataset.pk) { const [i, c] = t.dataset.pk.split(":").map(Number); PK.a[i].has(c) ? PK.a[i].delete(c) : PK.a[i].add(c); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (t.dataset.splay) { const r = raceOf(S.venue, S.rno); if (r) simPlay(r); return; }
   if (t.dataset.srun) { simRun(); return; }
+  if (t.dataset.ya) { const [c, a] = t.dataset.ya.split(":").map(Number); SIMS.adj.get(c) === a ? SIMS.adj.delete(c) : SIMS.adj.set(c, a); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (t.dataset.pv) { const c = +t.dataset.pv; PV.sel = PV.sel === c ? null : c; const y = window.scrollY; render(); window.scrollTo(0, y);
     const r = raceOf(S.venue, S.rno), x = r?.riders.find(z => z.car === c), e = x && prevOf(r, x);
     if (e && PV.sel === c) { const X = e.x, rr = { race_id: e.rid, lines: (X.ln || []).map(l => ({ cars: l })), riders: Object.entries(X.nm).map(([k]) => ({ car: +k })), tenkai: [] }; RPL[e.rid] = X; const I = replayInfo(rr); delete RPL[e.rid]; if (I) setTimeout(() => simPlay(rr, { svgId: "prevtrack", sp: I.sp, O0: I.O0, O3: I.O3, cars: I.cars }), 50); }
     return; }
   if (t.dataset.rplay) { const r = raceOf(S.venue, S.rno), I = r && replayInfo(r); if (I) simPlay(r, { svgId: "reptrack", sp: I.sp, O0: I.O0, O3: I.O3, cars: I.cars }); return; }
   if (t.dataset.kw) { const k = t.dataset.kw; KM.wide.has(k) ? KM.wide.delete(k) : KM.wide.add(k); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
-  if (t.dataset.sreset) { SIMS.li = null; SIMS.k = null; SIMS.out = new Set(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  if (t.dataset.sreset) { SIMS.li = null; SIMS.k = null; SIMS.out = new Set(); SIMS.adj = new Map(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (t.dataset.sl) { SIMS.li = t.dataset.sl === "-" || SIMS.li === +t.dataset.sl ? null : +t.dataset.sl; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (t.dataset.sk) { SIMS.k = t.dataset.sk === "-" ? null : t.dataset.sk; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (t.dataset.so) { const c = +t.dataset.so; SIMS.out.has(c) ? SIMS.out.delete(c) : SIMS.out.add(c); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
