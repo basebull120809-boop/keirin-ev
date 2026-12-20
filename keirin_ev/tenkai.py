@@ -29,6 +29,8 @@ STY = {"逃": 3, "両": 2, "追": 1}
 GR = {"GP": 6, "G1": 5, "G2": 4, "G3": 3, "F1": 2, "F2": 1, "S1": 2, "S2": 2, "A1": 1, "A2": 1, "A3": 1, "L1": 1}
 _M = None
 _STY = None
+_MBS = None
+RACE_S = {}   # race_id → {前受けのライン: {ライン: 主導権の見込み}}
 
 
 def _num(s):
@@ -202,6 +204,8 @@ def dataset():
     L = line_table(E, G)
     L = L.merge(b, on="race_id").merge(w, on="race_id").merge(G[["race_id", "date"]], on="race_id")
     L["y_b"] = [br in c for br, c in zip(L.b_rider, L.cars)]
+    sr = F[F.sb.fillna("").astype(str).str.contains("S")].drop_duplicates("race_id").set_index("race_id").car
+    L["is_s"] = [float(x in c) if pd.notna(x) else np.nan for x, c in zip(L.race_id.map(sr), L.cars)]
     L = L[L.groupby("race_id").y_b.transform("sum") == 1]
     # 決着（主導権ラインの行だけ）
     def out(r):
@@ -260,6 +264,8 @@ def train(log=print):
     with open(os.path.join(MODEL_DIR, "tenkai_venue.json"), "w", encoding="utf-8") as fp:
         json.dump(vt, fp, ensure_ascii=False)
     ma = lgb.train(pa, lgb.Dataset(L[FEATS_B], L.y_b.astype(int)), NA)
+    Ls = L[L.groupby("race_id").is_s.transform("sum") == 1]
+    lgb.train(pa, lgb.Dataset(Ls[FEATS_B + ["is_s"]], Ls.y_b.astype(int)), NA).save_model(os.path.join(MODEL_DIR, "tenkai_bs.txt"))
     with open(STY_FILE, "w", encoding="utf-8") as fp:
         json.dump(style_table(), fp, ensure_ascii=False, separators=(",", ":"))
     lb = L[L.y_b]; mb = lgb.train(pb, lgb.Dataset(lb[FEATS_O], lb.y_o), NB)
@@ -311,6 +317,16 @@ def race(ent, race_info):
                     zip(L["car"].map(dict(zip(e.car, e.name))), L["car"].map(dict(zip(e.car, e.get("pref", [None] * len(e))))), L["car"].map(dict(zip(e.car, e.get("term", [None] * len(e))))))]
     L = add_style(L)
     p = ma.predict(L[FEATS_B]); p = p / p.sum()
+    global _MBS
+    if _MBS is None and os.path.exists(os.path.join(MODEL_DIR, "tenkai_bs.txt")):
+        import lightgbm as lgb
+        _MBS = lgb.Booster(model_file=os.path.join(MODEL_DIR, "tenkai_bs.txt"))
+    ps = {}
+    if _MBS is not None:
+        for j in range(len(L)):
+            L["is_s"] = (np.arange(len(L)) == j).astype(float); q = _MBS.predict(L[FEATS_B + ["is_s"]]); q = q / q.sum()
+            ps["-".join(str(int(c)) for c in L.cars.iloc[j])] = {"-".join(str(int(c)) for c in cs): round(float(v), 3) for cs, v in zip(L.cars, q)}
+    RACE_S[str(e.race_id.iloc[0])] = ps
     L = add_form(L, e) if "p1" in e else L
     for c in FORM:
         if c not in L:

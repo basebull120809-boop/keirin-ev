@@ -717,7 +717,7 @@ def write(date, races, meta):
         from . import tenkai
         for r in races:
             try:
-                r["tenkai"] = tenkai.from_json(r)
+                r["tenkai"] = tenkai.from_json(r); r["tenkai_s"] = tenkai.RACE_S.get(str(r["race_id"]))
             except Exception as e:
                 r["tenkai"] = None
         tk_meta = tenkai._models()[2]
@@ -749,7 +749,7 @@ def reattach(date, log=print):
     from . import combo, tenkai
     for r in doc["races"]:
         try:
-            r["tenkai"] = tenkai.from_json(r)
+            r["tenkai"] = tenkai.from_json(r); r["tenkai_s"] = tenkai.RACE_S.get(str(r["race_id"]))
         except Exception:
             r["tenkai"] = None
     try:
