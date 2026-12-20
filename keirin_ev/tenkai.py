@@ -28,6 +28,7 @@ TAC = {"先行": 5, "カマシ": 5, "押え先": 4, "まくり": 3, "自在": 2,
 STY = {"逃": 3, "両": 2, "追": 1}
 GR = {"GP": 6, "G1": 5, "G2": 4, "G3": 3, "F1": 2, "F2": 1, "S1": 2, "S2": 2, "A1": 1, "A2": 1, "A3": 1, "L1": 1}
 _M = None
+_STY = None
 
 
 def _num(s):
@@ -74,6 +75,55 @@ VFEATS = ["v_nige", "v_bante", "v_makuri", "v_sashi", "v_bhead"]
 
 FORM = ["h_bad1", "h_bb", "h_good1", "b_bad1", "b_good1", "h_bb_o", "h_good1_o"]   # 決着モデルだけに使う直近の調子（先頭・番手・他ラインの先頭）
 FEATS_O = None   # 下で FEATS + FORM
+STYC = ["r_tsu", "r_tat", "r_kam", "r_tak", "r_sen"]   # 先頭選手の戦い方の癖（前の期間の短評から：突っ張り・叩き・カマシ・叩かれ・先行）
+STY_F = STYC + [c + "_o" for c in STYC]
+STY_FILE = os.path.join(ROOT, "site", "tenkai_style.json")
+_STY_PAT = dict(tsu="突張|突っ張(?!られ)", tat="叩き.*逃|叩いて|叩き先", kam="カマシ(?!不発)|カマして", tak="叩かれ|カマされ|突っ張られ", sen="先行|逃げ|逃|先制|主導権")
+
+
+def style_table(upto=None, cumulative=False):
+    """選手ごとの戦い方の癖（ラインの先頭で走ったレースの短評の割合。少ない人は全体へ寄せる）。
+    cumulative=True：各レースの時点で、それより前のレースだけで数えた値（学習用）→ (race_id, car, r_*)"""
+    from .ridermkt import key
+    E = _read("entries.csv.gz", ["race_id", "car", "name", "pref", "term", "line_pos"]).drop_duplicates(["race_id", "car"])
+    F = _read("finish.csv.gz", ["race_id", "car", "reason"]).drop_duplicates(["race_id", "car"])
+    G = _read("races.csv.gz", ["race_id", "date"]).drop_duplicates("race_id")
+    X = E.merge(F, on=["race_id", "car"]).merge(G, on="race_id"); X["date"] = X.date.astype(str)
+    if upto:
+        X = X[X.date < upto]
+    X["k"] = [key(a, b, c) for a, b, c in X[["name", "pref", "term"]].values]
+    r = X.reason.fillna("").astype(str).str.normalize("NFKC"); head = ((X.line_pos == 1) & (r != "")).astype(float)
+    X = X.assign(head=head).sort_values(["k", "date", "race_id"])
+    r = X.reason.fillna("").astype(str).str.normalize("NFKC")
+    out, base = {}, {}
+    for c, pat in _STY_PAT.items():
+        v = (r.str.contains(pat) & (X["head"] > 0)).astype(float); base[c] = float(v.sum() / max(X["head"].sum(), 1))
+        if cumulative:
+            cs = v.groupby(X.k).cumsum() - v; cn = X["head"].groupby(X.k).cumsum() - X["head"]
+            X["r_" + c] = (cs + 10 * base[c]) / (cn + 10)
+        else:
+            out[c] = (v.groupby(X.k).sum(), X["head"].groupby(X.k).sum())
+    if cumulative:
+        return X[["race_id", "car"] + STYC]
+    tab = {}
+    for c, (sv, nv) in out.items():
+        rr = (sv + 10 * base[c]) / (nv + 10)
+        for k, v in rr.items():
+            tab.setdefault(k, {})[c] = round(float(v), 4)
+    n = X.groupby("k")["head"].sum()
+    for k in tab:
+        tab[k]["n"] = int(n.get(k, 0))
+    return dict(base={c: round(v, 4) for c, v in base.items()}, riders=tab)
+
+
+def add_style(L):
+    g = L.groupby("race_id")
+    for c in STYC:
+        if c not in L:
+            L[c] = np.nan
+        mx = g[c].transform("max"); m2 = g[c].transform(lambda s: s.nlargest(2).iloc[-1] if len(s) > 1 else np.nan)
+        L[c + "_o"] = np.where(L[c] >= mx, m2, mx)
+    return L
 
 
 def add_form(L, R):
@@ -123,6 +173,7 @@ FEATS = ["line_size", "order", "n_lines", "n_sen", "score", "s_cnt", "back_cnt",
          "score_oth", "score_d", "back_cnt_oth", "back_cnt_d", "nige_oth", "nige_d", "makuri_oth", "makuri_d", "tac_oth", "tac_d",
          "l_score_oth", "l_score_d", "n_riders", "bank_len", "gr"] + VFEATS
 FEATS_O = FEATS + FORM
+FEATS_B = FEATS + STY_F   # 主導権モデル用
 
 
 def _read(pattern, cols):
@@ -168,6 +219,7 @@ def dataset():
     P = P.sort_values(["k", "date", "race_id"]); g = P.groupby("k")["rank"]; n = P.groupby("k").cumcount()
     P["p1"], P["p2"], P["h1"], P["h2"] = g.shift(1), g.shift(2), n >= 1, n >= 2
     L = add_form(L, P[P.race_id.isin(set(L.race_id))])
+    L = add_style(L.merge(style_table(cumulative=True), on=["race_id", "car"], how="left"))
     return L
 
 
@@ -182,11 +234,11 @@ def train(log=print):
     pb = dict(objective="multiclass", num_class=4, learning_rate=.05, num_leaves=31, min_data_in_leaf=80, feature_fraction=.8,
               bagging_fraction=.8, bagging_freq=1, lambda_l2=1.0, verbose=-1, seed=1)
     NA, NB = 400, 300
-    ma = lgb.train(pa, lgb.Dataset(tr[FEATS], tr.y_b.astype(int)), NA)
+    ma = lgb.train(pa, lgb.Dataset(tr[FEATS_B], tr.y_b.astype(int)), NA)
     tb = tr[tr.y_b]; ma_te = te.copy()
     mb = lgb.train(pb, lgb.Dataset(tb[FEATS_O], tb.y_o), NB)
     # 確認：主導権
-    ma_te["p"] = ma.predict(te[FEATS]); ma_te["p"] /= ma_te.groupby("race_id").p.transform("sum")
+    ma_te["p"] = ma.predict(te[FEATS_B]); ma_te["p"] /= ma_te.groupby("race_id").p.transform("sum")
     top = ma_te.loc[ma_te.groupby("race_id").p.idxmax()]
     acc = float(top.y_b.mean())
     ll = float(-np.log(ma_te[ma_te.y_b].p.clip(1e-6)).mean())
@@ -207,7 +259,9 @@ def train(log=print):
     vt = venue_table(L); L = add_venue(L, vt)
     with open(os.path.join(MODEL_DIR, "tenkai_venue.json"), "w", encoding="utf-8") as fp:
         json.dump(vt, fp, ensure_ascii=False)
-    ma = lgb.train(pa, lgb.Dataset(L[FEATS], L.y_b.astype(int)), NA)
+    ma = lgb.train(pa, lgb.Dataset(L[FEATS_B], L.y_b.astype(int)), NA)
+    with open(STY_FILE, "w", encoding="utf-8") as fp:
+        json.dump(style_table(), fp, ensure_ascii=False, separators=(",", ":"))
     lb = L[L.y_b]; mb = lgb.train(pb, lgb.Dataset(lb[FEATS_O], lb.y_o), NB)
     os.makedirs(MODEL_DIR, exist_ok=True)
     ma.save_model(os.path.join(MODEL_DIR, "tenkai_b.txt")); mb.save_model(os.path.join(MODEL_DIR, "tenkai_o.txt"))
@@ -246,7 +300,17 @@ def race(ent, race_info):
     for c in FEATS:
         if c not in L:
             L[c] = np.nan
-    p = ma.predict(L[FEATS]); p = p / p.sum()
+    if "name" in e and os.path.exists(STY_FILE):
+        global _STY
+        if _STY is None:
+            _STY = json.load(open(STY_FILE, encoding="utf-8"))
+        from .ridermkt import key
+        B0 = _STY["base"]
+        for c in STYC:
+            L[c] = [(_STY["riders"].get(key(nm, pf, tm)) or {}).get(c[2:], B0[c[2:]]) for nm, pf, tm in
+                    zip(L["car"].map(dict(zip(e.car, e.name))), L["car"].map(dict(zip(e.car, e.get("pref", [None] * len(e))))), L["car"].map(dict(zip(e.car, e.get("term", [None] * len(e))))))]
+    L = add_style(L)
+    p = ma.predict(L[FEATS_B]); p = p / p.sum()
     L = add_form(L, e) if "p1" in e else L
     for c in FORM:
         if c not in L:
@@ -283,7 +347,7 @@ def from_json(r):
     """予習のレース（site/yoshu の1レース）→ 展開シナリオ。予習を書き出すときに使う"""
     rows = []
     for x in r["riders"]:
-        rows.append(dict(race_id=str(r["race_id"]), car=x["car"], name=x.get("name"), style=x.get("style"), score=x.get("score"),
+        rows.append(dict(race_id=str(r["race_id"]), car=x["car"], name=x.get("name"), pref=x.get("pref"), term=x.get("term"), style=x.get("style"), score=x.get("score"),
                          s_cnt=x.get("s"), back_cnt=x.get("b"), nige=x.get("nige"), makuri=x.get("makuri"), sashi=x.get("sashi"),
                          mark=x.get("mark"), line_id=x.get("line"), line_pos=x.get("pos"), line_size=x.get("lsize"), tactic=x.get("tactic"),
                          **_form_of(x)))

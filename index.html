@@ -352,6 +352,7 @@ table.ot td.evg{color:var(--good)}table.ot td.dn2{color:var(--red)}
 .obk{color:var(--mute);font-size:11px}.obr{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0 4px}.obp{display:flex;flex-direction:column;align-items:center;background:var(--card2);border-radius:4px;padding:3px 0}.obp small{font-size:10px;color:var(--mute)}.obp b{font-family:var(--num);font-size:18px;line-height:1.1}.obp b.top{color:var(--red)}.obcw{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 4px}.obc{font-size:11.5px;border:1px solid var(--line);border-radius:3px;padding:1px 6px;color:var(--sub);background:#fff}.obc.hot{border-color:var(--red);color:var(--red);font-weight:700}
 .vd{border:2px solid var(--navy);border-radius:6px;padding:8px 10px;margin:4px 0 10px}.vdh{font-weight:900;font-size:15px;margin-bottom:4px}.vdr{display:grid;grid-template-columns:52px 1fr;gap:8px;padding:6px 0;border-top:1px dashed var(--line)}.vdl{align-self:start;text-align:center;color:#fff;font-weight:900;font-size:14px;border-radius:4px;padding:4px 0}.vdc{display:flex;flex-direction:column;gap:4px}.vdi{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:6px;font-size:14px}.vdi em{font-style:normal;font-family:var(--num);font-weight:800;font-size:16px;text-align:right}.vdi small{grid-column:1/4;font-size:12px;color:var(--sub);margin-top:-2px}.vdw{color:var(--red);font-weight:700}.vdg{color:var(--good);font-weight:700}.vdf{font-size:11px;color:var(--mute);margin-top:4px}
 .sgc{border:2px solid var(--gold);border-radius:6px;padding:8px 10px;margin:0 0 10px;background:var(--goldbg)}.sgh{font-weight:900;font-size:15px}.sgh small{font-weight:400;font-size:11px;color:var(--sub);margin-left:6px}.sgn{font-size:13px;color:var(--sub);margin-top:4px}.sgr{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:6px;padding:6px 0;border-top:1px dashed var(--line);font-size:14px}.sgb{font-size:12px;font-weight:900;color:#fff;border-radius:3px;padding:2px 7px}.sgr.up .sgb{background:var(--good)}.sgr.dn .sgb{background:var(--red)}.sgt{grid-column:1/4;font-size:12.5px;line-height:1.6}.sgt small{display:block;color:var(--mute);font-size:11px}
+.shr{border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:6px 0}.shh{display:flex;align-items:center;gap:3px;flex-wrap:wrap}.shl{font-size:11px;color:var(--mute);margin-left:4px}.shp{margin-left:auto;font-size:12.5px}.shp b{color:var(--red)}.shb{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:14px}.shb small{color:var(--sub);font-size:11.5px}.shu{margin:4px 0 0;padding-left:0;list-style:none;font-size:12.5px;line-height:1.7}.shu li{padding:2px 0}.shw{display:inline-block;background:var(--navy);color:#fff;font-size:11px;font-weight:900;border-radius:3px;padding:0 6px;margin-right:6px}.shw.dn{background:var(--red)}
 .kod{margin:12px 0 4px;border:1px solid var(--line);border-radius:6px;padding:8px 10px}.kod summary{font-size:13px;font-weight:900;color:var(--navy);cursor:pointer}.kod summary small{font-weight:400;color:var(--mute);margin-left:6px}
 .ktl{font-size:12px;font-weight:900;color:var(--red);margin:10px 0 4px}.ktb{display:flex;align-items:center;gap:4px;font-size:16px;padding:6px 4px;border-bottom:1px solid var(--line)}.ktb i{font-style:normal;color:var(--mute);margin:0 1px}.ktb .mk{font-weight:900;color:var(--red);width:20px}.ktb .o{margin-left:auto;font-family:var(--num);font-weight:900}
 .ktf{font-size:11px;color:var(--mute);margin-top:8px;line-height:1.6}.morebtn{display:block;width:100%;border:1px dashed var(--navy);background:#fff;color:var(--navy);border-radius:6px;padding:12px;font-weight:900;font-size:14px;margin:12px 0;font-family:inherit}
@@ -1612,6 +1613,29 @@ function flowSVG(r, S0) {
     <svg viewBox="0 0 ${W} ${Math.max(H, ...[...PL.values(), ...PR.values()].map(p => p.y + p.h + 1))}" style="width:100%;display:block">${ribbons}${left}${right}</svg>
     <div class="fll">${leg}</div><div class="note" style="margin:2px 0 0">帯が太いほどよく起きる形。帯の色が決まり方です。</div>`;
 }
+/* ---- 主導権争い：前受け・主導権の見込みと、先頭選手の戦い方の癖（site/tenkai_style.json：先頭で走ったレースの短評の割合） ---- */
+let TSTY = null;
+function shudouHTML(r) {
+  if (r.noNara || !r.tenkai?.length) return "";
+  const R = r.riders, Lm = new Map(R.map(x => [x.car, x])), nm = c => `${car(c, "md")}<b>${esc((Lm.get(c)?.name || "").slice(0, 4))}</b>`;
+  const st = new Map((r.start?.lines || []).map(([l, p]) => [l.join("-"), p])), tk = new Map(r.tenkai.map(t => [t.line.join("-"), t.p]));
+  const heads = (r.lines || []).map(l => l.cars).filter(l => { const h = Lm.get(l[0]); return h && (l.length > 1 || ["先行", "押え先", "カマシ", "まくり", "自在"].includes(h.tactic)); });
+  const B0 = TSTY?.base || {}, ten = v => Math.round(v * 10);
+  const tw = x => { const v = TSTY?.riders?.[rkey(x)]; if (!v || (v.n || 0) < 5) return []; const o = [];
+    const W = [["kam", "カマシ型", "打鐘前後に一気に叩く"], ["tat", "叩き型", "後ろから叩いて主導権を取りにいく"], ["tsu", "突っ張り型", "前で突っ張って主導権を渡さない"], ["tak", "叩かれやすい", "主導権を取っても叩かれ・カマされがち"]];
+    for (const [k, lab, txt] of W) if (v[k] >= B0[k] * 2 && v[k] >= .05) o.push(`<span class="shw${k === "tak" ? " dn" : ""}">${lab}</span>${txt}（先頭で走ったときの${Math.round(v[k] * 100)}%。平均${Math.round(B0[k] * 100)}%）`);
+    if (v.sen >= B0.sen * 1.8) o.push(`<span class="shw">先行意欲が高い</span>短評に先行・逃げが${Math.round(v.sen * 100)}%（平均${Math.round(B0.sen * 100)}%）`);
+    return o; };
+  const rows = heads.sort((a, b) => (tk.get(b.join("-")) || 0) - (tk.get(a.join("-")) || 0)).map(l => { const h = Lm.get(l[0]), sp = st.get(l.join("-")), tp = tk.get(l.join("-")), w = tw(h);
+    return `<div class="shr"><div class="shh">${l.map(c => car(c)).join("")}<span class="shl">${l.length > 1 ? `${l.length}車ライン` : "単騎"}</span><span class="shp">前受け${sp != null ? `10回に${ten(sp)}回` : "—"}・主導権<b>10回に${ten(tp || 0)}回</b></span></div>
+      <div class="shb">${nm(h.car)}<small>記者：${esc(h.tactic || "—")}・S${+h.s || 0}・B${+h.b || 0}</small></div>${w.length ? `<ul class="shu">${w.map(t => `<li>${t}</li>`).join("")}</ul>` : `<div class="note" style="margin:2px 0 0">目立つ戦い方の癖はなし</div>`}</div>`; }).join("");
+  // 単騎
+  const singles = R.filter(x => (x.lsize || 1) <= 1), tank = singles.map(x => { const jr = (+x.nige || 0) + (+x.makuri || 0), oi = (+x.sashi || 0) + (+x.mark || 0);
+    return `<li>${car(x.car)}${esc((x.name || "").slice(0, 4))}：${jr >= oi * 1.5 ? "<b>自力の単騎</b>（1着が人気で100回のはずが104回。勝つなら捲り）" : "<b>追込の単騎</b>（1着が人気で100回のはずが95回。前の選手の後ろに付いて差し）"}</li>`; }).join("");
+  return `<div class="card"><div class="h2">主導権争い <small>誰が前を取り、誰が叩きに来るか</small></div>${rows}
+    ${tank ? `<div class="ktl">単騎</div><ul class="shu">${tank}</ul><div class="note" style="margin:0">単騎の1着は、捲り51%・差し33%・逃げ16%。</div>` : ""}
+    <div class="note">過去2年：前受けした先行が主導権を取ったのは54%、前受けしなかった先行は32%。主導権の取り方で、先行の3着以内は「カマシが決まる」67%・「叩いて主導権」62%・「突っ張り」56%、「叩かれ・カマされ」は9%。戦い方の癖は、その選手がラインの先頭で走ったレースの短評から数えています。主導権の見込みには、この癖も入れています（当たりやすさが上がったため）。</div></div>`;
+}
 /* ---- 読みナビ（かんたん版）：①前を取るライン → ②1着 を選ぶだけで、2着・3着の候補と買い目を出す ---- */
 const YM = { rid: null, li: null, w: null, cache: new Map() };
 function yomiSim(r, li) { const k = String(li); if (!YM.cache.has(k)) YM.cache.set(k, simRace(r, li, null, new Set())); return YM.cache.get(k); }
@@ -2016,6 +2040,9 @@ function signalsOf(r) {
     const g0 = pv?.x.gr?.[pv.car], g1 = +x.gear;
     if (g0 && g1 && g1 < g0 - .005) add(x.car, -1, "ギア下げ", `前走${g0.toFixed(2)} → 今日${g1.toFixed(2)}`, "ギアを下げた選手は、1着が人気で100回のはずが84回");
   }
+  for (const x of R.filter(x => (x.lsize || 1) <= 1)) { const jr = (+x.nige || 0) + (+x.makuri || 0), oi = (+x.sashi || 0) + (+x.mark || 0);
+    if (jr + oi > 0 && jr >= oi * 1.5) add(x.car, 1, "自力の単騎", "逃げ・捲りが多い単騎。勝つなら捲り", "自力の単騎は、1着が人気で100回のはずが104回");
+    else if (jr + oi > 0 && oi >= jr * 1.5) add(x.car, -1, "追込の単騎", "差し・マークが多い単騎。位置を取れないと届かない", "追込の単騎は、1着が人気で100回のはずが95回"); }
   // ラインの組み方（番組）：同じ地区の3車ライン
   for (const l of (r.lines || []).filter(l => l.cars.length === 3)) {
     const rg = l.cars.map(c => regOf(R.find(x => x.car === c)?.pref)); if (!rg[0] || !rg.every(v => v === rg[0])) continue;
@@ -2227,8 +2254,8 @@ function renderRace() {
   if (!S.venue || !venuesOf().includes(S.venue)) return renderAll();
   const r = raceOf(S.venue, S.rno);
   if (!r) return `<div class="empty">レースが見つかりません</div>`;
-  if (S.easy) return easyBar() + replayHTML(r) + ketsuronHTML(r) + yomiHTML(r) + prevHTML(r) + simHTML2(r) + kumiHTML(r) + testHTML(r) + naraHTML(r) + storyHTML(r) + `<button class="morebtn" data-easy="0">くわしいデータを見る（研究・展開・オッズ・選手など）</button>`;
-  return easyBar() + replayHTML(r) + ketsuronHTML(r) + yomiHTML(r) + prevHTML(r) + simHTML2(r) + kumiHTML(r) + testHTML(r) + trendHTML(r) + aiHTML(r) + proHTML(r) + researchHTML(r) + rsmHTML(r) + tenkaiHTML(r) + storyHTML(r) + simHTML(r) + oddsHTML(r) + naraHTML(r) + bankHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
+  if (S.easy) return easyBar() + replayHTML(r) + ketsuronHTML(r) + shudouHTML(r) + yomiHTML(r) + prevHTML(r) + simHTML2(r) + kumiHTML(r) + testHTML(r) + naraHTML(r) + storyHTML(r) + `<button class="morebtn" data-easy="0">くわしいデータを見る（研究・展開・オッズ・選手など）</button>`;
+  return easyBar() + replayHTML(r) + ketsuronHTML(r) + shudouHTML(r) + yomiHTML(r) + prevHTML(r) + simHTML2(r) + kumiHTML(r) + testHTML(r) + trendHTML(r) + aiHTML(r) + proHTML(r) + researchHTML(r) + rsmHTML(r) + tenkaiHTML(r) + storyHTML(r) + simHTML(r) + oddsHTML(r) + naraHTML(r) + bankHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
 }
 
 /* ---- 攻略 ---- */
@@ -2624,6 +2651,7 @@ async function load(force) {
   if (!STY) { try { STY = await getJSON("site/rider_style.json"); } catch (e) {} }
   if (!SIMM) { try { SIMM = await getJSON("site/sim_model.json"); } catch (e) {} }
   if (!EVI) { try { EVI = await getJSON("site/ev_index.json"); } catch (e) {} }
+  if (!TSTY) { try { TSTY = await getJSON("site/tenkai_style.json"); } catch (e) {} }
   if (Y) { try { await loadOdds(Y.date); } catch (e) {} }
   S.date = null;
   const y = window.scrollY; render(); window.scrollTo(0, y);
@@ -2638,7 +2666,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "431fa7ca2e9b81c1946082ef87d1d648ea4fe43937827ab57e07a5c911aca628";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-20-0200";
+const APPV = "2026-12-20-0910";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
