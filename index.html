@@ -2043,6 +2043,8 @@ function signalsOf(r) {
   for (const x of R.filter(x => (x.lsize || 1) <= 1)) { const jr = (+x.nige || 0) + (+x.makuri || 0), oi = (+x.sashi || 0) + (+x.mark || 0);
     if (jr + oi > 0 && jr >= oi * 1.5) add(x.car, 1, "自力の単騎", "逃げ・捲りが多い単騎。勝つなら捲り", "自力の単騎は、1着が人気で100回のはずが104回");
     else if (jr + oi > 0 && oi >= jr * 1.5) add(x.car, -1, "追込の単騎", "差し・マークが多い単騎。位置を取れないと届かない", "追込の単騎は、1着が人気で100回のはずが95回"); }
+  for (const x of R) { const cm = String(x.comment || "").normalize("NFKC"); const m = cm.match(/様子|流れ|展開次第|位置次第|何でも|任せ/);
+    if (m) add(x.car, -1, "控えめコメント", `前検のコメント「${esc(cm.slice(0, 18))}」`, "前検で「展開次第」「流れで」「何でも」などと控えめな選手は、1着が人気で100回のはずが96回（弱め）"); }
   // ラインの組み方（番組）：同じ地区の3車ライン
   for (const l of (r.lines || []).filter(l => l.cars.length === 3)) {
     const rg = l.cars.map(c => regOf(R.find(x => x.car === c)?.pref)); if (!rg[0] || !rg.every(v => v === rg[0])) continue;
@@ -2666,7 +2668,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "431fa7ca2e9b81c1946082ef87d1d648ea4fe43937827ab57e07a5c911aca628";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-20-0910";
+const APPV = "2026-12-20-0935";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
