@@ -2093,12 +2093,26 @@ function signalHTML(r) {
   return `<div class="sgc"><div class="sgh">EV BANKシグナル <small>市場が見落としている形（過去2年）</small></div>${[...S].sort((a, b) => a[0] - b[0]).map(([c, a]) => a.map(z => `<div class="sgr ${z.sgn > 0 ? "up" : z.sgn < 0 ? "dn" : "wa"}"><span class="sgb">${z.sgn > 0 ? "↑" : z.sgn < 0 ? "↓" : "！"} ${z.name}</span>${car(c, "md")}<b>${esc((Lm.get(c)?.name || "").slice(0, 4))}</b><div class="sgt">${z.txt}<small>${z.ev}</small></div></div>`).join("")).join("")}</div>`;
 }
 /* ---- EV BANKの判定：来る・押さえ・切る を言い切る（シミュレーター1万回の3着以内と、出走表の数字から理由） ---- */
+/* AI総合：オッズ（人気）とシミュレーター1万回を、12/12〜22の5,071人の結果から学んだ重みで合わせた「3着以内の確率」。オッズが無い時はシミュレーターだけ */
+function aiT3(r) {
+  const SB = simBase(r), O = oddsOf(r); if (!SB || !O || !O.o || !O.o.size) return null;
+  let Z = 0; for (const v of O.o.values()) Z += 1 / v; if (!Z) return null;
+  const m1 = new Map(), m3 = new Map();
+  for (const [k, v] of O.o) { const cs = k.split("-").map(Number), q = 1 / v / Z; m1.set(cs[0], (m1.get(cs[0]) || 0) + q); for (const c of cs) m3.set(c, (m3.get(c) || 0) + q); }
+  const lg = p => { p = Math.min(Math.max(p, 1e-3), 1 - 1e-3); return Math.log(p / (1 - p)); }, out = new Map();
+  SB.cars.forEach((c, i) => { const f = SB.fin[i], s1 = f[0] / SB.N, s3 = (f[0] + f[1] + f[2]) / SB.N;
+    const z = -0.1903 + 1.1510 * lg(m3.get(c) || 0) - 0.1618 * lg(m1.get(c) || 0) + 0.0577 * lg(s3) + 0.0547 * lg(s1); out.set(c, 1 / (1 + Math.exp(-z))); });
+  return out;
+}
+function t3Of(r) { const SB = simBase(r); if (!SB) return null; const ix = new Map(SB.cars.map((c, i) => [c, i])), AI = aiT3(r);
+  const sim = c => { const f = SB.fin[ix.get(c)]; return f ? (f[0] + f[1] + f[2]) / SB.N : 0; };
+  return { ai: !!AI, sim, t3: c => AI && AI.has(c) ? AI.get(c) : sim(c) }; }
 /* 迷ったらこれ：判定とシミュレーター1万回から、3連単のフォーメーションを1つだけ出す（6点まで・当たる回数が一番多い形。12点版は回収が悪かった） */
 function kaimeBest(r, MX = 6) {
   const SB = simBase(r); if (!SB || r.noNara) return null;
   const R = r.riders, Lm = new Map(R.map(x => [x.car, x])), ix = new Map(SB.cars.map((c, i) => [c, i])), N = SB.N;
   const f = c => SB.fin[ix.get(c)] || [0, 0, 0], t3 = c => (f(c)[0] + f(c)[1] + f(c)[2]) / N;
-  const live = SB.cars.filter(c => t3(c) >= .2), pool = live.length >= 4 ? live : SB.cars.slice().sort((a, b) => t3(b) - t3(a)).slice(0, 4);   // 「切る」は入れない
+  const TT = t3Of(r), live = SB.cars.filter(c => TT.t3(c) >= .2), pool = live.length >= 4 ? live : SB.cars.slice().sort((a, b) => t3(b) - t3(a)).slice(0, 4);   // 「切る」は入れない
   const o1 = pool.slice().sort((a, b) => f(b)[0] - f(a)[0]), o2 = pool.slice().sort((a, b) => (f(b)[0] + f(b)[1]) - (f(a)[0] + f(a)[1])), o3 = pool.slice().sort((a, b) => t3(b) - t3(a));
   let best = null;
   for (let k1 = 1; k1 <= Math.min(2, o1.length); k1++) for (let k2 = 2; k2 <= Math.min(4, o2.length); k2++) for (let k3 = 2; k3 <= Math.min(5, o3.length); k3++) {
@@ -2116,19 +2130,19 @@ function kaimeHTML(r) {
   const col = (lab, cs) => `<div class="kxr"><span class="kxl">${lab}</span><div class="kxc">${cs.map(nm).join("")}</div></div>`;
   const hp = best.hit / N, xr = resOf(r), win = xr ? `${xr.first}-${xr.second}-${xr.third}` : null;
   const hitNow = xr && best.A.includes(+xr.first) && best.B.includes(+xr.second) && best.C.includes(+xr.third);
-  // 2車単だけで買うなら：1着の軸 → 2着候補 上位2人
-  const a0 = best.A[0], b2 = o2.filter(c => c !== a0).slice(0, 2);
-  let h2 = 0; for (const [k, v] of SB.tri) { const [a, b] = k.split("-").map(Number); if (a === a0 && b2.includes(b)) h2 += v; }
+  // 2車単おすすめ：シミュレーターで「1着→2着」の組が出た回数の上位2点（12/12〜22の709レースで当たり38%・回収83%。人気上位2点は78%）
+  const exm = new Map(); for (const [k, v] of SB.tri) { const e = k.split("-").slice(0, 2).join("→"); exm.set(e, (exm.get(e) || 0) + v); }
+  const ex2 = [...exm].sort((a, b) => b[1] - a[1]).slice(0, 2), h2 = ex2.reduce((a, t) => a + t[1], 0);
   return `<div class="kx"><div class="kxh">迷ったらこれ（3連単）</div>
     ${col("1着", best.A)}${col("2着", best.A.length === 1 ? best.B.filter(c => c !== best.A[0]) : best.B)}${col("3着", best.A.length === 1 ? best.C.filter(c => c !== best.A[0]) : best.C)}
     <div class="kxt"><b>${best.pts}点</b>で、<b>10回に${Math.max(1, ten(hp))}回</b>当たる形${win ? `　→ 結果 ${win}：<b class="${hitNow ? "kxhit" : "kxmiss"}">${hitNow ? "当たり" : "はずれ"}</b>` : ""}</div>
-    <div class="kxs">点数をしぼるなら 2車単 ${a0}→${b2.join("・")}（2点・10回に${Math.max(1, ten(h2 / N))}回）</div>
-    <div class="vdf">下の「判定」で「切る」にした選手は入れていません。1万回走らせて、6点以内で一番よく当たる組み方を選んでいます。12/13〜21の568レースで試すと、174回当たりました（10回に3回）。ただ、オッズを見ずに人気どころ中心で選ぶので、払い戻しは使ったお金の約8割でした。配当が安すぎると思ったら点数をしぼってください。</div></div>`;
+    <div class="kxs"><b>2車単のおすすめ</b>　${ex2.map(t => t[0]).join("、")}（2点・10回に${Math.max(1, ten(h2 / N))}回）${xr ? `　→ ${ex2.some(t => t[0] === `${xr.first}→${xr.second}`) ? `<b class="kxhit">当たり</b>` : `<span class="kxmiss">はずれ</span>`}` : ""}</div>
+    <div class="vdf">下の「判定」で「切る」にした選手は入れていません。1万回走らせて、6点以内で一番よく当たる組み方を選んでいます。12/13〜21の568レースで試すと、174回当たりました（10回に3回）。ただ、オッズを見ずに人気どころ中心で選ぶので、払い戻しは使ったお金の約8割でした。配当が安すぎると思ったら点数をしぼってください。2車単のおすすめは、1万回で多かった「1着→2着」の上位2点。12/12〜22の709レースで38%当たり、回収は83%（人気の上位2点は78%）。</div></div>`;
 }
 function verdictHTML(r) {
   const SB = simBase(r); if (!SB || r.noNara) return "";
   const R = r.riders, n = R.length, Lm = new Map(R.map(x => [x.car, x])), ix = new Map(SB.cars.map((c, i) => [c, i])), num = v => +v || 0;
-  const t3 = c => { const f = SB.fin[ix.get(c)]; return f ? (f[0] + f[1] + f[2]) / SB.N : 0; }, w1 = c => (SB.fin[ix.get(c)]?.[0] || 0) / SB.N;
+  const TT = t3Of(r), t3 = TT.t3, w1 = c => (SB.fin[ix.get(c)]?.[0] || 0) / SB.N;
   const ord = SB.cars.slice().sort((a, b) => t3(b) - t3(a));
   const come = ord.filter(c => t3(c) >= .5).slice(0, 3); if (come.length < 2) for (const c of ord) { if (come.length >= 2) break; if (!come.includes(c)) come.push(c); }
   const cut = ord.filter(c => !come.includes(c) && t3(c) < .2);   // 20〜22%は「押さえ寄り」として押さえに残す
@@ -2159,9 +2173,10 @@ function verdictHTML(r) {
   const row = (lab, cls, cs, good) => cs.length ? `<div class="vdr"><span class="vdl ${cls}">${lab}</span><div class="vdc">${cs.map(c => { const y = why(c, good);
     const q = t3(c), edge = !good && false, near = good && q < .22 ? `<span class="vdn">押さえ寄り（切るの線に近い）</span>` : "";
     const come10 = !good ? `10回に${Math.max(1, Math.round(q * 10))}回は来る。` : "";
-    return `<span class="vdi">${car(c, "md")}<b>${esc((Lm.get(c)?.name || "").slice(0, 4))}</b><em>${Math.round(q * 100)}%</em><small>${near}${come10}${y}</small></span>`; }).join("")}</div></div>` : "";
-  return `<div class="vd"><div class="vdh">EV BANKの判定</div>${row("来る", "g5", come, true)}${row("押さえ", "g3", keep, true)}${cut.length ? row("切る", "g1", cut, false) : `<div class="vdr"><span class="vdl g1">切る</span><div class="vdc"><span class="vdi" style="grid-template-columns:1fr">なし。全員が3着以内20%以上で、切れる選手がいない混戦です。</span></div></div>`}
-    <div class="vdf">%は3着以内に入る確率（シミュレーター1万回）。来る＝3着以内50%以上（少なくとも上位2人）、切る＝20%未満（20〜22%は「押さえ寄り」）。12/12〜15の1,941人で確かめると、「来る」の選手は71%、「押さえ」は35%、「切る」は11%が実際に3着以内に来ました。</div></div>`;
+    const sv = TT.sim(c), gap = TT.ai && Math.abs(sv - q) >= .1 ? `<span class="vdn">EV BANK独自の見方では${Math.round(sv * 100)}%（人気より${sv > q ? "高い" : "低い"}）</span>` : "";
+    return `<span class="vdi">${car(c, "md")}<b>${esc((Lm.get(c)?.name || "").slice(0, 4))}</b><em>${Math.round(q * 100)}%</em><small>${near}${gap}${come10}${y}</small></span>`; }).join("")}</div></div>` : "";
+  return `<div class="vd"><div class="vdh">EV BANKの判定${TT.ai ? "（AI総合）" : ""}</div>${row("来る", "g5", come, true)}${row("押さえ", "g3", keep, true)}${cut.length ? row("切る", "g1", cut, false) : `<div class="vdr"><span class="vdl g1">切る</span><div class="vdc"><span class="vdi" style="grid-template-columns:1fr">なし。全員が3着以内20%以上で、切れる選手がいない混戦です。</span></div></div>`}
+    <div class="vdf">${TT.ai ? "%はAI総合の3着以内の確率。人気（オッズ）とシミュレーター1万回を、12/12〜22の5,071人の結果から学んだ重みで合わせています。確かめると「来る」の選手は69%、「切る」の選手は12%が3着以内に来ました。シグナル・調子・単騎・前走も足して試しましたが、これ以上は当たりやすくなりませんでした。" : "%は3着以内に入る確率（シミュレーター1万回）。オッズが出るとAI総合に切り替わります。12/12〜15の1,941人で確かめると、「来る」は71%、「切る」は11%が3着以内に来ました。"}来る＝50%以上（少なくとも上位2人）、切る＝20%未満（20〜22%は「押さえ寄り」）。</div></div>`;
 }
 /* EV BANKの予想：オッズを使わず、並び・展開・選手の成績と癖から（AIの見込み r.riders[].p と展開 r.tenkai） */
 function styleShort(x) {   // 走りの性格を短い言葉で（予想の理由に添える）
@@ -2728,7 +2743,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "431fa7ca2e9b81c1946082ef87d1d648ea4fe43937827ab57e07a5c911aca628";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-22-1230";
+const APPV = "2026-12-23-1200";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
