@@ -2108,7 +2108,7 @@ function aiT3(r) {
 }
 function t3Of(r) { const SB = simBase(r); if (!SB) return null; const ix = new Map(SB.cars.map((c, i) => [c, i])), AI = aiT3(r);
   const sim = c => { const f = SB.fin[ix.get(c)]; return f ? (f[0] + f[1] + f[2]) / SB.N : 0; };
-  return { ai: !!AI, sim, t3: c => AI && AI.has(c) ? AI.get(c) : sim(c) }; }
+  return { ai: !!AI, sim, mkt: c => AI && AI.has(c) ? AI.get(c) : null, t3: sim }; }   // 判定はEV BANK自身の数字（展開・1着予想と食い違わないように）。人気は横に添えるだけ
 /* 迷ったらこれ：判定とシミュレーター1万回から、3連単のフォーメーションを1つだけ出す（6点まで・当たる回数が一番多い形。12点版は回収が悪かった） */
 function kaimeBest(r, MX = 6) {
   const SB = simBase(r); if (!SB || r.noNara) return null;
@@ -2175,10 +2175,10 @@ function verdictHTML(r) {
   const row = (lab, cls, cs, good) => cs.length ? `<div class="vdr"><span class="vdl ${cls}">${lab}</span><div class="vdc">${cs.map(c => { const y = why(c, good);
     const q = t3(c), edge = !good && false, near = good && q < .22 ? `<span class="vdn">押さえ寄り（切るの線に近い）</span>` : "";
     const come10 = !good ? `10回に${Math.max(1, Math.round(q * 10))}回は来る。` : "";
-    const sv = TT.sim(c), gap = TT.ai && Math.abs(sv - q) >= .1 ? `<span class="vdn">EV BANK独自の見方では${Math.round(sv * 100)}%（人気より${sv > q ? "高い" : "低い"}）</span>` : "";
+    const mv = TT.mkt(c), gap = mv != null && Math.abs(mv - q) >= .1 ? `<span class="vdn">人気では${Math.round(mv * 100)}%（EV BANKより${mv > q ? "高い" : "低い"}）</span>` : "";
     return `<span class="vdi">${car(c, "md")}<b>${esc((Lm.get(c)?.name || "").slice(0, 4))}</b><em>${Math.round(q * 100)}%</em><small>${near}${gap}${come10}${y}</small></span>`; }).join("")}</div></div>` : "";
-  return `<div class="vd"><div class="vdh">EV BANKの判定${TT.ai ? "（AI総合）" : ""}</div>${row("来る", "g5", come, true)}${row("押さえ", "g3", keep, true)}${cut.length ? row("切る", "g1", cut, false) : `<div class="vdr"><span class="vdl g1">切る</span><div class="vdc"><span class="vdi" style="grid-template-columns:1fr">なし。全員が3着以内20%以上で、切れる選手がいない混戦です。</span></div></div>`}
-    <div class="vdf">${TT.ai ? "%はAI総合の3着以内の確率。人気（オッズ）とシミュレーター1万回を、12/12〜22の5,071人の結果から学んだ重みで合わせています。確かめると「来る」の選手は69%、「切る」の選手は12%が3着以内に来ました。シグナル・調子・単騎・前走も足して試しましたが、これ以上は当たりやすくなりませんでした。" : "%は3着以内に入る確率（シミュレーター1万回）。オッズが出るとAI総合に切り替わります。12/12〜15の1,941人で確かめると、「来る」は71%、「切る」は11%が3着以内に来ました。"}来る＝50%以上（少なくとも上位2人）、切る＝20%未満（20〜22%は「押さえ寄り」）。</div></div>`;
+  return `<div class="vd"><div class="vdh">EV BANKの判定</div>${row("来る", "g5", come, true)}${row("押さえ", "g3", keep, true)}${cut.length ? row("切る", "g1", cut, false) : `<div class="vdr"><span class="vdl g1">切る</span><div class="vdc"><span class="vdi" style="grid-template-columns:1fr">なし。全員が3着以内20%以上で、切れる選手がいない混戦です。</span></div></div>`}
+    <div class="vdf">%は3着以内に入る確率（シミュレーター1万回）。展開・1着予想と同じ数字です。12/12〜22で確かめると、「来る」は71%、「切る」は11%が3着以内に来ました（人気と合わせたAI総合でも69%・12%で、ほぼ同じ）。人気と10%以上ちがう選手には「人気では◯%」を添えています。来る＝50%以上（少なくとも上位2人）、切る＝20%未満（20〜22%は「押さえ寄り」）。</div></div>`;
 }
 /* EV BANKの予想：オッズを使わず、並び・展開・選手の成績と癖から（AIの見込み r.riders[].p と展開 r.tenkai） */
 function styleShort(x) {   // 走りの性格を短い言葉で（予想の理由に添える）
@@ -2745,7 +2745,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "431fa7ca2e9b81c1946082ef87d1d648ea4fe43937827ab57e07a5c911aca628";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-23-1500";
+const APPV = "2026-12-23-1615";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
