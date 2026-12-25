@@ -16,11 +16,30 @@ jobs:
         with: { python-version: "3.11", cache: pip }
       - run: pip install -r requirements.txt
       - run: |
-          mkdir -p debug/pages
-          python main.py probepages "$(date -d yesterday +%F)" 2>&1 | tee debug/pages/log.txt
+          mkdir -p debug/kaisai
+          python - <<'PY' 2>&1 | tee debug/kaisai/log.txt
+          import re, datetime as dt
+          from keirin_ev import kdreams
+          d = dt.date.today()
+          for day in (d, d + dt.timedelta(days=1)):
+              p = f"/kaisai/{day:%Y/%m/%d}/"
+              h = kdreams.fetch(p, refresh=True)
+              open(f"debug/kaisai/kaisai_{day:%m%d}.html", "w").write(h)
+              links = sorted(set(re.findall(r'href="(/[a-z]+/[a-z]+/\d{10,16}/)"', h)))
+              print(p, len(h), len(links)); [print("  ", l) for l in links]
+          print("race_ids_of_day:", kdreams.race_ids_of_day(f"{d:%Y-%m-%d}"))
+          for v, k in sorted(set(re.findall(r"/([a-z]+)/(?:raceresult|racecard|racedetail)/(\d{14})", open(f"debug/kaisai/kaisai_{d:%m%d}.html").read()))):
+              for kind in ("raceresult", "racecard"):
+                  try:
+                      h = kdreams.fetch(f"/{v}/{kind}/{k}/", refresh=True)
+                      open(f"debug/kaisai/{v}_{kind}_{k}.html", "w").write(h)
+                      print(v, kind, k, len(h), sorted(set(re.findall(r"racedetail/(\d{16})", h)))[:30])
+                  except Exception as e:
+                      print(v, kind, k, "失敗", e)
+          PY
       - name: 結果を保存（このブランチに）
         run: |
           git config user.name "keirin-bot"; git config user.email "bot@users.noreply.github.com"
-          git add debug/pages
-          git commit -m "probe-pages $(date +%F_%H%M)" || exit 0
+          git add debug/kaisai
+          git commit -m "probe-kaisai $(date +%F_%H%M)" || exit 0
           git pull --rebase && git push
