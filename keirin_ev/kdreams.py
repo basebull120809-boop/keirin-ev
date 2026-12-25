@@ -96,9 +96,11 @@ def _num(s):
 
 # ---------------- レース一覧 ----------------
 def _kaisai_date(kid):
-    """開催ID14 → その日の日付。場2+年月6+初日2+日目2+00"""
+    """開催ID14 → その日の日付。場2+年月6+初日2+日目2+00（従来）
+    2026-12-24 以降に始まった開催は 場2+年月6+初日2+01+日目-1（2日目が …0101、3日目が …0102）。
+    従来の式では2日目以降も初日の日付になり、当日のレースを取りこぼして翌日のレースを当日として扱っていた"""
     start = pd.Timestamp(f"{kid[2:6]}-{kid[6:8]}-{kid[8:10]}")
-    return start + pd.Timedelta(days=int(kid[10:12]) - 1)
+    return start + pd.Timedelta(days=int(kid[10:12]) - 1 + int(kid[12:14] or 0))
 
 
 def race_ids_of_day(date):
@@ -477,7 +479,7 @@ def parse_history(s, rid):
     rows = []
     if t is None:
         return pd.DataFrame(rows)
-    race_date = pd.Timestamp(f"{rid[2:6]}-{rid[6:8]}-{rid[8:10]}") + pd.Timedelta(days=int(rid[10:12]) - 1)
+    race_date = _kaisai_date(rid[:14])
     for tr in t.find_all("tr"):
         num = tr.find("td", class_="num")
         if not num:
