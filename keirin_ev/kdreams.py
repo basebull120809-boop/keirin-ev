@@ -114,7 +114,7 @@ def race_ids_of_day(date):
     for venue, kid in sorted(kaisai):
         rhtml = fetch(f"/{venue}/raceresult/{kid}/")
         rids = sorted(set(re.findall(rf"/{venue}/racedetail/({kid[:12]}\d{{4}})/", rhtml)))
-        out += [(venue, r) for r in rids]
+        out += [(venue, r) for r in rids if _kaisai_date(r[:14]) == target]   # 前日分のレースへのリンクも載るので除く
     return out
 
 
