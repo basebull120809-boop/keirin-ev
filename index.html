@@ -658,9 +658,10 @@ function youngHTML(r) {
   const { src, list } = youngOf(r); if (!list.length) return "";
   return `<div class="ysg"><div class="ysh">⚠ 若い自力の選手に注意</div>
     ${list.map(({ x, rk }) => `<div class="ysr">${car(x.car, "md")}<b>${esc(x.name)}</b><small>${x.age}歳・逃げ・${r.lines.find(l => l.cars.includes(x.car))?.cars.join("-") || ""}の先頭・1着は${src === "odds" ? `${rk}番人気` : `AIの見立てで${rk}番目`}</small></div>`).join("")}
-    <ul><li><b>1着の穴</b>：人気で100回のはずが<b>113回</b>。ただし来るのは約15回に1回</li>
-      <li><b>2着・3着</b>：3着以内は100回のはずが102回で、ほぼ人気どおり。2着は、まず1着に選んだ選手と同じラインから</li></ul>
-    <div class="note">20代以下・逃げ・ラインの先頭・4番人気以下の選手、過去2年の22,185回。${src === "odds" ? "" : "オッズが出るまではAIの見立ての順番で選んでいるので、締切前に変わることがあります。"}</div></div>`;
+    <ul><li><b>かまして終わりが多い</b>：最後のバックで先頭に立てるのは100回に32回。立てても、そのうち<b>63回は4着以下</b>、1着は9回</li>
+      <li><b>そのとき得をするのは真後ろ</b>：番手の${list.map(({ x }) => r.lines.find(l => l.cars.includes(x.car))?.cars[1]).filter(Boolean).map(c => car(c)).join("・")}。前が先頭に立ったレースでは、番手の1着が100回に31回、3着以内が64回。「行く」と読むなら番手も見る</li>
+      <li><b>本人の1着</b>：約15回に1回。人気からの見込み（100回）に対して113回だが、ほとんどは来ない</li></ul>
+    <div class="note">20代以下・逃げ・ラインの先頭・4番人気以下の選手、過去2年の約2万2千回。先頭に立つかどうかは走る前には分からず、全体で見ると番手の1着は人気どおり（100回のはずが102回）です。${src === "odds" ? "" : "オッズが出るまではAIの見立ての順番で選んでいるので、締切前に変わることがあります。"}</div></div>`;
 }
 
 /* ---- そっくり100レース：今日と「並びの形×1着の人気」が一番近い過去の本物のレース100本の決まり方（表は keirin_ev/twin.py） ----
@@ -1446,7 +1447,7 @@ function kumiHTML(r) {
   return `<div class="card"><div class="h2">買い目の組み立て <small>展開ごとに本線・押さえ・穴</small></div>
     ${tiers.map(block).join("")}
     <div class="ktt">全部で<b>${all.length}点</b>。1万回のうち<b>${hitAll.toLocaleString()}回</b>当たる（${tn(hitAll)}）。${win ? `実際の決着 ${win}：<b class="${all.includes(win) ? "evg" : "dn2"}">${all.includes(win) ? "当たり" : "はずれ"}</b>` : ""}</div>
-    <div class="note">シミュレーターの1万回で、一番多い展開を本線、勝つ人が違う次の展開を押さえ、主導権ラインがやられる展開を穴にして、それぞれよく出た並びを選んでいます。オッズは使っていません。「3着を広げる」は、その1着・2着で来ると思ったときに、3着を全員にする押さえです。点数を絞る・広げるのは自分で。<br>12/12〜12/14の212レースで全部（平均12点）買った場合：当たり85レース（40%）・回収83%。</div></div>`;
+    <div class="note">シミュレーターの1万回で、一番多い展開を本線、勝つ人が違う次の展開を押さえ、主導権ラインがやられる展開を穴にして、それぞれよく出た並びを選んでいます。オッズが出たあとは、人気の見込みも7割の重みで合わせています。「3着を広げる」は、その1着・2着で来ると思ったときに、3着を全員にする押さえです。点数を絞る・広げるのは自分で。<br>12/12〜12/14の212レースで全部（平均12点）買った場合：当たり85レース（40%）・回収83%。</div></div>`;
 }
 /* ---- 買い目の1万回テスト：自分の買い目が、シミュレーターの1万回で何回当たるか。1頭足す・外すとどう変わるか（オッズは使わない） ---- */
 function testHTML(r) {
@@ -1483,7 +1484,7 @@ function testHTML(r) {
     ${adds.length || cuts.length ? `<div class="ktl">1頭足す・外すと</div><ul class="tsa">${adds.map(say).join("")}${cuts.map(say).join("")}</ul>
       <div class="note" style="margin:0">今の買い目は1点あたり平均${Math.round(per).toLocaleString()}回当たります。足すと点数の割によく増えるもの（上の緑）と、外しても点数の割に減らないもの（赤）を出しています。</div>` : ""}
     <details class="sqd"><summary>並びごとの回数（${ks.length}点）</summary>${top.map(([k, v]) => `<div class="smx${k === win ? " hitbg" : ""}"><span>${k.split("-").map(c => car(c)).join("<i>▶</i>")}</span><b>${v.toLocaleString()}回</b></div>`).join("")}</details>
-    <div class="note">シミュレーターで1万回走らせた結果で数えています。オッズは使っていません。</div></div>`;
+    <div class="note">シミュレーターで1万回走らせた結果で数えています。オッズが出たあとは、人気の見込みも7割の重みで合わせています。</div></div>`;
 }
 function tensakuHTML(r) {
   if (r.noNara) return "";
@@ -1522,7 +1523,7 @@ const SIMK = ["nige", "bante", "makuri", "sashi"], SIMKN = { nige: "逃げ切り
 const SIMS = { rid: null, li: null, k: null, out: new Set(), adj: new Map(), cache: null, key: null };
 /* ラインの番手の補正：3車以上のラインの番手を少し上げ、先頭の1着を少し下げる（12/12〜22の結果で合わせた） */
 let SIMCAL = { b: .3, h1: -.2 };   // 番手の2・3着を+0.3、3車以上の先頭の1着を−0.2（3着以内の当てはまりが前半・後半とも良くなった）
-function simRace(r, li, kk, out, adj = null) {   // adj：車番→+1（買える）/−1（不安）。各段階の選ばれやすさに足す
+function simRaw(r, li, kk, out, adj = null) {   // adj：車番→+1（買える）/−1（不安）。各段階の選ばれやすさに足す
   if (!SIMM || !r.tenkai || !r.tenkai.length) return null;
   const R = r.riders.filter(x => !out.has(x.car)).slice().sort((a, b) => a.car - b.car); if (R.length < 3) return null;
   const cars = R.map(x => x.car), n = cars.length, ix = new Map(cars.map((c, i) => [c, i]));
@@ -1745,7 +1746,7 @@ function shudouHTML(r) {
 }
 /* ---- 読みナビ（かんたん版）：①前を取るライン → ②1着 を選ぶだけで、2着・3着の候補と買い目を出す ---- */
 const YM = { rid: null, li: null, w: null, cache: new Map() };
-function yomiSim(r, li) { const k = String(li); if (!YM.cache.has(k)) YM.cache.set(k, simRace(r, li, null, new Set())); return YM.cache.get(k); }
+function yomiSim(r, li) { const k = `${li}|${oddsKey(r)}`; if (!YM.cache.has(k)) YM.cache.set(k, simRace(r, li, null, new Set())); return YM.cache.get(k); }
 function yomiHTML(r) {
   if (r.noNara || !r.tenkai?.length || !SIMM) return "";
   if (YM.rid !== String(r.race_id)) { YM.rid = String(r.race_id); YM.li = null; YM.w = null; YM.cache = new Map(); }
@@ -1784,7 +1785,7 @@ function yomiHTML(r) {
 }
 function simEnsure(r) {   // 読み（主導権・決まり方・消し・上げ下げ）に合わせた1万回をそろえる
   if (SIMS.rid !== String(r.race_id)) { SIMS.rid = String(r.race_id); SIMS.li = null; SIMS.k = null; SIMS.out = new Set(); SIMS.adj = new Map(); SIMS.key = null; }
-  const key = `${SIMS.li}|${SIMS.k}|${[...SIMS.out].sort().join(",")}|${[...SIMS.adj].sort().join(",")}`;
+  const key = `${SIMS.li}|${SIMS.k}|${[...SIMS.out].sort().join(",")}|${[...SIMS.adj].sort().join(",")}|${oddsKey(r)}|`;
   if (SIMS.key !== key + r.race_id) { SIMS.cache = simRace(r, SIMS.li, SIMS.k, SIMS.out, SIMS.adj.size ? SIMS.adj : null); SIMS.key = key + r.race_id; }
   return SIMS.cache;
 }
@@ -1870,7 +1871,7 @@ function simHTML2(r) {
     <div class="ktl">着順の分布（1万回のうち、何回その着か）</div>${dist}
     <div class="ktl">要点</div><ul class="smp">${pts.map(t => `<li>${t}</li>`).join("")}</ul>
     <div class="ktl">多い決着</div>${tops}${win ? `<div class="note">実際の決着 ${win} は、1万回のうち${fmt(wn)}回でした。</div>` : ""}
-    <div class="ktf">3つのレイヤーで走らせています。①選手の力（競走得点・勝率・逃げ/捲り/差し/マーク・S/B・脚質） ②ラインと主導権（どのラインがバックを取り、逃げ切り・番手・捲り・差しのどれで決まるか） ③バンク（場ごとの決まり方・周長）。過去2年・5万4千レースで学び、オッズは使っていません。<br>確かめ：学習に使っていない1万8千レースで、1着が「10回に2〜3回」と出た選手は実際に10回に2.5回、「10回に4〜5回」は4.3回、「10回に6〜8回」は6.9回勝ちました。直近の調子（前走・前々走の着）も入れています。1着が一番多い選手が勝ったのは100回に44回（一番人気は100回に49回）。</div></details></div>`;
+    <div class="ktf">3つのレイヤーで走らせています。①選手の力（競走得点・勝率・逃げ/捲り/差し/マーク・S/B・脚質） ②ラインと主導権（どのラインがバックを取り、逃げ切り・番手・捲り・差しのどれで決まるか） ③バンク（場ごとの決まり方・周長）。過去2年・5万4千レースで学びました。オッズが出たあとは、人気の見込みも7割の重みで合わせています。<br>確かめ：学習に使っていない1万8千レースで、1着が「10回に2〜3回」と出た選手は実際に10回に2.5回、「10回に4〜5回」は4.3回、「10回に6〜8回」は6.9回勝ちました。直近の調子（前走・前々走の着）も入れています。1着が一番多い選手が勝ったのは100回に44回（一番人気は100回に49回）。</div></details></div>`;
 }
 function whatifSim(r, li, kind) {
   const T = r.tenkai, t = T[li], R = r.riders, cars = R.map(x => x.car), ci = new Map(cars.map((c, i) => [c, i]));
@@ -2074,8 +2075,34 @@ function replayHTML(r) {
     <div class="note">着順・決まり手・バック先頭（B）・スタート（S）の確定データから並び順を再現しています（細かい位置は目安）。前日までのレースは翌朝から見られます。</div></div>`;
 }
 /* ---- 力くらべ：出走表の読み方（ライン・競走得点・決まり手・S/B・展開）で、誰が強いか弱いかを言葉で。強さはシミュレーター1万回の3着以内の回数 ---- */
+/* 人気を混ぜる：1万回の結果を、締切前の3連単オッズの見込みと MIXW の割合で合わせて重み付けし直す（着順・展開・買い目がすべて同じ数字になるように、元の1万回ごと直す）。
+   オッズが出る前は、そのまま。割合は 12/14〜19 で選び、12/20〜26 で確かめた */
+let MIXW = .7;
+const MIX = { id: null, g: null };
+const oddsKey = r => { const O = oddsOf(r); return O?.o?.size ? `${O.kind}${O.at}` : ""; };
+function mixFactor(r) {
+  const k = oddsKey(r); if (!k || !MIXW) return null;
+  const id = `${r.race_id}|${k}|${MIXW}`; if (MIX.id === id) return MIX.g;
+  const S = simRaw(r, null, null, new Set()), O = oddsOf(r); MIX.id = id; MIX.g = null; if (!S) return null;
+  let Z = 0; for (const v of O.o.values()) Z += 1 / v;
+  const g = new Map(); for (const [c, n] of S.tri) { const o = O.o.get(c), q = o ? 1 / o / Z : 1e-5; g.set(c, Math.pow(q / (n / S.N), MIXW)); }
+  return MIX.g = g;
+}
+function simRace(r, li, kk, out, adj = null) {
+  const S = simRaw(r, li, kk, out, adj), g = S && mixFactor(r); if (!g) return S;
+  const f = c => g.get(c) ?? 1; let Z = 0; for (const [c, n] of S.tri) Z += n * f(c); if (!Z) return S;
+  const z = S.N / Z, ix = new Map(S.cars.map((c, i) => [c, i]));
+  const scale = m => { const a = [...m].map(([c, n]) => [c, n * f(c) * z]), T = Math.round(a.reduce((x, y) => x + y[1], 0)), o = a.map(([c, v]) => [c, Math.floor(v), v - Math.floor(v)]); let left = T - o.reduce((x, y) => x + y[1], 0);
+    for (const e of [...o].sort((x, y) => y[2] - x[2])) { if (left-- <= 0) break; e[1]++; } return new Map(o.filter(e => e[1] > 0).map(e => [e[0], e[1]])); };
+  const scen = new Map(), tri = new Map(), fin = S.cars.map(() => [0, 0, 0]); let N = 0;
+  for (const [k, e] of S.scen) { const t = scale(e.tri), win = new Map(); let n = 0; for (const [c, v] of t) { const a = c.split("-").map(Number); n += v; win.set(a[0], (win.get(a[0]) || 0) + v); tri.set(c, (tri.get(c) || 0) + v); a.forEach((q, i) => { fin[ix.get(q)][i] += v; }); } if (n) scen.set(k, { ...e, n, win, tri: t }); N += n; }
+  let seed = 20261227; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const wins = new Int8Array(N); let p = 0; fin.forEach((v, i) => { for (let q = 0; q < v[0]; q++) wins[p++] = i; }); for (let i = N - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)), t = wins[i]; wins[i] = wins[j]; wins[j] = t; }
+  const w = S.samples.map(x => f(x.top.join("-"))), W = w.reduce((a, b) => a + b, 0), samples = S.samples.map(() => { let q = rnd() * W, i = 0; while (i < w.length - 1 && (q -= w[i]) > 0) i++; return S.samples[i]; });
+  return { ...S, N, tri, fin, scen, wins, samples };
+}
 const SIMB = { rid: null, v: null };
-function simBase(r) { if (SIMB.rid !== String(r.race_id)) { SIMB.rid = String(r.race_id); SIMB.v = simRace(r, null, null, new Set()); } return SIMB.v; }
+function simBase(r) { const k = `${r.race_id}|${oddsKey(r)}|${MIXW}`; if (SIMB.rid !== k) { SIMB.rid = k; SIMB.v = simRace(r, null, null, new Set()); } return SIMB.v; }
 function powerHTML(r) {
   if (r.noNara) return "";
   const R = r.riders, n = R.length, S0 = simBase(r); if (!S0) return "";
@@ -2197,7 +2224,7 @@ function aiT3(r) {
 }
 function t3Of(r) { const SB = simBase(r); if (!SB) return null; const ix = new Map(SB.cars.map((c, i) => [c, i])), AI = aiT3(r);
   const sim = c => { const f = SB.fin[ix.get(c)]; return f ? (f[0] + f[1] + f[2]) / SB.N : 0; };
-  return { ai: !!AI, sim, mkt: c => AI && AI.has(c) ? AI.get(c) : null, t3: sim }; }   // 判定はEV BANK自身の数字（展開・1着予想と食い違わないように）。人気は横に添えるだけ
+  return { ai: !!AI, sim, mkt: c => AI && AI.has(c) ? AI.get(c) : null, t3: sim }; }   // 判定は simBase の数字（12/27から人気も合わせたもの。展開・1着予想も同じ数字）
 /* 迷ったらこれ：判定とシミュレーター1万回から、3連単のフォーメーションを1つだけ出す（6点まで・当たる回数が一番多い形。12点版は回収が悪かった） */
 function kaimeBest(r, MX = 6) {
   const SB = simBase(r); if (!SB || r.noNara) return null;
@@ -2228,7 +2255,7 @@ function kaimeHTML(r) {
     ${col("1着", best.A)}${col("2着", best.A.length === 1 ? best.B.filter(c => c !== best.A[0]) : best.B)}${col("3着", best.A.length === 1 ? best.C.filter(c => c !== best.A[0]) : best.C)}
     <div class="kxt"><b>${best.pts}点</b>で、<b>10回に${Math.max(1, ten(hp))}回</b>当たる形${win ? `　→ 結果 ${win}：<b class="${hitNow ? "kxhit" : "kxmiss"}">${hitNow ? "当たり" : "はずれ"}</b>` : ""}</div>
     <div class="kxs"><b>2車単のおすすめ</b>　${ex2.map(t => t[0]).join("、")}（2点・10回に${Math.max(1, ten(h2 / N))}回）${xr ? `　→ ${ex2.some(t => t[0] === `${xr.first}→${xr.second}`) ? `<b class="kxhit">当たり</b>` : `<span class="kxmiss">はずれ</span>`}` : ""}</div>
-    <div class="vdf">下の「判定」で「切る」にした選手は入れていません。1万回走らせて、6点以内で一番よく当たる組み方を選んでいます。12/13〜21の568レースで試すと、174回当たりました（10回に3回）。ただ、オッズを見ずに人気どころ中心で選ぶので、払い戻しは使ったお金の約8割でした。配当が安すぎると思ったら点数をしぼってください。2車単のおすすめは、1万回で多かった「1着→2着」の上位2点。12/12〜22の709レースで38%当たり、回収は83%（人気の上位2点は78%）。</div></div>`;
+    <div class="vdf">下の「判定」で「切る」にした選手は入れていません。1万回走らせて、6点以内で一番よく当たる組み方を選んでいます。オッズが出たあとは、人気の見込みも7割の重みで合わせています。12/14〜26の691レースで試すと、225回当たりました（10回に3回）。ただし、全部買うと払い戻しは使ったお金の約7割（1万円が約7,200円）で、<b>買い続けると減ります</b>。2車単のおすすめは「1着→2着」の上位2点で、同じ691レースで100回に42回当たり、払い戻しは約7割5分でした。</div></div>`;
 }
 function verdictHTML(r) {
   const SB = simBase(r); if (!SB || r.noNara) return "";
@@ -2267,9 +2294,9 @@ function verdictHTML(r) {
     const mv = TT.mkt(c), gap = mv != null && Math.abs(mv - q) >= .1 ? `<span class="vdn">人気では${Math.round(mv * 100)}%（EV BANKより${mv > q ? "高い" : "低い"}）</span>` : "";
     return `<span class="vdi">${car(c, "md")}<b>${esc((Lm.get(c)?.name || "").slice(0, 4))}</b><em>${Math.round(q * 100)}%</em><small>${near}${gap}${come10}${y}</small></span>`; }).join("")}</div></div>` : "";
   return `<div class="vd"><div class="vdh">EV BANKの判定</div>${row("来る", "g5", come, true)}${row("押さえ", "g3", keep, true)}${cut.length ? row("切る", "g1", cut, false) : `<div class="vdr"><span class="vdl g1">切る</span><div class="vdc"><span class="vdi" style="grid-template-columns:1fr">なし。全員が3着以内20%以上で、切れる選手がいない混戦です。</span></div></div>`}
-    <div class="vdf">%は3着以内に入る確率（シミュレーター1万回）。展開・1着予想と同じ数字です。12/12〜22で確かめると、「来る」は71%、「切る」は11%が3着以内に来ました（人気と合わせたAI総合でも69%・12%で、ほぼ同じ）。人気と10%以上ちがう選手には「人気では◯%」を添えています。来る＝50%以上（少なくとも上位2人）、切る＝20%未満（20〜22%は「押さえ寄り」）。</div></div>`;
+    <div class="vdf">%は3着以内に入る確率。展開・1着予想と同じ数字です。${oddsKey(r) ? "<b>人気（オッズ）も7割の重みで合わせています</b>。" : "<b>まだオッズが出ていないので、EV BANKだけの数字です</b>。締切6分前ごろに人気も合わせて変わります。"}12/14〜26の691レースで確かめると、「来る」は70%、「切る」は11%が3着以内に来ました。来る＝50%以上（少なくとも上位2人）、切る＝20%未満（20〜22%は「押さえ寄り」）。</div></div>`;
 }
-/* EV BANKの予想：オッズを使わず、並び・展開・選手の成績と癖から（AIの見込み r.riders[].p と展開 r.tenkai） */
+/* EV BANKの予想：オッズが出る前は並び・展開・選手の成績と癖から（AIの見込み r.riders[].p と展開 r.tenkai） */
 function styleShort(x) {   // 走りの性格を短い言葉で（予想の理由に添える）
   const w = styleWords(x).map(t => (t.match(/<b>(.*?)<\/b>/) || [])[1]).filter(Boolean);
   return w.slice(0, 2);
@@ -2837,7 +2864,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "431fa7ca2e9b81c1946082ef87d1d648ea4fe43937827ab57e07a5c911aca628";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-27-0000";
+const APPV = "2026-12-27-0100";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
