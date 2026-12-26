@@ -564,14 +564,14 @@ function renderHead() {
   $("#back").hidden = !inRace;
   $("#selbox").hidden = S.v !== "race";
   const r = inRace ? raceOf(S.venue, S.rno) : null;
-  $("#htitle").innerHTML = r ? `${esc(r.venue)} ${r.race_no}R${r.deadline ? " " + esc(r.deadline) + "締切" : ""}<br>(${slashDate(Y.date)})`
+  $("#htitle").innerHTML = r ? `${esc(r.venue)} ${r.race_no % 100}R${r.deadline ? " " + esc(r.deadline) + "締切" : ""}<br>(${slashDate(Y.date)})`
     : ({ all: "今日の開催", race: "開催場を選ぶ", guide: "データと傾向", money: "収支" })[S.v];
   if (S.v === "race" && Y) {
     const vs = venuesOf();
     $("#selV").innerHTML = vs.map(v => { const vr = races().filter(q => q.venue === v), done = vr.every(isDone);
       return `<option value="${esc(v)}"${v === S.venue ? " selected" : ""}>${esc(v)}${done ? "（終了）" : ""}</option>`; }).join("");
     const vr = races().filter(q => q.venue === S.venue).sort((a, c) => a.race_no - c.race_no);
-    $("#selR").innerHTML = vr.map(q => `<option value="${q.race_no}"${q.race_no === S.rno ? " selected" : ""}>${q.race_no}R</option>`).join("");
+    $("#selR").innerHTML = vr.map(q => `<option value="${q.race_no}"${q.race_no === S.rno ? " selected" : ""}>${q.race_no % 100}R</option>`).join("");
     const i = vr.findIndex(q => q.race_no === S.rno);
     $("#prev").disabled = i <= 0; $("#nextR").disabled = i < 0 || i >= vr.length - 1;
   }
@@ -626,7 +626,7 @@ function renderAll() {
     if (ara >= vr.length * .6) tags.push('<span class="tg o">荒れ傾向</span>');
     else if (kata >= vr.length * .4) tags.push('<span class="tg b">本命堅め</span>');
     const st = !up.length ? "本日終了" : Y.date > n.date ? "予習表示" : "予習・直前";
-    const nx = up[0] ? `<span class="tg y">${up[0].deadline ? `次 ${up[0].race_no}R ${esc(up[0].deadline)}` : `${up[0].race_no}Rから`}</span>` : '<span class="tg g">復習できます</span>';
+    const nx = up[0] ? `<span class="tg y">${up[0].deadline ? `次 ${up[0].race_no % 100}R ${esc(up[0].deadline)}` : `${up[0].race_no % 100}Rから`}</span>` : '<span class="tg g">復習できます</span>';
     return `<button class="vc${nextR?.venue === v ? " next" : ""}${!up.length ? " done" : ""}" data-venue="${esc(v)}">
       <div class="vh"><div class="vn">${esc(v)}</div><div class="vs">${vr.length}R</div></div>
       <div class="vb"><span>${st}</span>${nx}${tags.join("")}</div></button>`; }).join("");
@@ -1941,13 +1941,13 @@ function prevHTML(r) {
     if (rk === 1 && x.k) t.push(`決まり手：${{ "逃": "逃げ", "捲": "捲り", "差": "差し", "マ": "マーク" }[x.k] || x.k}`);
     return [rk, t]; };
   const list = rows.map(([x, e]) => { const [rk, t] = tags(e), on = PV.sel === x.car;
-    return `<div class="pvr${on ? " on" : ""}"><div class="pvh">${car(x.car)}<b>${esc((x.name || "").slice(0, 4))}</b><span class="pvd">${md(e.d)} ${esc(e.x.v)}${e.x.no}R</span><span class="pvk${rk <= 3 ? " in" : ""}">${rk}着</span><button class="kmw${on ? " on" : ""}" data-pv="${x.car}">${on ? "再現中" : "見る"}</button></div>
+    return `<div class="pvr${on ? " on" : ""}"><div class="pvh">${car(x.car)}<b>${esc((x.name || "").slice(0, 4))}</b><span class="pvd">${md(e.d)} ${esc(e.x.v)}${e.x.no % 100}R</span><span class="pvk${rk <= 3 ? " in" : ""}">${rk}着</span><button class="kmw${on ? " on" : ""}" data-pv="${x.car}">${on ? "再現中" : "見る"}</button></div>
       <div class="pvt">${t.join("・")}${e.x.rs?.[e.car] ? `。短評「${esc(e.x.rs[e.car])}」` : ""}</div></div>`; }).join("");
   // 選んだ選手の前回のレースを再現
   let trk = "";
   const sel = rows.find(([x]) => x.car === PV.sel);
   if (sel) { const e = sel[1], x = e.x, rr = { race_id: e.rid, lines: (x.ln || []).map(l => ({ cars: l })), riders: Object.entries(x.nm).map(([c, k]) => ({ car: +c, name: k.split("|")[0] })), tenkai: [] };
-    trk = `<div class="ktl">${sel[0].car}番 ${esc(sel[0].name || "")}の前回（${md(e.d)} ${esc(x.v)}${x.no}R・${x.o.slice(0, 3).join("-")}）　車番はそのレースのもの</div>${trackSVG(rr, "prevtrack", null)}`; }
+    trk = `<div class="ktl">${sel[0].car}番 ${esc(sel[0].name || "")}の前回（${md(e.d)} ${esc(x.v)}${x.no % 100}R・${x.o.slice(0, 3).join("-")}）　車番はそのレースのもの</div>${trackSVG(rr, "prevtrack", null)}`; }
   return `<div class="card"><div class="h2">前回の走り <small>直近のレースでどう走ったか</small></div>${trk}${list}
     <div class="note">各選手の直近のレース（4日以内）の着順・ラインの位置・スタートで前を取ったか・バック先頭（主導権）・短評です。同じ開催の前日の走りは、今日の並びや主導権争いを読む材料になります。「見る」でそのレースを自転車で再現します。</div></div>`;
 }
@@ -2055,7 +2055,7 @@ function signalsOf(r) {
   for (const x of R) {
     const pv = typeof prevOf === "function" ? prevOf(r, x) : null;
     if (pv && pv.d === yday && pv.x.v === r.venue && pv.x.B === pv.car && x.pos === 1 && SEN_T.includes(x.tactic))
-      add(x.car, 1, "前日主導権", `前日（${md(pv.d)} ${pv.x.no}R）にバック先頭。今日も先行`, "前日に主導権を取った先行は、1着が人気で100回のはずが108回");
+      add(x.car, 1, "前日主導権", `前日（${md(pv.d)} ${pv.x.no % 100}R）にバック先頭。今日も先行`, "前日に主導権を取った先行は、1着が人気で100回のはずが108回");
     const g0 = pv?.x.gr?.[pv.car], g1 = +x.gear;
     if (g0 && g1 && g1 < g0 - .005) add(x.car, -1, "ギア下げ", `前走${g0.toFixed(2)} → 今日${g1.toFixed(2)}`, "ギアを下げた選手は、1着が人気で100回のはずが84回");
   }
@@ -2389,7 +2389,7 @@ function bankHTML(r) {
   const a = BK.avg[String(v.bank)] || BK.all, P = x => x == null ? "—" : Math.round(x * 100) + "%";
   const w = bankWords(v, a);
   const wl = (WX[r.slug] || []).filter(o => +o.race_no < r.race_no && o.wind !== "").sort((x, y) => x.race_no - y.race_no).pop();
-  const wx = wl ? `<div class="wxn">今日の計測（${wl.race_no}R後）：風速 <b>${(+wl.wind).toFixed(1)}m</b>${wl.weather ? `・${esc(wl.weather)}` : ""}${+wl.wind >= 3 && v.wind_n >= 30 ? `<br>風3m以上の日、この場の逃げは${Math.round(v.nige_w * 100)}%（ふだん${Math.round(v.nige_c * 100)}%）` : ""}<small>締切前の判定は、この風速で計算しています（前のレースが終わる前は、この場のふだんの風速）。</small></div>` : "";
+  const wx = wl ? `<div class="wxn">今日の計測（${wl.race_no % 100}R後）：風速 <b>${(+wl.wind).toFixed(1)}m</b>${wl.weather ? `・${esc(wl.weather)}` : ""}${+wl.wind >= 3 && v.wind_n >= 30 ? `<br>風3m以上の日、この場の逃げは${Math.round(v.nige_w * 100)}%（ふだん${Math.round(v.nige_c * 100)}%）` : ""}<small>締切前の判定は、この風速で計算しています（前のレースが終わる前は、この場のふだんの風速）。</small></div>` : "";
   const kb = (lab, k, col) => `<div class="bkr"><span class="bkl">${lab}</span><span class="pb"><i style="width:${(v[k] * 100).toFixed(0)}%;background:${col}"></i><u style="left:${(a[k] * 100).toFixed(0)}%"></u></span><b>${P(v[k])}</b><small>平均${P(a[k])}</small></div>`;
   const row = (lab, x, y) => `<tr><td>${lab}</td><td><b>${x}</b></td><td>${y}</td></tr>`;
   return `<div class="card"><div class="h2">${esc(r.venue)}バンクの傾向 <small>${v.bank}m・過去2年${v.races.toLocaleString()}レース</small></div>
@@ -2746,7 +2746,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "431fa7ca2e9b81c1946082ef87d1d648ea4fe43937827ab57e07a5c911aca628";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-26-0955";
+const APPV = "2026-12-26-1240";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
@@ -2757,6 +2757,12 @@ function start() {
   fromHash();
   load();
   setInterval(() => { if (!document.hidden && !document.querySelector("select:focus") && Date.now() > SIMA.busyTill) { S.date = Y?.date; load(); } }, 60000);
+  /* 時計は描き直しを待たずに進める。スマホで画面に戻ったときは、すぐに取り直す（裏にいる間は止まっているため） */
+  setInterval(() => { const c = document.getElementById("clock"); if (c && !document.hidden) c.textContent = nowJST().hm + " JST"; }, 15000);
+  let away = 0;
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { away = Date.now(); return; }
+    const c = document.getElementById("clock"); if (c) c.textContent = nowJST().hm + " JST";
+    if (away && Date.now() - away > 60000 && !document.querySelector("select:focus")) { S.date = Y?.date; load(); checkAppVersion(); } });
 }
 const OWNER = "71f87632e8562e2980fecae0b5c96b3b3b5b523e7a45c643d9af9e97ede07ff6";   // 持ち主の鍵：?owner=鍵 で一度開けば、その端末は合言葉を変えても聞かれない
 (async () => { let ok = null, ow = null; try { ok = localStorage.getItem("evb_gate"); ow = localStorage.getItem("evb_owner"); } catch (e) {}
