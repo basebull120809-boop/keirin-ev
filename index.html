@@ -356,6 +356,7 @@ table.ot td.evg{color:var(--good)}table.ot td.dn2{color:var(--red)}
 .twg{display:grid;grid-template-columns:repeat(20,1fr);gap:2px;margin:8px 0}.twg button{aspect-ratio:1;border:1px solid rgba(0,0,0,.18);border-radius:2px;padding:0;min-width:0;font-size:9px;font-weight:700;line-height:1;cursor:pointer}.twg button.off{opacity:.13}.twg button.sel{outline:3px solid var(--red);outline-offset:0;position:relative;z-index:1}
 .twb{display:grid;gap:5px}.twb button{display:grid;grid-template-columns:auto 5.2em 1fr auto;align-items:center;gap:8px;border:1px solid #d5d8da;background:#fff;border-radius:6px;padding:6px 10px;font-size:14px;text-align:left;color:inherit;min-height:42px}.twb i.b{display:block;height:9px;border-radius:2px;background:var(--red)}.twb b{font-size:15px;white-space:nowrap}
 .twp{background:var(--goldbg);border-left:4px solid var(--gold);border-radius:6px;padding:9px 12px;font-size:14px;line-height:1.7;margin:8px 0}
+.twr ul{margin:4px 0 0;padding-left:18px}.twr li{margin:3px 0}.twr small{color:var(--sub);font-size:12px}.twr .car{width:20px;height:20px;font-size:12px;line-height:20px;vertical-align:middle}
 .ysg{border:2px solid var(--red);border-radius:6px;padding:10px 12px;margin:0 0 10px;background:#fff}.ysh{font-weight:900;font-size:15px;color:var(--red)}.ysr{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:14px}.ysr small{color:var(--sub);font-size:12px}.ysg ul{margin:8px 0 0;padding-left:18px;font-size:13px;line-height:1.6}.ysm{display:inline-block;background:var(--red);color:#fff;font-size:11px;font-weight:900;border-radius:3px;padding:0 4px;margin-left:3px;line-height:1.5;font-style:normal}
 .sgc{border:2px solid var(--gold);border-radius:6px;padding:8px 10px;margin:0 0 10px;background:var(--goldbg)}.sgh{font-weight:900;font-size:15px}.sgh small{font-weight:400;font-size:11px;color:var(--sub);margin-left:6px}.sgn{font-size:13px;color:var(--sub);margin-top:4px}.sgr{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:6px;padding:6px 0;border-top:1px dashed var(--line);font-size:14px}.sgb{font-size:12px;font-weight:900;color:#fff;border-radius:3px;padding:2px 7px}.sgr.up .sgb{background:var(--good)}.sgr.dn .sgb{background:var(--red)}.sgr.wa .sgb{background:var(--gold)}.sgt{grid-column:1/4;font-size:12.5px;line-height:1.6}.sgt small{display:block;color:var(--mute);font-size:11px}
 .shr{border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:6px 0}.shh{display:flex;align-items:center;gap:3px;flex-wrap:wrap}.shl{font-size:11px;color:var(--mute);margin-left:4px}.shp{margin-left:auto;font-size:12.5px}.shp b{color:var(--red)}.shb{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:14px}.shb small{color:var(--sub);font-size:11.5px}.shu{margin:4px 0 0;padding-left:0;list-style:none;font-size:12.5px;line-height:1.7}.shu li{padding:2px 0}.shw{display:inline-block;background:var(--navy);color:#fff;font-size:11px;font-weight:900;border-radius:3px;padding:0 6px;margin-right:6px}.shw.dn{background:var(--red)}
@@ -687,6 +688,18 @@ function twinOf(r) {   // null＝出せない、"wait"＝読み込み中
     o: [0, 1, 2].map(i => slots[+l[10 + n + i]]), pay: +l.slice(13 + n) })) };
   TW.memo = { id, v }; return v;
 }
+function twinRead(r, t) {   // 100本の決まり方を文にする（本数だけ。買う・買わないは言わない）
+  const cnt = (a, i) => { const m = new Map(); for (const x of a) m.set(x.o[i], (m.get(x.o[i]) || 0) + 1); return [...m].sort((x, y) => y[1] - x[1]); };
+  const F = cnt(t.races, 0), big = t.races.filter(x => x.pay >= 10000).length, li = [];
+  li.push(`<b>1着</b>：${car(F[0][0])} が<b>${F[0][1]}本</b>で一番多い${F[1] ? `。次は ${car(F[1][0])} ${F[1][1]}本` : ""}${F[2] && F[2][1] >= 10 ? `、${car(F[2][0])} ${F[2][1]}本` : ""}`);
+  for (const [a, n] of F.slice(0, 2)) { if (n < 10) continue;
+    const A = t.races.filter(x => x.o[0] === a), B = cnt(A, 1), b = B[0], T3 = cnt(A.filter(x => x.o[1] === b[0]), 2), h = B.filter(([, k], i) => i < 3 && k >= 2);
+    li.push(`<b>${car(a)} が1着なら（${n}本）</b>：2着は ${(h.length ? h : [b]).map(([c, k]) => `${car(c)} ${k}本`).join("、")}${b[1] >= 5 ? `。${a}-${b[0]} の3着は ${T3.slice(0, 2).map(([c, k]) => `${car(c)} ${k}本`).join("、")}` : ""}`); }
+  for (const { x } of youngOf(r).list) { const a = F[0][0] === x.car ? F[1]?.[0] : F[0][0], A = t.races.filter(z => z.o[0] === a);
+    li.push(`<b>若い自力の ${car(x.car)}</b>：1着は100本中${t.races.filter(z => z.o[0] === x.car).length}本。${a}番が1着のとき、2着に来たのは${A.length}本中${A.filter(z => z.o[1] === x.car).length}本`); }
+  li.push(`<b>配当</b>：3連単1万円以上は100本中${big}本（ふだんは26本くらい）。${big >= 36 ? "荒れやすい形" : big <= 16 ? "堅く決まりやすい形" : "荒れやすさはふつう"}`);
+  return `<div class="twp twr"><b>100本の読み</b>${t.src === "ai" ? `<small>（オッズが出る前。締切6分前ごろに変わります）</small>` : ""}<ul>${li.map(x => `<li>${x}</li>`).join("")}</ul></div>`;
+}
 function twinHTML(r) {
   const t = twinOf(r); if (!t) return "";
   const head = `<div class="h2">そっくり100レース <small>過去の本物のレースと見比べる</small></div>`;
@@ -707,10 +720,10 @@ function twinHTML(r) {
   const res = w ? `<div class="note">このレースの結果は ${w.join("-")}。100本のうち、1着${w[0]}番は${t.races.filter(z => z.o[0] === w[0]).length}本、${w[0]}-${w[1]}は${t.races.filter(z => z.o[0] === w[0] && z.o[1] === w[1]).length}本、${w.join("-")}は${t.races.filter(z => z.o.join() === w.join()).length}本でした。</div>` : "";
   return `<div class="card" id="twin">${head}
     <p style="margin:0;font-size:14px">今日と<b>並びの形・人気の付き方</b>が一番近い、過去のレース100本です。1マスが1レースで、色は<b>${["1着", "2着", "3着"][st]}</b>に来た選手（今日の車番に直しています）。</p>
-    ${grid}${s ? `<div class="twp">${s.d}<br>今日の車番に直すと <b>${s.o.join("-")}</b>・払戻 <b>${yen(s.pay)}</b></div>` : `<div class="note" style="margin:0">マスを押すと、どのレースだったかが出ます。</div>`}
+    ${P.length ? "" : twinRead(r, t)}${grid}${s ? `<div class="twp">${s.d}<br>今日の車番に直すと <b>${s.o.join("-")}</b>・払戻 <b>${yen(s.pay)}</b></div>` : `<div class="note" style="margin:0">マスを押すと、どのレースだったかが出ます。</div>`}
     <div class="twh"><span>${Q || "この並びの結果"}</span>${P.length ? `<button data-twb="1">← 1つ戻る</button>` : ""}</div>
     ${P.length < 3 ? `<div class="twb">${ask}</div>${few}<div class="note">選手を押すと、${P.length === 2 ? "その並びの本数と払戻" : `その選手が${P.length + 1}着だったレースだけに絞って、${P.length + 2}着`}が見られます。</div>` : done}
-    <div class="note">100本のうち、3連単が1万円以上ついたのは${t.races.filter(z => z.pay >= 10000).length}本。</div>${res}
+    ${res}
     <details class="note"><summary>どうやって選んでいる？</summary>2024年11月〜2026年12月25日の約4万8千レースから、ラインの人数の組み合わせが同じで、各選手の1着の人気が近い順に100本。選手の名前や場は見ていません。${t.src === "ai" ? "オッズが出るまでは、人気の代わりにAIの見立てで選んでいます。" : ""}<br>確かめ：10月以降の4,627レースで、1着の選手が分かっているとき、100本で一番多い2着を選ぶと100回に52回当たりました（残りで一番人気の選手を選ぶと42回）。</details></div>`;
 }
 
@@ -2823,7 +2836,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "431fa7ca2e9b81c1946082ef87d1d648ea4fe43937827ab57e07a5c911aca628";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-26-2110";
+const APPV = "2026-12-26-2150";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
