@@ -211,7 +211,7 @@
    }
   ]
  },
- "updated_at": "2026-12-26 09:42",
+ "updated_at": "2026-12-26 09:59",
  "picks": {
   "date": "2026-12-26",
   "races": [
@@ -679,7 +679,10 @@
     "race_no": 4,
     "deadline": "09:47",
     "judged_at": "09:41:26",
-    "result": null,
+    "result": {
+     "combo": "3-4-7",
+     "payout": 3820
+    },
     "bets": [],
     "invest": [],
     "ex": [],
@@ -691,7 +694,7 @@
       "odds": 3.1,
       "p": 0.2363,
       "ev": 0.571,
-      "hit": null
+      "hit": false
      },
      {
       "combo": "3=4",
@@ -699,11 +702,15 @@
       "odds": 5.4,
       "p": 0.1761,
       "ev": 0.742,
-      "hit": null
+      "hit": true
      }
     ],
     "wide": [],
-    "wide_result": null,
+    "wide_result": {
+     "combo": "3=4",
+     "payout": 250,
+     "all": "3=4・3=7・4=7"
+    },
     "tenkai": [],
     "pool": [],
     "hit4": [],
@@ -716,9 +723,18 @@
     "evk2": [],
     "hit_side": [],
     "hit_side_kind": null,
-    "qn_result": null,
-    "ex_result": null,
-    "trio_result": null,
+    "qn_result": {
+     "combo": "3=4",
+     "payout": 540
+    },
+    "ex_result": {
+     "combo": "3-4",
+     "payout": 810
+    },
+    "trio_result": {
+     "combo": "3=4=7",
+     "payout": 1140
+    },
     "notes": [
      "1着が出るライン：4-2-6 が 44%",
      "上がり最速：2 元砂海人（直近平均 10.4秒、2位と0.2秒差）",
@@ -4475,14 +4491,14 @@
   },
   "qn": {
    "total": {
-    "stake": 1037700,
-    "payout": 733940.0,
-    "roi": 0.7073,
-    "points": 1712,
-    "hits": 385,
-    "races": 709,
-    "race_hits": 385,
-    "days": 41
+    "stake": 1038700,
+    "payout": 736100.0,
+    "roi": 0.7087,
+    "points": 1714,
+    "hits": 386,
+    "races": 710,
+    "race_hits": 386,
+    "days": 42
    },
    "daily": [
     {
@@ -4935,6 +4951,17 @@
      "race_hits": 2,
      "roi": 0.945,
      "cum": -303760.0
+    },
+    {
+     "date": "2026-12-26",
+     "stake": 1000,
+     "payout": 2160.0,
+     "points": 2,
+     "hits": 1,
+     "races": 1,
+     "race_hits": 1,
+     "roi": 2.16,
+     "cum": -302600.0
     }
    ]
   },
@@ -5673,13 +5700,13 @@
   },
   "rec": {
    "total": {
-    "stake": 2018600,
-    "payout": 1541100.0,
-    "roi": 0.7634,
-    "points": 5686,
-    "hits": 912,
-    "races": 1758,
-    "race_hits": 895,
+    "stake": 2019600,
+    "payout": 1543260.0,
+    "roi": 0.7641,
+    "points": 5688,
+    "hits": 913,
+    "races": 1759,
+    "race_hits": 896,
     "days": 32
    },
    "daily": [
@@ -6026,14 +6053,14 @@
     },
     {
      "date": "2026-12-26",
-     "stake": 3000,
-     "payout": 0.0,
-     "points": 10,
-     "hits": 0,
-     "races": 1,
-     "race_hits": 0,
-     "roi": 0.0,
-     "cum": -477500.0
+     "stake": 4000,
+     "payout": 2160.0,
+     "points": 12,
+     "hits": 1,
+     "races": 2,
+     "race_hits": 1,
+     "roi": 0.54,
+     "cum": -476340.0
     }
    ]
   },
