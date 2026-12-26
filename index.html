@@ -36,6 +36,7 @@ b,strong{font-weight:700}
 .brand b{font-family:var(--num);font-size:24px;font-weight:800;letter-spacing:.06em;line-height:1}
 .brand span:not(.sp):not(#clock){background:var(--gold);color:#1e2226;font-weight:900;font-size:12px;padding:2px 7px;border-radius:2px;letter-spacing:.1em}
 .brand .sp{flex:1}
+.brand a.labln{color:#fff;font-size:13px;font-weight:700;text-decoration:none;border:1px solid var(--gold);padding:3px 10px;border-radius:3px;line-height:1.4}
 #clock{font-family:var(--num);font-size:15px;font-weight:600;color:#b9bfc4;letter-spacing:.04em}
 .hrow{display:flex;align-items:center;gap:10px;padding:6px 14px 10px}
 .back{border:1px solid rgba(255,255,255,.3);background:transparent;border-radius:6px;padding:4px 10px;font-weight:700;white-space:nowrap;color:#fff;font-size:13px}
@@ -425,7 +426,7 @@ table.bkt td{white-space:normal;font-size:12px}table.bkt td:first-child{width:44
   </form>
 </div>
 <div class="hdr"><div class="hbox">
-  <div class="brand"><b>EV BANK</b><span>競輪</span><span class="sp"></span><span id="clock"></span></div>
+  <div class="brand"><b>EV BANK</b><span>競輪</span><span class="sp"></span><a class="labln" href="./lab.html">ラボ</a><span id="clock"></span></div>
   <div class="hrow">
     <button class="back" id="back" hidden>← 戻る</button>
     <div class="htitle"><span class="dot" id="dot"></span><span id="htitle">読み込み中</span></div>
@@ -2745,7 +2746,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "431fa7ca2e9b81c1946082ef87d1d648ea4fe43937827ab57e07a5c911aca628";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-23-1615";
+const APPV = "2026-12-26-0955";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
