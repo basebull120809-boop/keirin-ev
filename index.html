@@ -370,6 +370,7 @@ table.ot td.evg{color:var(--good)}table.ot td.dn2{color:var(--red)}
 .hmt{font-size:14px;margin-top:6px}.hmm{display:flex;align-items:center;gap:8px;padding:5px 0;flex-wrap:wrap}.hmm small{flex-basis:100%;padding-left:34px;color:var(--sub);font-size:12px;margin-top:-2px}.hmk{font-size:20px;font-weight:900;width:26px;text-align:center;color:var(--red)}
 .hmx{font-size:14px;margin-top:8px;line-height:1.6}.hmf{font-size:11px;color:var(--mute);margin-top:10px;line-height:1.6}.hmr{display:flex;align-items:center;gap:6px;font-weight:900;margin-bottom:8px}.hmr i{font-style:normal;color:var(--mute);font-size:11px}.hmr b{margin-left:auto;font-family:var(--num);font-size:18px}
 .hmy{display:grid;grid-template-columns:1fr auto 92px;gap:8px;align-items:center;padding:5px 0;border-top:1px dashed var(--line2);font-size:14px}.hmy b{font-family:var(--num);font-size:16px;white-space:nowrap}.hmy em{font-style:normal;font-size:11px;font-weight:900;text-align:center;border-radius:3px;padding:2px 4px}.hmy em.up{background:var(--gr);color:var(--good)}.hmy em.dn{background:var(--red2);color:var(--red)}.hmh small{font-weight:500;color:var(--sub);font-size:12px;margin-left:4px}
+.hmp{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start;padding:6px 0;border-top:1px dashed var(--line2);font-size:13px;line-height:1.6}.hmpc{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}.hmpc b{font-size:13px}.hmpc i{font-style:normal;color:var(--mute);font-size:10px}.hmp small{color:var(--mute);font-size:11px}
 .hml{border:3px solid var(--good);border-radius:10px;background:#fff;padding:10px 12px;margin:0 0 12px}.hmlh{font-weight:900;font-size:16px;color:var(--good);margin-bottom:6px}.hmln{font-size:14px;line-height:1.6}.hmli{display:flex;width:100%;align-items:center;gap:10px;border:0;border-top:1px dashed var(--line);background:none;padding:9px 2px;font-family:inherit;font-size:15px;text-align:left;cursor:pointer;color:var(--ink)}.hmli span{color:var(--sub);font-size:13px}.hmli em{margin-left:auto;font-style:normal;font-weight:900;color:var(--good)}
 .ktf{font-size:11px;color:var(--mute);margin-top:8px;line-height:1.6}.morebtn{display:block;width:100%;border:1px dashed var(--navy);background:#fff;color:var(--navy);border-radius:6px;padding:12px;font-weight:900;font-size:14px;margin:12px 0;font-family:inherit}
 .pkr{display:flex;align-items:center;gap:4px;margin:4px 0}.pkr.wrap{flex-wrap:wrap}.pkl{width:34px;font-size:12px;font-weight:900;color:var(--mute)}.pkb{border:2px solid var(--line);background:#fff;border-radius:8px;padding:2px;opacity:.45;font-family:inherit}.pkb.on{border-color:var(--red);opacity:1;background:var(--red2)}.pkb.wide{padding:4px 8px;font-size:13px;font-weight:700;opacity:.75}.pkb.wide.on{opacity:1}.pkb small{margin-left:4px;color:var(--mute);font-weight:400}
@@ -2499,6 +2500,7 @@ function hitomeHTML(r) {
       marks += `<div class="hmx"><b>展開</b>　${t2 ? `${lname(T[0].line)}と${lname(t2.line)}のどちらが前を取るかが分かれ目` : `${lname(T[0].line)}が前を取りそう（10回に${Math.round(T[0].p * 10)}回）`}</div>`; }
   }
   marks += yomiEasyHTML(r, SB);
+  marks += patHTML(r);
   const res = win ? `<div class="hmr">結果${win.split("-").map(c => car(c, "md")).join("<i>▶</i>")}${xr.tri_payout ? `<b>${yen(+xr.tri_payout)}</b>` : ""}</div>` : "";
   return `<div class="hm ${cls}">${res}<div class="hmv"><b>${head}</b><span>${sub}</span></div>${buy}${marks}
     <div class="hmf">${cls === "go" ? "「狙える」は、過去2年の研究で人気より来やすいと確かめた形が、今のオッズで割安になっている並びです。必ず当たるわけではありません。" : "全部のレースを買い続けると、払い戻しは使ったお金の約7割に減ります。買うのは「狙える」のレースだけにするのがおすすめです。"}</div></div>`;
@@ -2535,6 +2537,66 @@ function yomiEasyHTML(r, SB) {
   return `<div class="hmh">負けパターン <small>本命 ${car(fav)} ${esc((F.name || "").slice(0, 4))}（${roleW}）を誰が負かすか</small></div>${tbl}
     <div class="hmx">${say}</div>
     <div class="hmf">「10回に○回」はこのレースを1万回走らせた結果。「人気より来る／人気ほど来ない」は、同じ立場の本命のレース（2024年11月〜2026年12月の5万5,857レース）で、実際の1着が確定オッズの見込みより5%以上多い／少ないもの。差はどれも1割前後で、これだけで買い続けて得になるほどではありません。</div>`;
+}
+/* このレースに当てはまる形：2024/11〜2026/12/26 の5万レース（ガールズ除く）で、立場×条件ごとに「実際 ÷ 確定オッズの見込み」を出し、
+   2025/12/1 の前と後の両方で同じ向きに4%以上ずれ、全体で|z|≥3 のものだけ（集計は scratchpad の scan.py・pair.py・roi.py） */
+const PAT = [
+  // [立場, 条件のキー, 何が, 倍率, レース数, 文]
+  ["h3", "bmax", "1着", 1.08, 31209, "大きいラインの先頭で、バック（B）回数がいちばん多い"],
+  ["h3", "sc23", "1着", 1.10, 19992, "大きいラインの先頭で、得点は2〜3位"],
+  ["h3", "sc4", "1着", 1.14, 23160, "大きいラインの先頭で、得点は4位以下（人気の割に勝つ）"],
+  ["h3", "pop2", "1着", 1.10, 12756, "大きいラインの先頭で、1着は2番人気"],
+  ["h3", "nige1", "1着", 1.08, 15297, "大きいラインの先頭で、逃げ型はこの選手だけ（先行1車）"],
+  ["h3", "age40", "1着", 1.11, 6784, "大きいラインの先頭で、40代"],
+  ["h3", "age50", "1着", 1.22, 710, "大きいラインの先頭で、50代以上"],
+  ["h3", "osae", "1着", 1.09, 22248, "大きいラインの先頭で、戦法が押え先行"],
+  ["h2", "pop3", "1着", 1.10, 13949, "2人ラインの先頭で、1着は3番人気"],
+  ["h2", "sc4", "1着", 1.07, 41911, "2人ラインの先頭で、得点は4位以下"],
+  ["b2", "up03", "1着", 0.90, 17751, "番手で、先頭より得点が0〜3点だけ上（前を残しにいく形）"],
+  ["b3", "up03", "1着", 0.94, 14425, "大きいラインの番手で、先頭より得点が0〜3点だけ上"],
+  ["b3", "pop4", "1着", 0.86, 13645, "大きいラインの番手で、1着は4番人気以下"],
+  ["b3", "age50", "1着", 0.93, 12341, "大きいラインの番手で、50代以上"],
+  ["t", "any", "1着", 0.87, 65551, "ラインの3番手以降（1着はほとんど届かない）"],
+  ["t", "b333", "1着", 0.71, 11578, "ラインの3番手以降で、333バンク（直線が短い）"],
+  ["t", "nige0", "1着", 0.69, 3746, "ラインの3番手以降で、逃げ型がいないレース"],
+  ["t", "ln7", "1着", 0.82, 23855, "ラインの3番手以降で、自分のラインが強い（1着の7割以上）"],
+  ["t", "age50", "3着以内", 1.06, 20956, "ラインの3番手以降で、50代以上（1着は無くても3着によく残る）"],
+  ["t", "ln57", "3着以内", 1.05, 13987, "ラインの3番手以降で、自分のラインが1着の5〜7割"],
+  ["s", "any", "3着以内", 0.95, 33886, "単騎（3着以内も人気ほど来ない）"],
+  ["s", "sc1", "3着以内", 0.92, 2436, "単騎で、得点1位"],
+  ["s", "age40", "3着以内", 0.92, 14650, "単騎で、40代"],
+  ["s", "pop3", "3着以内", 0.91, 4559, "単騎で、1着は3番人気"]];
+function patHTML(r) {
+  if (r.noNara || !r.riders?.length) return "";
+  const R = r.riders, { W } = winP(r), w = c => W.get(c) || 0;
+  const pop = new Map([...W].sort((a, b) => b[1] - a[1]).map(([c], i) => [c, i + 1]));
+  const scs = R.map(x => +x.score || 0), mxB = Math.max(...R.map(x => +x.b || 0)), nige = R.filter(x => x.style === "逃").length;
+  const bank = +(BK?.v?.[r.venue]?.bank || 0);
+  const out = [];
+  for (const x of R) {
+    const ls = x.lsize || 1, solo = ls <= 1, role = solo ? "s" : x.pos === 1 ? (ls >= 3 ? "h3" : "h2") : x.pos === 2 ? (ls >= 3 ? "b3" : "b2") : "t";
+    const ln = r.lines.find(l => l.cars.includes(x.car))?.cars || [x.car], lw = ln.reduce((a, c) => a + w(c), 0);
+    const hd = R.find(y => y.line === x.line && y.pos === 1), d = hd && !solo ? (+x.score || 0) - (+hd.score || 0) : null;
+    const srk = 1 + scs.filter(v => v > (+x.score || 0)).length, p = pop.get(x.car) || 9, age = +x.age || 0;
+    const ok = { any: true, bmax: mxB > 0 && +x.b === mxB, sc1: srk === 1, sc23: srk >= 2 && srk <= 3, sc4: srk >= 4, pop2: p === 2, pop3: p === 3, pop4: p >= 4,
+      nige1: nige === 1 && x.style === "逃", nige0: nige === 0, age40: age >= 40 && age < 50, age50: age >= 50, osae: x.tactic === "押え先",
+      up03: d != null && d > 0 && d <= 3, b333: bank > 0 && bank <= 335, ln7: lw >= .7, ln57: lw >= .5 && lw < .7 };
+    for (const [ro, k, what, ratio, n, txt] of PAT) if (ro === role && ok[k]) out.push({ c: x.car, what, ratio, n, txt });
+  }
+  // ラインごと：並び順どおりの決着（先頭→番手→3番手）と、裏表（先頭→番手）
+  const L3 = [];
+  for (const l of r.lines) if (l.cars.length >= 2) {
+    const k3 = l.cars.length >= 3 ? `${l.cars[0]}-${l.cars[1]}-${l.cars[2]}` : null, o = oddsOf(r)?.o, od = k3 && o ? o.get(k3) : null;
+    if (k3) L3.push(`<div class="hmp"><span class="hmpc">${l.cars.slice(0, 3).map(c => car(c)).join("<i>▶</i>")}</span><span>ライン${l.cars.length}人が並び順どおりに決まる形は、人気の<b>1.18倍</b>来ています（6万3千本）${od ? `。今のオッズは<b>${od.toFixed(1)}倍</b>${od <= 10 ? "（10倍以下のこの形は1.2倍来て、回収は約9割）" : ""}` : ""}</span></div>`);
+    else L3.push(`<div class="hmp"><span class="hmpc">${l.cars.slice(0, 2).map(c => car(c)).join("<i>▶</i>")}</span><span>2人ラインの「先頭→番手」の2車単は人気の<b>1.06倍</b>。逆の「番手→先頭」は人気どおり（0.99倍）</span></div>`);
+  }
+  for (let i = out.length - 1; i >= 0; i--) { const o = out[i]; if (o.txt.includes("（") && PAT.some(p => p[1] === "any" && p[5] === o.txt) && out.some(q => q !== o && q.c === o.c && q.what === o.what)) out.splice(i, 1); }
+  if (!out.length && !L3.length) return "";
+  const Lm = new Map(R.map(x => [x.car, x]));
+  out.sort((a, b) => Math.abs(b.ratio - 1) - Math.abs(a.ratio - 1));
+  const rows = out.slice(0, 8).map(o => `<div class="hmp"><span class="hmpc">${car(o.c)}<b>${esc((Lm.get(o.c)?.name || "").slice(0, 4))}</b></span><span>${o.txt}。<b class="${o.ratio >= 1 ? "evg" : "dn2"}">${o.what}が人気の${o.ratio.toFixed(2)}倍</b><small>（${o.n.toLocaleString()}回）</small></span></div>`).join("");
+  return `<div class="hmh">当てはまる形 <small>過去2年・選手の立場と条件で</small></div>${rows}${L3.slice(0, 3).join("")}
+    <div class="hmf">2024年11月〜2026年12月の約5万レース（ガールズを除く）で、同じ立場・同じ条件の選手が、確定オッズの見込みに比べて実際にどれだけ来たか。2025年12月の前と後の両方で同じ向きにずれたものだけ出しています。1倍より大きい＝人気より来る、小さい＝人気ほど来ない。どれも払い戻しで引かれる約25%を超えるほどではないので、厚く・薄くする目安に使ってください。</div>`;
 }
 /* 一覧のいちばん上：今「狙える」レース（締切前だけ） */
 function nerauHTML() {
@@ -2968,7 +3030,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "431fa7ca2e9b81c1946082ef87d1d648ea4fe43937827ab57e07a5c911aca628";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-27-2200";
+const APPV = "2026-12-27-2300";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
