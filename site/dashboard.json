@@ -211,7 +211,7 @@
    }
   ]
  },
- "updated_at": "2026-12-27 10:02",
+ "updated_at": "2026-12-27 10:19",
  "picks": {
   "date": "2026-12-27",
   "races": [
@@ -917,7 +917,10 @@
     "race_no": 5,
     "deadline": "10:08",
     "judged_at": "10:02:19",
-    "result": null,
+    "result": {
+     "combo": "2-7-4",
+     "payout": 43290
+    },
     "bets": [],
     "invest": [],
     "ex": [],
@@ -929,7 +932,7 @@
       "odds": 2.7,
       "p": 0.3085,
       "ev": 0.65,
-      "hit": null
+      "hit": false
      },
      {
       "combo": "5=7",
@@ -937,11 +940,15 @@
       "odds": 6.1,
       "p": 0.1179,
       "ev": 0.561,
-      "hit": null
+      "hit": false
      }
     ],
     "wide": [],
-    "wide_result": null,
+    "wide_result": {
+     "combo": "2=4",
+     "payout": 4070,
+     "all": "2=4・2=7・4=7"
+    },
     "tenkai": [],
     "pool": [],
     "hit4": [],
@@ -954,9 +961,18 @@
     "evk2": [],
     "hit_side": [],
     "hit_side_kind": null,
-    "qn_result": null,
-    "ex_result": null,
-    "trio_result": null,
+    "qn_result": {
+     "combo": "2=7",
+     "payout": 1140
+    },
+    "ex_result": {
+     "combo": "2-7",
+     "payout": 2230
+    },
+    "trio_result": {
+     "combo": "2=4=7",
+     "payout": 12760
+    },
     "notes": [
      "1着が出るライン：7-1-4 が 57%",
      "上がり最速：5 秋山貴宏（直近平均 12.1秒、2位と0.2秒差）",
@@ -5294,12 +5310,12 @@
   },
   "qn": {
    "total": {
-    "stake": 1055700,
+    "stake": 1056700,
     "payout": 745640.0,
-    "roi": 0.7063,
-    "points": 1752,
+    "roi": 0.7056,
+    "points": 1754,
     "hits": 395,
-    "races": 727,
+    "races": 728,
     "race_hits": 395,
     "days": 43
    },
@@ -5768,14 +5784,14 @@
     },
     {
      "date": "2026-12-27",
-     "stake": 1000,
+     "stake": 2000,
      "payout": 0.0,
-     "points": 2,
+     "points": 4,
      "hits": 0,
-     "races": 1,
+     "races": 2,
      "race_hits": 0,
      "roi": 0.0,
-     "cum": -310060.0
+     "cum": -311060.0
     }
    ]
   },
@@ -6525,12 +6541,12 @@
   },
   "rec": {
    "total": {
-    "stake": 2069100,
+    "stake": 2070100,
     "payout": 1571770.0,
-    "roi": 0.7596,
-    "points": 5819,
+    "roi": 0.7593,
+    "points": 5821,
     "hits": 934,
-    "races": 1807,
+    "races": 1808,
     "race_hits": 917,
     "days": 33
    },
@@ -6889,14 +6905,14 @@
     },
     {
      "date": "2026-12-27",
-     "stake": 2000,
+     "stake": 3000,
      "payout": 0.0,
-     "points": 5,
+     "points": 7,
      "hits": 0,
-     "races": 2,
+     "races": 3,
      "race_hits": 0,
      "roi": 0.0,
-     "cum": -497330.0
+     "cum": -498330.0
     }
    ]
   },
