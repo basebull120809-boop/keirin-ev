@@ -364,6 +364,12 @@ table.ot td.evg{color:var(--good)}table.ot td.dn2{color:var(--red)}
 .str{border-left:4px solid var(--lane);padding:4px 0 4px 10px;margin:6px 0}.stq{font-size:13.5px;display:flex;align-items:center;flex-wrap:wrap;gap:4px}.stq small{color:var(--mute)}.stn{font-size:11px;font-weight:900;color:#fff;background:var(--navy);border-radius:3px;padding:1px 6px;margin-right:4px}.sta{font-size:14px;margin-top:3px;display:flex;align-items:center;flex-wrap:wrap;gap:4px}.sta b{color:var(--red)}
 .kod{margin:12px 0 4px;border:1px solid var(--line);border-radius:6px;padding:8px 10px}.kod summary{font-size:13px;font-weight:900;color:var(--navy);cursor:pointer}.kod summary small{font-weight:400;color:var(--mute);margin-left:6px}
 .ktl{font-size:12px;font-weight:900;color:var(--red);margin:10px 0 4px}.ktb{display:flex;align-items:center;gap:4px;font-size:16px;padding:6px 4px;border-bottom:1px solid var(--line)}.ktb i{font-style:normal;color:var(--mute);margin:0 1px}.ktb .mk{font-weight:900;color:var(--red);width:20px}.ktb .o{margin-left:auto;font-family:var(--num);font-weight:900}
+.hm{border:3px solid var(--navy);border-radius:10px;padding:12px 14px;margin:6px 0 12px;background:#fff}.hm.go{border-color:var(--good)}.hm.skip{border-color:var(--mute)}.hm.wait{border-color:var(--gold)}
+.hmv{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}.hmv b{font-size:28px;font-weight:900;line-height:1.1}.hm.go .hmv b{color:var(--good)}.hm.skip .hmv b{color:var(--sub)}.hm.wait .hmv b{color:var(--gold)}.hmv span{font-size:14px;line-height:1.6}
+.hmh{font-weight:900;font-size:15px;margin:12px 0 4px;padding-top:8px;border-top:1px solid var(--line)}.hmb{display:flex;align-items:center;gap:6px;padding:6px 0;font-size:16px}.hmb i{font-style:normal;color:var(--mute);font-size:11px}.hmb .o{margin-left:auto;font-weight:900;font-family:var(--num);font-size:18px}
+.hmt{font-size:14px;margin-top:6px}.hmm{display:flex;align-items:center;gap:8px;padding:5px 0;flex-wrap:wrap}.hmm small{flex-basis:100%;padding-left:34px;color:var(--sub);font-size:12px;margin-top:-2px}.hmk{font-size:20px;font-weight:900;width:26px;text-align:center;color:var(--red)}
+.hmx{font-size:14px;margin-top:8px;line-height:1.6}.hmf{font-size:11px;color:var(--mute);margin-top:10px;line-height:1.6}.hmr{display:flex;align-items:center;gap:6px;font-weight:900;margin-bottom:8px}.hmr i{font-style:normal;color:var(--mute);font-size:11px}.hmr b{margin-left:auto;font-family:var(--num);font-size:18px}
+.hml{border:3px solid var(--good);border-radius:10px;background:#fff;padding:10px 12px;margin:0 0 12px}.hmlh{font-weight:900;font-size:16px;color:var(--good);margin-bottom:6px}.hmln{font-size:14px;line-height:1.6}.hmli{display:flex;width:100%;align-items:center;gap:10px;border:0;border-top:1px dashed var(--line);background:none;padding:9px 2px;font-family:inherit;font-size:15px;text-align:left;cursor:pointer;color:var(--ink)}.hmli span{color:var(--sub);font-size:13px}.hmli em{margin-left:auto;font-style:normal;font-weight:900;color:var(--good)}
 .ktf{font-size:11px;color:var(--mute);margin-top:8px;line-height:1.6}.morebtn{display:block;width:100%;border:1px dashed var(--navy);background:#fff;color:var(--navy);border-radius:6px;padding:12px;font-weight:900;font-size:14px;margin:12px 0;font-family:inherit}
 .pkr{display:flex;align-items:center;gap:4px;margin:4px 0}.pkr.wrap{flex-wrap:wrap}.pkl{width:34px;font-size:12px;font-weight:900;color:var(--mute)}.pkb{border:2px solid var(--line);background:#fff;border-radius:8px;padding:2px;opacity:.45;font-family:inherit}.pkb.on{border-color:var(--red);opacity:1;background:var(--red2)}.pkb.wide{padding:4px 8px;font-size:13px;font-weight:700;opacity:.75}.pkb.wide.on{opacity:1}.pkb small{margin-left:4px;color:var(--mute);font-weight:400}
 .pkh{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;margin:10px 0 6px;padding:8px;background:var(--b4);border-radius:8px}.pkh b{font-size:16px}
@@ -637,7 +643,7 @@ function renderAll() {
       <div class="vh"><div class="vn">${esc(v)}</div><div class="vs">${vr.length}R</div></div>
       <div class="vb"><span>${st}</span>${nx}${tags.join("")}</div></button>`; }).join("");
   const off = VENUES.filter(v => !vs.includes(v));
-  return `${Y.date < n.date ? `<div class="banner">${fmtDate(Y.date)} のレースです（今日の予習はまだできていません）。</div>` : ""}${condHTML()}
+  return `${Y.date < n.date ? `<div class="banner">${fmtDate(Y.date)} のレースです（今日の予習はまだできていません）。</div>` : ""}${nerauHTML()}${condHTML()}
     ${heroHTML(vs, rs)}
     <div class="vgrid">${cards}</div>
     <details class="card" style="padding:12px 16px;margin-top:14px"><summary>印の見方</summary><div class="note">
@@ -2442,6 +2448,68 @@ function styleHTML(r) {
   return `<div class="ktl">選手の走りの性格（直近1年）</div>${rows.map(([x, w]) => `<div class="sty">${car(x.car)}<b>${esc(x.name.slice(0, 4))}</b><ul>${w.map(t => `<li>${t}</li>`).join("")}</ul></div>`).join("")}
     <div class="ktf" style="margin-top:2px">成績と短評から数えた、全選手の中で目立つ癖だけを出しています。その日の並び・相手と合わせて、展開を読む材料にしてください。差せない番手・捲れない選手・インネバは研究の予想にも少し入れています（テーマ18）。</div>`;
 }
+/* ---- ひとめ判定（かんたん表示のいちばん上）：狙える／見送り／オッズ待ち と、買い目・◎○▲を数字少なめで ---- */
+const HM = new Map();   // race_id|オッズの時刻 → 人気より割安な並び（一覧でも使うので覚えておく）
+function goodOf(r) {   // 研究の見込み×オッズが1以上（しっかり割安）の並び。オッズが無ければ null
+  const O = oddsOf(r); if (!O?.o?.size || r.noNara || !RSM) return null;
+  const k = `${r.race_id}|${oddsKey(r)}`; if (HM.has(k)) return HM.get(k);
+  let v = [];
+  try { const M = rsModel(r, O); if (M) v = M.buy.map(c => [c, M.p.get(c) * O.o.get(c), O.o.get(c)]).filter(x => x[1] >= 1).sort((a, b) => b[1] - a[1]).slice(0, 3); } catch (e) {}
+  HM.set(k, v); return v;
+}
+const hhmm = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+function hitomeHTML(r) {
+  if (r.noNara) return `<div class="hm"><div class="hmv wait"><b>準備中</b><span>記者の並び予想が出たら、予想を出します（夜のレースは夕方以降）。</span></div></div>`;
+  const R = r.riders, L = new Map(R.map(x => [x.car, x])), nm = c => `<span class="kxp">${car(c, "md")}<b>${esc((L.get(c)?.name || "").slice(0, 4))}</b></span>`;
+  const SB = simBase(r), O = oddsOf(r), good = goodOf(r), xr = resOf(r), win = xr ? `${xr.first}-${xr.second}-${xr.third}` : null;
+  const at = r.deadline ? hhmm(mins(r.deadline) - 6) : "";
+  // 1) 結論
+  let cls, head, sub;
+  if (!O?.o?.size) { cls = "wait"; head = "オッズ待ち"; sub = isDone(r) ? "このレースはオッズが取れませんでした。予想だけを出しています。" : `締切6分前${at ? `（${at}ごろ）` : ""}にオッズが出ると、「狙える」か「見送り」かが決まります。今は予想だけです。`; }
+  else if (good && good.length) { cls = "go"; head = "狙える"; sub = "人気（オッズ）より来やすい並びがあります。買うなら下の並びだけ。"; }
+  else { cls = "skip"; head = "見送り"; sub = "予想どおりに決まっても、オッズが人気どおりで、得になりにくいレースです。"; }
+  // 2) 買い目
+  let buy = "";
+  if (cls === "go") {
+    buy = `<div class="hmh">買うならこれ（3連単）</div>${good.map(([k, , o]) => `<div class="hmb${k === win ? " hitbg" : ""}">${k.split("-").map(c => car(c, "md")).join("<i>▶</i>")}<span class="o">${o.toFixed(1)}倍</span>${win ? (k === win ? '<b class="kxhit">当たり</b>' : '<span class="kxmiss">はずれ</span>') : ""}</div>`).join("")}`;
+  } else {
+    const kb = SB ? kaimeBest(r) : null;
+    if (kb) { const A = kb.A, B = A.length === 1 ? kb.B.filter(c => c !== A[0]) : kb.B, C = A.length === 1 ? kb.C.filter(c => c !== A[0]) : kb.C;
+      const hit = xr && A.includes(+xr.first) && B.includes(+xr.second) && C.includes(+xr.third);
+      const col = (lab, cs) => `<div class="kxr"><span class="kxl">${lab}</span><div class="kxc">${cs.map(nm).join("")}</div></div>`;
+      buy = `<div class="hmh">${cls === "skip" ? "それでも楽しむなら（3連単）" : "今の予想で組むなら（3連単）"}</div>${col("1着", A)}${col("2着", B)}${col("3着", C)}
+        <div class="hmt"><b>${kb.pts}点</b>・10回に${Math.max(1, Math.round(kb.hit / kb.N * 10))}回当たる形${win ? `　→ <b class="${hit ? "kxhit" : "kxmiss"}">${hit ? "当たり" : "はずれ"}</b>` : ""}</div>`; }
+  }
+  // 3) ◎○▲（数字は出さず、理由を一言）
+  let marks = "";
+  if (SB) {
+    const ix = new Map(SB.cars.map((c, i) => [c, i])), pp = c => (SB.fin[ix.get(c)] || [0, 0, 0]).map(v => v / SB.N);
+    const by = SB.cars.slice().sort((a, b) => { const p = pp(a), q = pp(b); return (q[0] + .5 * q[1] + .25 * q[2]) - (p[0] + .5 * p[1] + .25 * p[2]); }).slice(0, 3);
+    const T = (r.tenkai || []).slice().sort((a, b) => b.p - a.p), star = T[0]?.line || [];
+    const why = c => { const x = L.get(c), ln = r.lines.find(l => l.cars.includes(c))?.cars || [c];
+      if (ln.length < 2) return "単騎";
+      const pos = x.pos === 1 ? "先頭" : x.pos === 2 ? "番手" : `${x.pos}番手`;
+      return `${ln.join("-")}ラインの${pos}${star.includes(c) ? "（前を取りそうなライン）" : ""}`; };
+    const fin = c => xr ? [+xr.first, +xr.second, +xr.third].indexOf(c) : -1;
+    marks = `<div class="hmh">予想の印</div>${by.map((c, i) => `<div class="hmm${fin(c) >= 0 ? " hitbg" : ""}"><span class="hmk">${"◎○▲"[i]}</span>${nm(c)}<small>${why(c)}${fin(c) >= 0 ? `　→ <b>${fin(c) + 1}着</b>` : ""}</small></div>`).join("")}`;
+    // 4) 展開をひとこと
+    if (T.length) { const lname = l => l.length > 1 ? `${l.join("-")}ライン` : `${l[0]}番（単騎）`;
+      const t2 = T[1] && T[0].p - T[1].p < .1 ? T[1] : null;
+      marks += `<div class="hmx"><b>展開</b>　${t2 ? `${lname(T[0].line)}と${lname(t2.line)}のどちらが前を取るかが分かれ目` : `${lname(T[0].line)}が前を取りそう（10回に${Math.round(T[0].p * 10)}回）`}</div>`; }
+  }
+  const res = win ? `<div class="hmr">結果 ${win.split("-").map(c => car(c, "md")).join("<i>▶</i>")}${xr.tri_payout ? `<b>${yen(+xr.tri_payout)}</b>` : ""}</div>` : "";
+  return `<div class="hm ${cls}">${res}<div class="hmv"><b>${head}</b><span>${sub}</span></div>${buy}${marks}
+    <div class="hmf">${cls === "go" ? "「狙える」は、過去2年の研究で人気より来やすいと確かめた形が、今のオッズで割安になっている並びです。必ず当たるわけではありません。" : "全部のレースを買い続けると、払い戻しは使ったお金の約7割に減ります。買うのは「狙える」のレースだけにするのがおすすめです。"}</div></div>`;
+}
+/* 一覧のいちばん上：今「狙える」レース（締切前だけ） */
+function nerauHTML() {
+  const n = nowJST(); if (Y?.date !== n.date) return "";
+  const up = races().filter(r => !isDone(r) && r.deadline && r.deadline > n.hm).sort((a, c) => a.deadline.localeCompare(c.deadline));
+  const go = up.filter(r => (goodOf(r) || []).length), wait = up.filter(r => !oddsOf(r)?.o?.size);
+  const nx = wait[0];
+  return `<div class="hml"><div class="hmlh">今、狙えるレース</div>${go.length ? go.map(r => `<button class="hmli" data-goto="${esc(r.venue)}|${r.race_no}"><b>${esc(r.venue)} ${r.race_no % 100}R</b><span>${esc(r.deadline)}締切</span><em>狙える ▶</em></button>`).join("")
+    : `<div class="hmln">今はありません。${nx ? `次に判定が出るのは <b>${esc(nx.venue)} ${nx.race_no % 100}R</b>（${hhmm(mins(nx.deadline) - 6)}ごろ）です。` : ""}「狙える」レースが無い時間は、見送るのがおすすめです。</div>`}</div>`;
+}
 function easyBar() {
   return `<div class="easy"><button data-easy="1"${S.easy ? ' aria-current="page"' : ""}>かんたん</button><button data-easy="0"${!S.easy ? ' aria-current="page"' : ""}>くわしく</button></div>`;
 }
@@ -2449,7 +2517,7 @@ function renderRace() {
   if (!S.venue || !venuesOf().includes(S.venue)) return renderAll();
   const r = raceOf(S.venue, S.rno);
   if (!r) return `<div class="empty">レースが見つかりません</div>`;
-  if (S.easy) return easyBar() + youngHTML(r) + kaimeHTML(r) + twinHTML(r) + replayHTML(r) + ketsuronHTML(r) + shudouHTML(r) + yomiHTML(r) + prevHTML(r) + simHTML2(r) + kumiHTML(r) + testHTML(r) + naraHTML(r) + storyHTML(r) + `<button class="morebtn" data-easy="0">くわしいデータを見る（研究・展開・オッズ・選手など）</button>`;
+  if (S.easy) return easyBar() + hitomeHTML(r) + youngHTML(r) + `<button class="morebtn" data-easy="0">くわしいデータを見る（判定の理由・展開・そっくり100レース・オッズ・選手など）</button>`;
   return easyBar() + youngHTML(r) + kaimeHTML(r) + twinHTML(r) + replayHTML(r) + ketsuronHTML(r) + shudouHTML(r) + yomiHTML(r) + prevHTML(r) + simHTML2(r) + kumiHTML(r) + testHTML(r) + trendHTML(r) + aiHTML(r) + proHTML(r) + researchHTML(r) + rsmHTML(r) + tenkaiHTML(r) + storyHTML(r) + simHTML(r) + oddsHTML(r) + naraHTML(r) + bankHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
 }
 
@@ -2701,10 +2769,11 @@ function openVenue(v) {
 
 /* ---- 操作 ---- */
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-v],[data-venue],[data-strat],[data-nota],[data-tbl],[data-easy],[data-pk],[data-wl],[data-wk],[data-sl],[data-sk],[data-so],[data-twp],[data-twb],[data-twr],[data-splay],[data-srun],[data-sreset],[data-kw],[data-rplay],[data-pv],[data-ya],[data-jump],[data-yl],[data-yw],[data-yreset],#openall,#back,#menu,#mClose,#mReload,#mAbout,#fabUp,#fabType,#prev,#nextR");
+  const t = e.target.closest("[data-v],[data-venue],[data-goto],[data-strat],[data-nota],[data-tbl],[data-easy],[data-pk],[data-wl],[data-wk],[data-sl],[data-sk],[data-so],[data-twp],[data-twb],[data-twr],[data-splay],[data-srun],[data-sreset],[data-kw],[data-rplay],[data-pv],[data-ya],[data-jump],[data-yl],[data-yw],[data-yreset],#openall,#back,#menu,#mClose,#mReload,#mAbout,#fabUp,#fabType,#prev,#nextR");
   if (!t) { if (e.target.id === "sheet") $("#sheet").hidden = true; return; }
   if (t.dataset.v) { if (t.dataset.v === "race" && !S.venue && venuesOf().length) return openVenue(venuesOf()[0]); return go(t.dataset.v); }
   if (t.dataset.venue) return openVenue(t.dataset.venue);
+  if (t.dataset.goto) { const [v, n] = t.dataset.goto.split("|"); return go("race", { venue: v, rno: +n, strat: null, open: new Set() }); }
   if (t.dataset.strat) { S.strat = t.dataset.strat; render(); if (t.classList.contains("seebtn")) document.querySelector(".panel")?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
   if (t.dataset.nota) { S.nota = t.dataset.nota; saveP(); return render(); }
   if (t.dataset.tbl) { S.tbl = t.dataset.tbl; saveP(); return render(); }
@@ -2864,7 +2933,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "431fa7ca2e9b81c1946082ef87d1d648ea4fe43937827ab57e07a5c911aca628";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-27-0100";
+const APPV = "2026-12-27-2200";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
