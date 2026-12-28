@@ -425,7 +425,7 @@ table.bkt td{white-space:normal;font-size:12px}table.bkt td:first-child{width:44
   <form id="gateF" style="width:100%;max-width:340px;text-align:center">
     <div style="font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:34px;letter-spacing:.06em">EV BANK <span style="font-family:sans-serif;background:#c8961a;color:#1e2226;font-size:14px;font-weight:900;padding:2px 8px;border-radius:2px;vertical-align:6px;letter-spacing:.1em">競輪</span></div>
     <p style="margin:22px 0 14px;font-size:15px;line-height:1.7">このサイトは承認制です。<br>合言葉を入れてください。</p>
-    <input id="gateI" type="password" autocomplete="current-password" placeholder="合言葉" style="width:100%;font-size:18px;padding:12px;border-radius:4px;border:0;text-align:center">
+    <input id="gateI" type="text" lang="ja" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="合言葉（日本語で入力できます）" style="width:100%;font-size:18px;padding:12px;border-radius:4px;border:0;text-align:center">
     <button style="width:100%;margin-top:12px;font-size:17px;font-weight:900;padding:12px;border:0;border-radius:4px;background:#d42f26;color:#fff">入る</button>
     <p id="gateE" style="min-height:1.5em;margin-top:10px;color:#ffb3b6;font-size:14px"></p>
   </form>
@@ -2861,10 +2861,10 @@ function fromHash() {
 }
 addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !== Y?.date) await loadDate(S.date); S.date = null; render(); });
 /* 承認制：合言葉（SHA-256で照合。一度入ればこの端末では次から聞かない） */
-const GATE = "77a563843ff626d098d277ea5fbbed8f4d9a24671adb77af0c144fd7db0f61e8";
+const GATE = "27146047c51f6623ab0c17312e6911a863b5f502c379bf15b2e3575c1b02a062";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-27-0100";
+const APPV = "2026-12-28-2150";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
@@ -2888,9 +2888,10 @@ const OWNER = "41cc2ec545c78cc909ac0a766e9ddd8a3f8fbdafedafdb9c99dc864be4270525"
   if (q && await gateHash(q) === OWNER) { try { localStorage.setItem("evb_owner", OWNER); } catch (e) {} history.replaceState(null, "", location.pathname + location.hash); return start(); }
   if (ow === OWNER || ok === GATE) return start();
   document.getElementById("gateF").addEventListener("submit", async e => { e.preventDefault();
-    const h = await gateHash(document.getElementById("gateI").value.trim());
+    const raw = document.getElementById("gateI").value.trim();
+    const h = await gateHash(raw.normalize("NFKC").replace(/\s+/g, ""));   /* 全角・半角の空白やスペースの有無はどちらでも通す */
     if (h === GATE) { try { localStorage.setItem("evb_gate", h); } catch (e) {} start(); }
-    else if (h === OWNER) { try { localStorage.setItem("evb_owner", OWNER); } catch (e) {} start(); }
+    else if (await gateHash(raw) === OWNER) { try { localStorage.setItem("evb_owner", OWNER); } catch (e) {} start(); }
     else document.getElementById("gateE").textContent = "合言葉がちがいます"; });
   document.getElementById("gateI").focus(); })();
 </script>
