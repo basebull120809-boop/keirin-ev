@@ -2890,6 +2890,7 @@ const OWNER = "41cc2ec545c78cc909ac0a766e9ddd8a3f8fbdafedafdb9c99dc864be4270525"
   document.getElementById("gateF").addEventListener("submit", async e => { e.preventDefault();
     const h = await gateHash(document.getElementById("gateI").value.trim());
     if (h === GATE) { try { localStorage.setItem("evb_gate", h); } catch (e) {} start(); }
+    else if (h === OWNER) { try { localStorage.setItem("evb_owner", OWNER); } catch (e) {} start(); }
     else document.getElementById("gateE").textContent = "合言葉がちがいます"; });
   document.getElementById("gateI").focus(); })();
 </script>
