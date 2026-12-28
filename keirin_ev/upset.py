@@ -241,3 +241,25 @@ def predict_races(races, entries, odds):
     pa = Logit.from_dict(d["are"]).predict(df)
     pk = Logit.from_dict(d["kata"]).predict(df)
     return {rid: dict(are=round(float(a), 3), kata=round(float(k), 3)) for rid, a, k in zip(df.index, pa, pk)}
+
+
+# 荒れ判定の高さ → 1着が4番人気以下になる率（2026-07-01〜12-27・12,196レース。荒れ判定は週ごとに学習し直した値で確認。全体では16.8%）
+AWAY_RATE = [(.15, .042), (.20, .088), (.25, .132), (.30, .163), (.35, .214), (.40, .241), (.50, .294), (1.01, .326)]
+
+
+def race_note(rid, venue, ent, odds, wind=None):
+    """判定時のひとこと：荒れ判定と、1着が人気薄（4番人気以下）になる率の目安。作れなければ None"""
+    if not MODEL.exists() or odds is None or odds.empty:
+        return None
+    from . import kdreams
+    cls = ent["class"].mode().iloc[0] if "class" in ent and ent["class"].notna().any() else None
+    races = pd.DataFrame([dict(race_id=rid, venue=venue, grade=cls, n_riders=len(ent),
+                               bank_len=kdreams.BANK.get(venue, 400), wind=wind)])
+    p = predict_races(races, ent.assign(race_id=rid), odds.assign(race_id=rid)).get(rid)
+    if not p:
+        return None
+    a = p["are"]
+    r = next(v for t, v in AWAY_RATE if a < t)
+    lv = "荒れやすい" if r >= .21 else "堅め" if r <= .10 else "ふつう"
+    return (f"荒れ判定 {a:.0%}（ふだん27%）：1着が4番人気以下になる率 約{r:.0%}（ふだん17%・{lv}）。"
+            f"人気薄の1着狙いは回収率75%前後なので、買い目は増やさない")

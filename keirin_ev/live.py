@@ -224,7 +224,7 @@ def _hit_stakes(pl):
     return st or None
 
 
-def _judge_hit(date, venue, rid, dl, t, day, html, ent, od, his, X, P_res):
+def _judge_hit(date, venue, rid, dl, t, day, html, ent, od, his, X, P_res, wind=None):
     """ただ1つの方式（2026-11-24）：全レースで的中重視の予想を出す。
 
     残差モデルの確率で、2車複・3連複それぞれ「確率の高い目から、合成オッズ1.6倍以上（判定時オッズ×0.93で見込む）を
@@ -336,6 +336,13 @@ def _judge_hit(date, venue, rid, dl, t, day, html, ent, od, his, X, P_res):
                                        date=date, venue=venue)
     except Exception as e:
         print("解説作成失敗", rid, e, flush=True)
+    try:                                         # 荒れ判定と、1着が人気薄になる率の目安
+        from .upset import race_note
+        un = race_note(rid, venue, ent, od, wind)
+        if un:
+            notes.append(un)
+    except Exception as e:
+        print("荒れ判定の作成失敗", rid, e, flush=True)
     fc = None
     try:                                         # 予想着順・予想決まり手率（ページのグラフ用）
         from .insights import race_forecast
@@ -488,7 +495,7 @@ def judge(date, venue, rid, model, rules, bank, dl=None, inv_rules=None):
     except Exception as e:
         print("残差モデルを使えず旧モデルで判定", rid, e, flush=True)
     if strategy() in ("hit", "ev"):              # 2026-11-24 方式を1つに絞った：全レースで的中重視の予想（勝負は見込み回収0.95以上だけ）
-        return _judge_hit(date, venue, rid, dl, t, day, html, ent, od, his, X, P_res)
+        return _judge_hit(date, venue, rid, dl, t, day, html, ent, od, his, X, P_res, wind=info.get("wind"))
     scen = None
     try:                                         # 展開シナリオ予想（全展開を想定＋オッズ）があれば最優先で使う
         from .scenario import ScenarioModel
