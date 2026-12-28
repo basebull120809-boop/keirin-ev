@@ -2305,14 +2305,16 @@ function verdictHTML(r) {
   const row = (lab, cls, cs, good, pf, pl) => cs.length ? `<div class="vdr"><span class="vdl ${cls}">${lab}</span><div class="vdc">${cs.map(c => { const y = why(c, good);
     const q = pf(c), mv = TT.mkt(c), gap = mv != null && Math.abs(mv - t3(c)) >= .1 ? `<span class="vdn">人気では3着以内${Math.round(mv * 100)}%（EV BANKより${mv > t3(c) ? "高い" : "低い"}）</span>` : "";
     return `<span class="vdi">${car(c, "md")}<b>${esc((Lm.get(c)?.name || "").slice(0, 4))}</b><em><small style="font-size:10px;font-weight:700">${pl}</small>${Math.round(q * 100)}%</em><small>${fin(c)}${gap}${y}</small></span>`; }).join("")}</div></div>` : "";
-  // 3連単は「当たりやすい順に上から15点」（12/14〜28の727レース：当たり59%・払い戻し約75%。10点は50%・約74%、候補どおりの組み方は平均19点で50%・約69%）
-  const top = [...SB.tri].sort((a, b) => b[1] - a[1]).slice(0, 15), hit = top.reduce((t, x) => t + x[1], 0);
+  // 3連単（12/14〜28の727レース）：見込み50%で止める形＝平均11.5点・当たり53%・払い戻し約78%（前半79%・後半77%）。固定15点は59%・約75%、固定10点は50%・約74%
+  // 堅いレースは絞る：当たりやすい順に足して、当たる見込みが50%に届いたところで止める（最低3点・最大15点）
+  const top = []; let hit = 0; for (const x of [...SB.tri].sort((a, b) => b[1] - a[1])) { top.push(x); hit += x[1]; if ((hit / SB.N >= .5 && top.length >= 3) || top.length >= 15) break; }
+  const kind = top.length <= 7 ? "堅いレースなので絞りました" : top.length < 15 ? "少し絞りました" : "混戦なので最大の15点";
   const p1 = A.reduce((t, c) => t + CD.w1(c), 0), ten = v => Math.max(1, Math.round(v * 10)), win = XR ? `${XR.first}-${XR.second}-${XR.third}` : null;
   const hitNow = win && top.some(x => x[0] === win);
   const head = `<div class="vdw2">1着は<b>${A.map(c => car(c)).join("")}</b>のどれかで<b>10回に${ten(p1)}回</b>。
-    <div class="vdt"><b>3連単・当たりやすい順の15点</b>（10回に${ten(hit / SB.N)}回当たる）${win ? `　→ 結果 ${win}：<b class="${hitNow ? "kxhit" : "kxmiss"}">${hitNow ? "当たり" : "はずれ"}</b>` : ""}</div>
+    <div class="vdt"><b>3連単・当たりやすい順の${top.length}点</b>（${kind}。10回に${ten(hit / SB.N)}回当たる）${win ? `　→ 結果 ${win}：<b class="${hitNow ? "kxhit" : "kxmiss"}">${hitNow ? "当たり" : "はずれ"}</b>` : ""}</div>
     <div class="vdk">${top.map(([k, v]) => `<span class="${k === win ? "hitbg" : ""}">${k}<small>${Math.round(v / SB.N * 100)}%</small></span>`).join("")}</div>
-    <div class="vdf" style="margin-top:4px">過去727レースでは、この15点で当たり59%・払い戻しは使ったお金の約7割5分でした。<b>全部買い続けると減ります</b>。見る目安にしてください。</div></div>`;
+    <div class="vdf" style="margin-top:4px">点数はレースごとに変わります。当たりやすい順に足していき、当たる見込みが5割に届いたところで止めます（3〜15点）。過去727レースでは平均11.5点で当たり53%、払い戻しは使ったお金の約7割8分でした（いつも15点買うより点数が少なく、払い戻しの割合は良い）。<b>全部買い続けると減ります</b>。見る目安にしてください。</div></div>`;
   return `<div class="vd"><div class="vdh">EV BANKの判定</div>${head}${row("1着候補", "g5", A, true, CD.w1, "1着")}${row("2着候補", "g4", B2, true, CD.w2, "2着以内")}${row("3着候補", "g3", C3, true, t3, "3着以内")}${cut.length ? row("外す", "g1", cut, false, t3, "3着以内") : ""}
     <div class="vdf">%は1万回走らせた結果。1着候補は1着になる確率、2着候補は2着以内、3着候補と外すは3着以内に入る確率です。1着候補も2着・3着に入ります。${oddsKey(r) ? "<b>人気（オッズ）も7割の重みで合わせています</b>。" : "<b>まだオッズが出ていないので、EV BANKだけの数字です</b>。締切6分前ごろに人気も合わせて変わります。"}分け方：1着候補＝1着15%以上（多くて3人）、2着候補＝2着以内30%以上（いなければ残りで一番の1人）、3着候補＝3着以内20%以上、外す＝それ未満。</div></div>`;
 }
@@ -2956,7 +2958,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "27146047c51f6623ab0c17312e6911a863b5f502c379bf15b2e3575c1b02a062";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-29-0600";
+const APPV = "2026-12-29-0630";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
