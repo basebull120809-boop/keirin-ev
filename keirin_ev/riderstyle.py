@@ -10,6 +10,8 @@
   makuri   捲り       … 自分もラインの先頭もBを取れなかったレース（先頭で走ったとき）で、捲って3着内に来た割合
   yoko_p / yoko_m 横の強さ・弱さ … 短評に競り勝ち・牽制・中割り・すくい／捌かれ・すくわれ・競り負け がある割合
   tate_p / tate_m 縦の強さ・弱さ … 短評に伸び・強襲・一気（先頭以外のとき）／伸びず・置かれ がある割合
+  tsuke    付け切り   … 番手で、先頭が1着のとき自分が2着に付いてきた割合（低い＝先頭が勝っても付いてこない）
+  hitori   自分だけ勝つ … 2人以上のラインで1着のとき、同じラインが2・3着に1人もいなかった割合
 研究（1年目で性格を数え、2年目の前半で重み、後半で確かめ）では、差せない番手の1着・捲れない選手の1着・インネバ（1着は来にくく2着は来やすい）が
 研究の予想の精度を上げた（−3.96638→−3.96566）。ほかは選手を知る材料として表示する。
 """
@@ -43,6 +45,7 @@ def build(days=365, log=print):
     X["lk"] = X.race_id + "_" + X.line_id.astype(str)
     H = X[(X.line_pos == 1) & (X.line_size >= 2)].drop_duplicates("lk").set_index("lk")
     br = X[X.line_pos == 2].drop_duplicates("lk").set_index("lk")["rank"]
+    X["mates3"] = X.lk.map(X[X["rank"] <= 3].groupby("lk").size()).fillna(0) - (X["rank"] <= 3)   # 同じラインで自分以外の3着内の人数
     X["h_rank"] = X.lk.map(H["rank"]); X["b_rank"] = X.lk.map(br); X["head_B"] = X.lk.map(H["B"]).fillna(False).astype(bool)
     head = (X.line_pos == 1) & (X.line_size >= 2); bante = X.line_pos == 2; com = X.rs != ""
     defs = {
@@ -57,11 +60,14 @@ def build(days=365, log=print):
         "yoko_m": (com, X.rs.str.contains(YM)),
         "tate_p": (com & (X.line_pos != 1), X.rs.str.contains(TP) & ~X.rs.str.contains("伸欠")),
         "tate_m": (com, X.rs.str.contains(TM)),
+        "tsuke": (bante & (X.h_rank == 1), X["rank"] == 2),
+        "hitori": ((X.line_size >= 2) & (X["rank"] == 1), X.mates3 == 0),
     }
+    mins = {"tsuke": 5, "hitori": 5}   # 1着が条件なので回数が少ない。5回から数える
     out, base = {}, {}
     for nm, (m, c) in defs.items():
         g = X[m].assign(c=c[m].astype(float)).groupby("k").c.agg(["sum", "count"])
-        g = g[g["count"] >= 8]
+        g = g[g["count"] >= mins.get(nm, 8)]
         r = g["sum"] / g["count"]
         base[nm] = dict(avg=round(float(g["sum"].sum() / g["count"].sum()), 3), hi=round(float(r.quantile(.8)), 3), lo=round(float(r.quantile(.2)), 3),
                         mean=round(float(r.mean()), 4), std=round(float(r.std()), 4))
