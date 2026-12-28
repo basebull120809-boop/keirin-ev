@@ -2882,7 +2882,7 @@ function start() {
     const c = document.getElementById("clock"); if (c) c.textContent = nowJST().hm + " JST";
     if (away && Date.now() - away > 60000 && !document.querySelector("select:focus")) { S.date = Y?.date; load(); checkAppVersion(); } });
 }
-const OWNER = "71f87632e8562e2980fecae0b5c96b3b3b5b523e7a45c643d9af9e97ede07ff6";   // 持ち主の鍵：?owner=鍵 で一度開けば、その端末は合言葉を変えても聞かれない
+const OWNER = "41cc2ec545c78cc909ac0a766e9ddd8a3f8fbdafedafdb9c99dc864be4270525";   // 持ち主の鍵：?owner=鍵 で一度開けば、その端末は合言葉を変えても聞かれない
 (async () => { let ok = null, ow = null; try { ok = localStorage.getItem("evb_gate"); ow = localStorage.getItem("evb_owner"); } catch (e) {}
   const q = new URLSearchParams(location.search).get("owner");
   if (q && await gateHash(q) === OWNER) { try { localStorage.setItem("evb_owner", OWNER); } catch (e) {} history.replaceState(null, "", location.pathname + location.hash); return start(); }
