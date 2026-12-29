@@ -12,6 +12,11 @@
         番手本人のずれだけの予想の改善 0.38 → 先頭のこの値を足すと 8.35（1万分の, ログ損失）。
         下位10%の先頭の番手は3着内が市場より −4.1pt（39.3%／43.4%）、上位10%は +2.5pt（52.9%／50.4%）。
         下位10%の先頭のライン（先頭=番手の2車複・2車単・3連複2頭軸）は回収 58〜73%、上位は 73〜80%。
+  nd  先頭で走ったときの「後方のまま何もできず」の率 [率%, 勝敗因のあるレース数]（全体の率へ10回分寄せる）
+        勝敗因に 後方・置かれ・動けず・〜のまま・殿・仕掛けれず・仕掛け逸・脚を余し・見せ場なく などがあるもの。
+        検証（2025/09〜2026/12、その日より前のデータだけで作った率）：率の高い2割の先頭のラインは、3着内の人数が
+        市場より −0.022／−0.028（前半／後半）、低い2割は +0.023／+0.040。番手を連れてくる力・先頭のクセに足しても
+        後の期間の説明力が 16.4 → 19.6（1万分の）に上がる。
   tg  直近1年の勝敗因の分類と回数 [[分類, 回数], ...]（多い順・最大6つ）
   lg  直近6走 [[月/日, 会場, 位置, 着, S/B, 決まり手, 上がり順位, 勝敗因], ...]（新しい順）
 
@@ -130,6 +135,10 @@ def build(days=DAYS, write=True):
         bt = hb.groupby("name").res.agg(["sum", "count"])
     else:
         bt = pd.DataFrame(columns=["sum", "count"])
+    NADA = r"後方|置かれ|動けず|のまま|殿|仕掛けれず|仕掛けられず|仕掛られず|仕掛け逸|脚使えず|脚を余|見せ場なく|何も"
+    hr = x[(x.line_size >= 2) & (x.line_pos == 1) & x.reason.notna() & (x.reason != "-")]
+    nd = hr.assign(v=hr.reason.str.contains(NADA)).groupby("name").v.agg(["sum", "count"])
+    nd_base = float(nd["sum"].sum() / max(nd["count"].sum(), 1))
     x["tg"] = x.reason.map(tags_of)
     recent = x[x.date >= year_ago]
     tg = recent[["name", "tg"]].explode("tg").dropna().groupby(["name", "tg"]).size()
@@ -158,13 +167,18 @@ def build(days=DAYS, write=True):
     for nm, v in bt.iterrows():
         if nm in riders:
             riders[nm]["bt"] = [round(v["sum"] / (v["count"] + K) * 100, 1), int(v["count"])]
+    for nm, v in nd.iterrows():
+        if nm in riders:
+            riders[nm]["nd"] = [round((v["sum"] + 10 * nd_base) / (v["count"] + 10) * 100, 1), int(v["count"])]
+    nds = np.array([v["nd"][0] for v in riders.values() if "nd" in v and v["nd"][1] >= 8])
+    nd_cut = round(float(np.quantile(nds, .8)), 1) if len(nds) else 9.0
     bts = np.array([v["bt"][0] for v in riders.values() if "bt" in v and v["bt"][1] >= 10])
     bt_cut = [round(float(np.quantile(bts, .1)), 1), round(float(np.quantile(bts, .9)), 1)] if len(bts) else [-3, 3]
     hds = np.array([v["hd"] for v in riders.values() if "hd" in v and v["p"].get("先", [0])[0] >= 10])
     cut = [round(float(np.quantile(hds, .15)), 1), round(float(np.quantile(hds, .85)), 1)] if len(hds) else [-2, 2]
     base = {k: round(float(x[x.pk == k].res.mean() * 100), 2) for k in POS_KEYS}
     doc = dict(updated=str(x.date.max()), period=f"{x.date.min()}〜{x.date.max()}", races=int(x.race_id.nunique()),
-               hd_cut=cut, bt_cut=bt_cut, pos_bias=base, riders=riders)
+               hd_cut=cut, bt_cut=bt_cut, nd_cut=nd_cut, nd_base=round(nd_base * 100, 1), pos_bias=base, riders=riders)
     if write:
         with open(OUT, "w", encoding="utf-8") as fp:
             json.dump(doc, fp, ensure_ascii=False, separators=(",", ":"))
