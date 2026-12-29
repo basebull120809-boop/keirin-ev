@@ -1478,6 +1478,69 @@ function runHTML(r) {
 }
 const POS_KEYS_JS = ["単", "先", "番", "3"];
 
+/* ---- 3人目の候補：本命の2人がそろって3着以内に来たとき、残りの1人は誰か ---- */
+function thirdOf(r) {
+  const P = pickProbs(r); if (!P.p.size) return null;
+  const pr = new Map(), O = P.O, Q = new Map(); let Zq = 0;
+  if (O) { for (const [k, o] of O.o) if (o > 0) { Q.set(k, 1 / o); Zq += 1 / o; } }
+  for (const [k, v] of P.p) { const c = k.split("-").map(Number); for (const [a, b] of [[c[0], c[1]], [c[0], c[2]], [c[1], c[2]]]) { const t = a < b ? a + "=" + b : b + "=" + a; pr.set(t, (pr.get(t) || 0) + v); } }
+  const [pk, pp] = [...pr].sort((a, b) => b[1] - a[1])[0] || []; if (!pk) return null;
+  const [a, b] = pk.split("=").map(Number), th = new Map(), tq = new Map();
+  for (const [k, v] of P.p) { const c = k.split("-").map(Number); if (c.includes(a) && c.includes(b)) { const z = c.find(x => x !== a && x !== b); th.set(z, (th.get(z) || 0) + v); } }
+  for (const [k, v] of Q) { const c = k.split("-").map(Number); if (c.includes(a) && c.includes(b)) { const z = c.find(x => x !== a && x !== b); tq.set(z, (tq.get(z) || 0) + v / Zq); } }
+  const sq = [...tq.values()].reduce((x, y) => x + y, 0);
+  const list = [...th].map(([c, v]) => ({ c, p: v / pp, q: sq ? (tq.get(c) || 0) / sq : null, odds: tq.get(c) ? .75 / tq.get(c) : null })).sort((x, y) => y.p - x.p);
+  return { a, b, pp, list, src: P.src };
+}
+function thirdHTML(r) {
+  const T = thirdOf(r); if (!T) return "";
+  const R = new Map(r.riders.map(x => [x.car, x])), avs = r.riders.map(agAvg).filter(v => v != null).sort((p, q) => p - q);
+  const xr = resOf(r), w = xr ? [+xr.first, +xr.second, +xr.third] : null, both = w && w.includes(T.a) && w.includes(T.b);
+  const why = x => { const k = r.noNara ? null : runKey(x), v = agAvg(x), ar = v == null ? null : avs.indexOf(v) + 1, t = [];
+    t.push(k ? RUNP[k] : ""); if (x.lsize > 1 && x.pos >= 2) { const f = r.riders.find(y => y.line === x.line && y.pos === 1); if (f) t.push(`前は${f.car}番`); }
+    if (ar) t.push(`上がり${ar}位`); if (k === "3" && ar && ar <= 3) t.push('<b class="evg">3番手で上がり上位</b>');
+    const d = RUN?.riders?.[x.name]?.p?.[k]; if (d && d[0] >= 10) t.push(`この位置で3着内${d[1].toFixed(0)}%（市場${d[2].toFixed(0)}%）`); return t.filter(Boolean).join("・"); };
+  const top = T.list[0], split = top && top.p < .45;
+  const rows = T.list.slice(0, 5).map(y => { const x = R.get(y.c); if (!x) return "";
+    const hit = both && w.includes(y.c);
+    return `<tr${hit ? ' style="background:var(--red2)"' : ""}><td>${car(y.c)} ${esc(x.name.slice(0, 4))}${hit ? ' <b class="hitm">的中</b>' : ""}</td><td><b>${pct(y.p, 0)}</b></td><td class="smo">${y.q == null ? "—" : pct(y.q, 0)}</td><td>${y.odds ? y.odds.toFixed(1) + "倍" : "—"}</td></tr><tr><td colspan="4" style="text-align:left;font-family:inherit;font-size:11.5px;color:var(--mute);white-space:normal;padding-top:0">${why(x)}</td></tr>`; }).join("");
+  return `<div class="card"><div class="h2">3人目の候補 <small>${car(T.a)}${car(T.b)} がそろって3着以内に来たとき</small></div>
+    <div class="note" style="margin:0 0 6px">${car(T.a)}と${car(T.b)}がそろって3着以内に来る見込みは <b>${pct(T.pp, 0)}</b>（${esc(T.src)}）。そのときの残り1人の割合です。${split ? '<b class="dn">3人目が割れています。</b>1人に絞ると外れやすいレースです。' : `3人目は${top.c}番が中心です。`}</div>
+    <table class="smt"><thead><tr><th>3人目</th><th>${esc(T.src)}</th><th>市場</th><th>3連複の目安</th></tr></thead><tbody>${rows}</tbody></table>
+    ${w ? `<div class="note" style="margin-top:6px">結果：${w.map(c => car(c)).join("")}　${both ? "2人はそろって3着以内でした。" : "2人はそろいませんでした。"}</div>` : ""}
+    <div class="note" style="margin-top:6px"><small>3連複の目安は確定前の3連単オッズから逆算した値（払戻率75%）。本命の2人が当たっても、3人目を外すと3連複・3連単は外れます。3人目が割れているレースは、点数を絞りすぎないのが目安です。</small></div></div>`;
+}
+/* ---- 予想の決め手：このレースの予想を左右する点を3つまで ---- */
+function keysHTML(r) {
+  const K = [];
+  const T = r.tenkai || [], t0 = [...T].sort((a, b) => b.p - a.p);
+  if (t0.length >= 2 && t0[0].p < .55) K.push([3, `<b>主導権が読み切れない</b>：${t0.slice(0, 2).map(t => `${t.line.join("-")}（${pct(t.p, 0)}）`).join("か")}。どちらが前に出るかで着順が変わります。`]);
+  else if (t0.length) K.push([1, `主導権は ${t0[0].line.join("-")} ライン（${pct(t0[0].p, 0)}）が中心。`]);
+  const Th = thirdOf(r);
+  if (Th && Th.list[0]) { const c = Th.list.slice(0, 3);
+    if (Th.list[0].p < .45) K.push([3, `<b>3人目が割れている</b>：${Th.a}・${Th.b}番が来ても、3人目は ${c.map(y => `${y.c}番 ${pct(y.p, 0)}`).join("・")}。`]);
+    else K.push([1, `${Th.a}・${Th.b}番が来たときの3人目は ${Th.list[0].c}番（${pct(Th.list[0].p, 0)}）が中心。`]); }
+  const lines = [...new Set(r.riders.filter(x => (x.lsize || 1) > 1).map(x => x.line))].map(l => r.riders.filter(x => x.line === l).sort((a, b) => a.pos - b.pos).map(x => x.car));
+  const P = pickProbs(r);
+  if (lines.length && P.p.size) {
+    const ks = [...P.p].map(([k, v]) => [k.split("-").map(Number), v]);
+    const main = [...lines].sort((a, b) => ks.filter(([k]) => b.includes(k[0])).reduce((s, y) => s + y[1], 0) - ks.filter(([k]) => a.includes(k[0])).reduce((s, y) => s + y[1], 0))[0];
+    const pc = ks.filter(([k]) => !k.some(c => main.includes(c))).reduce((s, y) => s + y[1], 0);
+    if (pc >= .12) K.push([2, `<b>本命ラインが崩れる筋</b>：${main.join("-")} の誰も3着に入らない見込み ${pct(pc, 0)}（約${Math.round(1 / pc)}回に1回）。`]);
+  }
+  if (RUN?.riders && !r.noNara) {
+    const avs = r.riders.map(agAvg).filter(v => v != null).sort((a, b) => a - b);
+    for (const x of r.riders) { const k = runKey(x), d = RUN.riders[x.name], v = agAvg(x), ar = v == null ? null : avs.indexOf(v) + 1;
+      if (k === "3" && ar && ar <= 3) K.push([2, `<b>3番手の残り</b>：${x.car}番 ${esc(x.name)}は3番手で上がり${ar}位。この形は市場より3着内が多く来ています。`]);
+      if (k === "先" && d?.hd != null && (d.p?.["先"]?.[0] || 0) >= 10) { const cut = RUN.hd_cut || [-2, 2];
+        if (d.hd >= cut[1]) K.push([2, `<b>先頭で強い</b>：${x.car}番 ${esc(x.name)}は先頭のとき、ふだんより3着内 +${d.hd.toFixed(1)}ポイント。`]);
+        if (d.hd <= cut[0]) K.push([2, `<b>先頭で弱い</b>：${x.car}番 ${esc(x.name)}は先頭のとき、ふだんより3着内 ${d.hd.toFixed(1)}ポイント。`]); } }
+  }
+  if (!K.length) return "";
+  const top = K.sort((a, b) => b[0] - a[0]).slice(0, 3);
+  return `<div class="chk"><h3>予想の決め手</h3><ol class="smp">${top.map(([, t]) => `<li>${t}</li>`).join("")}</ol></div>`;
+}
+
 /* ---- A. 買い目の添削：自分のフォーメーションを、適正オッズ（研究の予想から）と今のオッズで目利きし、割安な置き換えを提案 ---- */
 const PK = { rid: null, a: [new Set(), new Set(), new Set()] };
 function pickProbs(r) {
@@ -2623,8 +2686,8 @@ function renderRace() {
   if (!S.venue || !venuesOf().includes(S.venue)) return renderAll();
   const r = raceOf(S.venue, S.rno);
   if (!r) return `<div class="empty">レースが見つかりません</div>`;
-  if (S.easy) return easyBar() + youngHTML(r) + kaimeHTML(r) + twinHTML(r) + replayHTML(r) + ketsuronHTML(r) + shudouHTML(r) + yomiHTML(r) + prevHTML(r) + simHTML2(r) + kumiHTML(r) + testHTML(r) + naraHTML(r) + storyHTML(r) + `<button class="morebtn" data-easy="0">くわしいデータを見る（研究・展開・オッズ・選手など）</button>`;
-  return easyBar() + youngHTML(r) + kaimeHTML(r) + twinHTML(r) + replayHTML(r) + ketsuronHTML(r) + shudouHTML(r) + yomiHTML(r) + prevHTML(r) + simHTML2(r) + kumiHTML(r) + testHTML(r) + trendHTML(r) + aiHTML(r) + proHTML(r) + researchHTML(r) + rsmHTML(r) + tenkaiHTML(r) + storyHTML(r) + simHTML(r) + oddsHTML(r) + naraHTML(r) + bankHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + runHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
+  if (S.easy) return easyBar() + keysHTML(r) + youngHTML(r) + kaimeHTML(r) + thirdHTML(r) + twinHTML(r) + replayHTML(r) + ketsuronHTML(r) + shudouHTML(r) + yomiHTML(r) + prevHTML(r) + simHTML2(r) + kumiHTML(r) + testHTML(r) + naraHTML(r) + storyHTML(r) + `<button class="morebtn" data-easy="0">くわしいデータを見る（研究・展開・オッズ・選手など）</button>`;
+  return easyBar() + keysHTML(r) + youngHTML(r) + kaimeHTML(r) + thirdHTML(r) + twinHTML(r) + replayHTML(r) + ketsuronHTML(r) + shudouHTML(r) + yomiHTML(r) + prevHTML(r) + simHTML2(r) + kumiHTML(r) + testHTML(r) + trendHTML(r) + aiHTML(r) + proHTML(r) + researchHTML(r) + rsmHTML(r) + tenkaiHTML(r) + storyHTML(r) + simHTML(r) + oddsHTML(r) + naraHTML(r) + bankHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + runHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
 }
 
 /* ---- 攻略 ---- */
@@ -3039,7 +3102,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "27146047c51f6623ab0c17312e6911a863b5f502c379bf15b2e3575c1b02a062";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-29-2000";
+const APPV = "2026-12-29-2130";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
