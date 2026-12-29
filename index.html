@@ -782,7 +782,7 @@ function buyHTML(r) {
     <div class="strat">${tabs}</div>
     <div class="marks">タブの印：このレースは<b>${r.type}</b>。同じ型のレースで、過去の回収率が高い買い方ほど ◎→○→△、向かないものは ×。</div>
     <div class="nota"><b>表記</b><button data-nota="fm" aria-pressed="${S.nota === "fm"}">フォーメーション <small>1-23-234</small></button><button data-nota="one" aria-pressed="${S.nota === "one"}">1点ずつ <small>確率の高い順</small></button></div>
-    ${body}${trio}${liveHTML(r)}</div></div>`;
+    ${body}${trio}${liveHTML(r)}${collapseHTML(r)}</div></div>`;
 }
 /* 直前：締切6分前のオッズとAI（予習）の見方の差 */
 function liveHTML(r) {
@@ -1137,6 +1137,49 @@ function lineFinishHTML(r, M) {
   return `<div class="fl" style="margin-top:12px">ラインごとの決着の見込み（市場→研究の予想）</div>
     <div class="tw2"><table class="ot lf"><thead><tr><th>ライン</th><th>ワンツー</th><th>3人独占</th></tr></thead><tbody>${rows}</tbody></table></div>
     <div class="note" style="margin-top:4px">ワンツー＝1・2着がそのラインの2人（順不同）。緑は研究の予想が市場より1割以上高い（割安）、赤は1割以上低い。過去2年では、一番強いラインのワンツーは市場どおり（101回）、2番手・3番手のラインは108〜110回、3人独占は116〜117回で、弱いラインほどラインで決まる形が低く見られています。</div>`;
+}
+/* ---- 本命ラインが崩れる筋：ラインの誰も3着に入らない確率と、そのとき来やすい選手・配当の目安 ---- */
+function collapseHTML(r) {
+  if (r.noNara) return "";
+  const P = pickProbs(r), O = P.O, R = r.riders, byCar = new Map(R.map(x => [x.car, x]));
+  const lines = [...new Set(R.filter(x => (x.lsize || 1) > 1).map(x => x.line))].map(l => R.filter(x => x.line === l).sort((a, b) => a.pos - b.pos).map(x => x.car));
+  if (!lines.length || !P.p.size) return "";
+  let Zq = 0; const Q = new Map();
+  if (O) { for (const [k, o] of O.o) if (o > 0) { Q.set(k, 1 / o); Zq += 1 / o; } for (const [k, v] of Q) Q.set(k, v / Zq); }
+  const ks = mp => [...mp].map(([k, v]) => [k.split("-").map(Number), v]);
+  const Pk = ks(P.p), Qk = ks(Q);
+  const p1 = cs => sum(Pk.filter(([k]) => cs.includes(k[0])), y => y[1]);
+  const main = [...lines].sort((a, b) => p1(b) - p1(a))[0];
+  const out = k => !k.some(c => main.includes(c));
+  const pc = sum(Pk.filter(([k]) => out(k)), y => y[1]), qc = Qk.length ? sum(Qk.filter(([k]) => out(k)), y => y[1]) : null;
+  const L = liveOf(r), lv = (L?.fc?.collapse || []).find(x => x.cars.length === main.length && x.cars.every(c => main.includes(c)));
+  // 崩れたときに3着以内に来やすい選手（崩れた場合の中での割合）
+  const inC = Pk.filter(([k]) => out(k)), tot = sum(inC, y => y[1]) || 1, who = new Map();
+  for (const [k, v] of inC) for (const c of k) who.set(c, (who.get(c) || 0) + v / tot);
+  const whoS = [...who].sort((a, b) => b[1] - a[1]).slice(0, 4);
+  // 崩れたときの3連複（順不同）の上位と配当の目安（3連単オッズから逆算）
+  const tr = new Map();
+  for (const [k, v] of inC) { const t = [...k].sort((a, b) => a - b).join("="); const e = tr.get(t) || { p: 0, q: 0 }; e.p += v; tr.set(t, e); }
+  for (const [k, v] of Qk) if (out(k)) { const t = [...k].sort((a, b) => a - b).join("="); const e = tr.get(t) || { p: 0, q: 0 }; e.q += v; tr.set(t, e); }
+  const trS = [...tr].sort((a, b) => b[1].p - a[1].p).slice(0, 3);
+  // 判定の予想（live）の買い目が、この崩れで全部外れるか
+  const recK = L?.rec && (L[L.rec] || []).length ? L.rec : null, picks = recK ? L[recK].map(b => String(b.combo).split(/[=-]/).map(Number)) : [];
+  const dep = picks.filter(k => k.some(c => main.includes(c))).length;
+  const xr = resOf(r), w = xr ? [+xr.first, +xr.second, +xr.third] : null, fell = w && out(w);
+  const lvl = pc >= .2 ? "dn" : pc >= .12 ? "" : "muted";
+  return `<div class="fl" style="margin-top:12px">本命ラインが崩れる筋 <small class="muted">${main.map(c => car(c)).join("")} の誰も3着に入らない</small></div>
+    <div class="panel"><div class="kv">
+      <div><span>${esc(P.src)}</span><b class="${lvl}">${pct(pc, 1)}</b></div>
+      <div><span>市場（3連単オッズ）</span><b>${qc == null ? "—" : pct(qc, 1)}</b></div>
+      ${lv ? `<div><span>判定モデル／市場</span><b style="font-size:14px">${pct(lv.p, 1)}／${lv.m == null ? "—" : pct(lv.m, 1)}</b></div>` : ""}
+      <div><span>目安</span><b style="font-size:14px">約${pc > 0 ? Math.max(1, Math.round(1 / pc)) : "—"}回に1回</b></div></div>
+    ${w ? `<div class="res${fell ? "" : " hit"}" style="margin:6px 0"><b>結果</b> ${fell ? '<b class="dn">崩れた</b>（ラインから3着以内なし）' : "崩れなかった"}</div>` : ""}
+    <div class="note" style="margin:6px 0 2px"><b>崩れたときに3着以内に来やすい選手</b>（崩れた場合の中での割合）</div>
+    <div class="note" style="margin:0">${whoS.map(([c, v]) => `${car(c)} ${esc((byCar.get(c)?.name || "").slice(0, 4))} ${pct(v, 0)}`).join("　")}</div>
+    <div class="note" style="margin:6px 0 2px"><b>崩れたときの3連複の上位</b>（${esc(P.src)}の確率・配当は3連単オッズからの目安）</div>
+    ${trS.map(([t, e]) => `<div class="trr"><span class="cs" style="grid-column:auto;font-weight:400">${t.split("=").map(c => car(+c)).join("=")}</span><b>${pct(e.p, 1)}${e.q > 0 ? `　約${yen(Math.round(7.5 / e.q) * 10)}` : ""}</b></div>`).join("")}
+    ${recK ? `<div class="note" style="margin-top:6px">${dep === picks.length ? `<b class="dn">判定の予想 ${picks.length}点は、すべてこのラインの選手を含みます。</b>このラインが崩れると全部外れます。` : `判定の予想 ${picks.length}点のうち ${picks.length - dep}点は、このラインが崩れても残ります。`}</div>` : ""}
+    <div class="note" style="margin-top:6px"><small>過去約5万1千レースでは、市場が見る「一番強いラインの全滅率」は平均9.2%、実際は9.3%で、市場はほぼ正しく値付けしています。全滅の見込みが高いレースでそのラインを抜いた3連複を全部買っても、回収率は40〜73%でした。穴を狙う合図ではなく、買い目がどこで一気に外れるかを知るための目安です。</small></div></div>`;
 }
 function fallHTML(r) {
   const f = r.riders.filter(x => (x.hist || []).slice(-3).some(h => h.r === "落"));
@@ -2958,7 +3001,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "27146047c51f6623ab0c17312e6911a863b5f502c379bf15b2e3575c1b02a062";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-29-0630";
+const APPV = "2026-12-29-1215";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
