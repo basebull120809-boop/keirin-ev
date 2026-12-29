@@ -1530,6 +1530,11 @@ function keysHTML(r) {
   const T = r.tenkai || [], t0 = [...T].sort((a, b) => b.p - a.p);
   if (t0.length >= 2 && t0[0].p < .55) K.push([3, `<b>主導権が読み切れない</b>：${t0.slice(0, 2).map(t => `${t.line.join("-")}（${pct(t.p, 0)}）`).join("か")}。どちらが前に出るかで着順が変わります。`]);
   else if (t0.length) K.push([1, `主導権は ${t0[0].line.join("-")} ライン（${pct(t0[0].p, 0)}）が中心。`]);
+  const fr = r.start?.lines?.[0]?.[0], ld = t0[0]?.line;
+  if (fr && ld && ld.length >= 3 && fr.join("-") !== ld.join("-")) {
+    const base = ld.length >= 4 ? ["2.1", "9.2"] : ["7.6", "14.8"];
+    K.push([2.6, `<b>前受けと主導権が食い違う</b>：前受けの予想は ${fr.join("-")}（${pct(r.start.lines[0][1], 0)}）、主導権は ${ld.join("-")}。${ld.length}人以上のラインが前を押さえに行く形で、過去2年ではこのラインの誰も3着に入らない率が ${base[0]}% → ${base[1]}% に上がっています（オッズにもほぼ入っている）。`]);
+  }
   const Th = thirdOf(r);
   if (Th && Th.list[0]) { const c = Th.list.slice(0, 3);
     if (Th.list[0].p < .45) K.push([3, `<b>3人目が割れている</b>：${Th.a}・${Th.b}番が来ても、3人目は ${c.map(y => `${y.c}番 ${pct(y.p, 0)}`).join("・")}。`]);
@@ -3273,7 +3278,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "27146047c51f6623ab0c17312e6911a863b5f502c379bf15b2e3575c1b02a062";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-30-0130";
+const APPV = "2026-12-30-0200";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
