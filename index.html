@@ -372,6 +372,8 @@ table.ot td.evg{color:var(--good)}table.ot td.dn2{color:var(--red)}
 .sdr{display:grid;grid-template-columns:auto 1fr 32px;gap:4px;align-items:center;font-size:12px;padding:2px 0}.sdr .pb{height:6px}.sdr b{text-align:right;font-family:var(--num)}.sdk{font-size:11px;color:var(--ink);margin-top:4px;line-height:1.5}
 .lrd{font-size:13px;padding:6px 0;border-bottom:1px dashed var(--line)}.lrh{font-weight:900;display:flex;align-items:center;gap:6px}.lrh .rv{padding:2px 6px}.lrd ul{margin:4px 0 0;padding:0;list-style:none}.lrd li{display:grid;grid-template-columns:18px 1fr;gap:4px;padding:3px 0;line-height:1.5}.lrd li i{font-style:normal;font-weight:900;text-align:center}.lrd li small{display:block;color:var(--mute);font-size:11px;line-height:1.4}.lr-ok i{color:var(--good)}.lr-ng i{color:var(--red)}.lr-od i{color:var(--navy)}.lrh .rv{margin-left:4px}.lnrel{display:inline-block;font-size:9px;font-weight:900;border-radius:3px;padding:1px 3px;margin-left:3px;line-height:1.25;text-align:center;align-self:flex-start}.lrp{font-size:12px;color:var(--sub);margin:2px 0 0}.lrp b{color:var(--ink)}.lrk{font-size:11px;color:var(--mute);margin:2px 0 4px;line-height:1.5}.lrk>span{white-space:nowrap}.lrk .rv{padding:1px 5px;margin-right:3px}.lrn{color:var(--mute);font-size:12px;margin-top:2px}.lrt{font-weight:700;color:var(--navy);margin:4px 0 2px;font-size:14px;line-height:1.6;background:var(--b4);border-radius:6px;padding:5px 8px}.lrd li{font-size:12px;color:var(--mute)}.lrd li b{color:inherit}.sty{display:grid;grid-template-columns:auto 1fr;gap:2px 6px;align-items:start;font-size:13px;padding:6px 0;border-bottom:1px dashed var(--line)}.sty b{align-self:center}.sty ul{grid-column:1/3;margin:2px 0 0;padding-left:18px;line-height:1.7}.dna{font-size:10px;font-weight:700;color:var(--navy);background:var(--b4);border-radius:4px;padding:1px 5px;margin-left:4px;white-space:nowrap}.rs{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}.rs:first-of-type{border-top:0;margin-top:0;padding-top:0}.rst{font-weight:900;font-size:14px;margin-bottom:4px}.rst small{font-weight:400;color:var(--mute)}.rni{display:grid;grid-template-columns:48px 1fr;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.rni small{color:var(--mute)}.rv{font-size:11px;font-weight:900;border-radius:4px;text-align:center;padding:2px 0;height:fit-content}.rv1{background:#e3f5ea;color:var(--good)}.rv2{background:#fff4d6;color:#8a6200}.rv3{background:var(--b4);color:var(--mute)}.rv0{background:var(--red2);color:var(--red)}.ks{font-size:10px;font-weight:900;color:var(--red);background:var(--red2);border-radius:4px;padding:0 4px;white-space:nowrap}.kesi{background:var(--red2);border-radius:8px;padding:8px 10px;margin:0 0 10px;font-size:13px}.vdres{display:inline-block;font-size:10px;font-weight:900;border-radius:3px;padding:0 5px;margin-right:4px;background:var(--b4);color:var(--mute)}.vdres.on{background:var(--red);color:#fff}.vdt{margin-top:6px}.vdk{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.vdk span{background:#fff;border:1px solid #e8d9a8;border-radius:4px;padding:1px 6px;font-weight:900;font-size:13px;color:var(--ink)}.vdk small{font-weight:400;font-size:10px;color:var(--mute);margin-left:3px}.vdk span.hitbg{background:var(--red);color:#fff;border-color:var(--red)}.vdk span.hitbg small{color:#fff}.vdw2{font-size:12px;line-height:1.6;background:#fff4d6;color:#5a4300;border-radius:6px;padding:6px 8px;margin:4px 0 6px}.vdw2 b{color:#8a3b00}.kesi b{color:var(--red)}
 .tk .o small{font-size:12px;color:var(--mute)}
+.stp{display:flex;gap:10px;align-items:center;margin:22px 2px 8px}.stp .stn{flex:none;width:30px;height:30px;border-radius:50%;background:var(--ink,#111);color:#fff;display:grid;place-items:center;font-weight:900}.stp b{display:block;font-size:17px}.stp small{display:block;color:var(--mute);font-size:12px}
+.mkr{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.mkn small{display:block;color:var(--mute);font-size:11px;margin-top:2px}.mkb{display:flex;gap:3px}.mkb button{width:30px;height:30px;border:2px solid var(--line);background:#fff;border-radius:6px;font-size:15px;font-weight:900}.mkb button.on{background:var(--red);border-color:var(--red);color:#fff}
 .hrw{padding:10px 0;border-bottom:1px solid var(--line)}
 .hrw:last-of-type{border-bottom:0}
 .rlg td{white-space:nowrap;font-size:11.5px;padding:4px 2px}.rlg th{font-size:10.5px;white-space:nowrap}
@@ -1628,6 +1630,49 @@ function anabaDayHTML() {
     <div class="note"><small>${anabaStat()}</small></div></div>`;
 }
 
+/* ---- 自分で予想する流れ：①並び ②主導権 ③展開 ④選手（自分の印） ⑤買い目（自分の印から） ---- */
+const MKS = ["◎", "○", "▲", "△", "×"];
+function mkGet(r) { try { return JSON.parse(localStorage.getItem("evb_mk_" + r.race_id) || "{}"); } catch (e) { return MK_MEM[r.race_id] || {}; } }
+const MK_MEM = {};
+function mkSet(rid, c, m) {
+  let o; try { o = JSON.parse(localStorage.getItem("evb_mk_" + rid) || "{}"); } catch (e) { o = MK_MEM[rid] || {}; }
+  if (o[c] === m) delete o[c]; else { if (["◎", "○", "▲"].includes(m)) for (const k in o) if (o[k] === m) delete o[k]; o[c] = m; }
+  MK_MEM[rid] = o; try { localStorage.setItem("evb_mk_" + rid, JSON.stringify(o)); } catch (e) {}
+}
+function stepHTML(n, t, q) { return `<div class="stp"><span class="stn">${n}</span><div><b>${t}</b><small>${q}</small></div></div>`; }
+function markHTML(r) {
+  const M = mkGet(r), avs = r.riders.map(agAvg).filter(v => v != null).sort((a, b) => a - b);
+  const rows = [...r.riders].sort((a, b) => a.car - b.car).map(x => {
+    const k = r.noNara ? null : runKey(x), d = RUN?.riders?.[x.name]?.p?.[k], v = agAvg(x), ar = v == null ? null : avs.indexOf(v) + 1;
+    const h3 = (x.hist || []).slice(-3).map(h => esc(String(h.r).replace("着", ""))).join("・");
+    const info = [k ? RUNP[k] : "", x.tactic ? esc(x.tactic) : "", x.age ? x.age + "歳" : "", d && d[0] >= 5 ? `この位置で3着内${d[1].toFixed(0)}%` : "", ar ? `上がり${ar}位` : "", h3 ? `直近 ${h3}` : ""].filter(Boolean).join("・");
+    return `<div class="mkr"><div class="mkn">${car(x.car)} <b>${esc(x.name)}</b><small>${info}</small></div><div class="mkb">${MKS.map(m => `<button data-mk="${r.race_id}|${x.car}|${m}" class="${M[x.car] === m ? "on" : ""}">${m}</button>`).join("")}</div></div>`; }).join("");
+  return `<div class="card" id="mkcard"><div class="h2">自分の印 <small>ここまでの情報で決める</small></div>${rows}
+    <div class="note">◎○▲は1人ずつ、△と×は何人でも。もう一度押すと外れます。印はこの端末に残ります。印から下の「自分の買い目」ができます。</div></div>`;
+}
+function myKaimeHTML(r) {
+  const M = mkGet(r), by = m => Object.keys(M).filter(c => M[c] === m).map(Number);
+  const A = [...by("◎"), ...by("○")], B = [...A, ...by("▲")], C = [...B, ...by("△")];
+  if (!by("◎").length) return `<div class="card"><div class="h2">自分の買い目</div><div class="note" style="margin:0">上の「自分の印」で◎を付けると、印から買い目を作ります。</div></div>`;
+  const tri = []; for (const a of A) for (const b of B) for (const c of C) if (a !== b && b !== c && a !== c) tri.push(`${a}-${b}-${c}`);
+  const box = [...new Set(C)].sort((a, b) => a - b), trio = []; for (let i = 0; i < box.length; i++) for (let j = i + 1; j < box.length; j++) for (let k = j + 1; k < box.length; k++) trio.push([box[i], box[j], box[k]]);
+  const P = pickProbs(r), O = P.O; let Zq = 0; const Q = new Map(); if (O) { for (const [k, o] of O.o) if (o > 0) { Q.set(k, 1 / o); Zq += 1 / o; } }
+  const pT = tri.reduce((s, k) => s + (P.p.get(k) || 0), 0), qT = Zq ? tri.reduce((s, k) => s + (Q.get(k) || 0), 0) / Zq : null;
+  const g = O && tri.length && tri.every(k => O.o.get(k)) ? 1 / tri.reduce((s, k) => s + 1 / O.o.get(k), 0) : null;
+  const inTrio = (k, t) => t.every(c => k.includes(c));
+  const pR = trio.reduce((s, t) => s + [...P.p].filter(([k]) => inTrio(k.split("-").map(Number), t)).reduce((a, y) => a + y[1], 0), 0);
+  const xr = resOf(r), w = xr ? [+xr.first, +xr.second, +xr.third] : null, hitT = w && tri.includes(w.join("-")), hitR = w && trio.some(t => inTrio(w, t));
+  // AIとの違い：AIの3着内の見込みの上位3人に×、5番目以下に◎○
+  const ai = [...r.riders].map(x => ({ c: x.car, t: x.p[0] + x.p[1] + x.p[2] })).sort((a, b) => b.t - a.t), rk = new Map(ai.map((y, i) => [y.c, i + 1]));
+  const diff = Object.entries(M).filter(([c, m]) => (m === "×" && rk.get(+c) <= 3) || (["◎", "○"].includes(m) && rk.get(+c) >= 5)).map(([c, m]) => `${car(+c)} に${m}（AIの見込みは${rk.get(+c)}番目・3着内${pct(ai.find(y => y.c === +c).t, 0)}）`);
+  return `<div class="card"><div class="h2">自分の買い目 <small>自分の印から</small></div>
+    <div class="kv"><div><span>3連単（◎○→◎○▲→◎○▲△）</span><b>${tri.length}点</b></div><div><span>当たる見込み（${esc(P.src)}／市場）</span><b style="font-size:14px">${pct(pT, 0)}／${qT == null ? "—" : pct(qT, 0)}</b></div>${g ? `<div><span>合成オッズ</span><b>${g.toFixed(1)}倍</b></div>` : ""}${w ? `<div><span>結果</span><b class="${hitT ? "hitm" : "muted"}">${hitT ? "的中 " + yen(+xr.tri_payout * 1) : "外れ"}</b></div>` : ""}</div>
+    <div class="note" style="margin:4px 0">${tri.length ? tri.slice(0, 24).join("　") + (tri.length > 24 ? ` ほか${tri.length - 24}点` : "") : "1着候補（◎○）と2・3着候補が足りません。"}</div>
+    ${trio.length ? `<div class="note" style="margin:6px 0 0"><b>3連複ボックス（◎○▲△）</b> ${box.join("")}・${trio.length}点・当たる見込み ${pct(pR, 0)}${w ? `・<b class="${hitR ? "hitm" : "muted"}">${hitR ? "的中 " + yen(+xr.trio_payout) : "外れ"}</b>` : ""}</div>` : ""}
+    ${diff.length ? `<div class="note" style="margin-top:6px"><b>AIと違うところ</b>：${diff.join("　")}。根拠があれば、そこが自分の予想の価値です。</div>` : ""}
+    <div class="note" style="margin-top:6px"><small>当たる見込みは${esc(P.src)}と市場（オッズ）から。合成オッズは全部を同じ払戻になるように買ったときの倍率で、1倍を割ると当たっても損です。</small></div></div>`;
+}
+
 /* ---- A. 買い目の添削：自分のフォーメーションを、適正オッズ（研究の予想から）と今のオッズで目利きし、割安な置き換えを提案 ---- */
 const PK = { rid: null, a: [new Set(), new Set(), new Set()] };
 function pickProbs(r) {
@@ -2773,8 +2818,17 @@ function renderRace() {
   if (!S.venue || !venuesOf().includes(S.venue)) return renderAll();
   const r = raceOf(S.venue, S.rno);
   if (!r) return `<div class="empty">レースが見つかりません</div>`;
-  if (S.easy) return easyBar() + reviewHTML(r) + keysHTML(r) + anabaHTML(r) + youngHTML(r) + kaimeHTML(r) + thirdHTML(r) + twinHTML(r) + replayHTML(r) + ketsuronHTML(r) + shudouHTML(r) + yomiHTML(r) + prevHTML(r) + simHTML2(r) + kumiHTML(r) + testHTML(r) + naraHTML(r) + storyHTML(r) + `<button class="morebtn" data-easy="0">くわしいデータを見る（研究・展開・オッズ・選手など）</button>`;
-  return easyBar() + reviewHTML(r) + keysHTML(r) + anabaHTML(r) + youngHTML(r) + kaimeHTML(r) + thirdHTML(r) + twinHTML(r) + replayHTML(r) + ketsuronHTML(r) + shudouHTML(r) + yomiHTML(r) + prevHTML(r) + simHTML2(r) + kumiHTML(r) + testHTML(r) + trendHTML(r) + aiHTML(r) + proHTML(r) + researchHTML(r) + rsmHTML(r) + tenkaiHTML(r) + storyHTML(r) + simHTML(r) + oddsHTML(r) + naraHTML(r) + bankHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + runHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
+  const top = easyBar() + reviewHTML(r) + keysHTML(r) + anabaHTML(r) + youngHTML(r) + kaimeHTML(r) + ketsuronHTML(r) + replayHTML(r);
+  const s1 = stepHTML(1, "並びとライン", "どのラインが強く、誰が誰の後ろにいるか"), s2 = stepHTML(2, "主導権", "誰が前に出て、誰が叩きに来るか"),
+    s3 = stepHTML(3, "展開", "主導権の読みで、決まり方と着順がどう変わるか"), s4 = stepHTML(4, "選手", "調子・位置ごとの成績・癖を見て、自分の印を付ける"),
+    s5 = stepHTML(5, "買い目", "自分の印から組み立てて、オッズと当たる見込みで確かめる");
+  if (S.easy) return top + s1 + naraHTML(r) + s2 + shudouHTML(r) + s3 + yomiHTML(r) + simHTML2(r) + storyHTML(r) + twinHTML(r)
+    + s4 + prevHTML(r) + markHTML(r) + s5 + myKaimeHTML(r) + thirdHTML(r) + testHTML(r) + kumiHTML(r)
+    + `<button class="morebtn" data-easy="0">くわしいデータを見る（調子・走りの記録・癖・条件別・オッズ・研究など）</button>`;
+  return top + s1 + naraHTML(r) + bankHTML(r) + s2 + shudouHTML(r) + tenkaiHTML(r) + s3 + yomiHTML(r) + simHTML2(r) + storyHTML(r) + simHTML(r) + twinHTML(r)
+    + s4 + prevHTML(r) + formHTML(r) + runHTML(r) + habitHTML(r) + gridHTML(r) + kimaHTML(r) + markHTML(r)
+    + s5 + myKaimeHTML(r) + thirdHTML(r) + testHTML(r) + kumiHTML(r) + oddsHTML(r)
+    + stepHTML("AI", "AI・研究の予想", "自分の予想と比べる") + trendHTML(r) + aiHTML(r) + mitateHTML(r) + proHTML(r) + researchHTML(r) + rsmHTML(r) + ridersHTML(r) + checkHTML(r) + buyHTML(r);
 }
 
 /* ---- 攻略 ---- */
@@ -3025,7 +3079,7 @@ function openVenue(v) {
 
 /* ---- 操作 ---- */
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-v],[data-venue],[data-strat],[data-nota],[data-tbl],[data-easy],[data-pk],[data-wl],[data-wk],[data-sl],[data-sk],[data-so],[data-twp],[data-twb],[data-twr],[data-splay],[data-srun],[data-sreset],[data-kw],[data-rplay],[data-pv],[data-ya],[data-jump],[data-yl],[data-yw],[data-yreset],#openall,#back,#menu,#mClose,#mReload,#mAbout,#fabUp,#fabType,#prev,#nextR");
+  const t = e.target.closest("[data-mk],[data-v],[data-venue],[data-strat],[data-nota],[data-tbl],[data-easy],[data-pk],[data-wl],[data-wk],[data-sl],[data-sk],[data-so],[data-twp],[data-twb],[data-twr],[data-splay],[data-srun],[data-sreset],[data-kw],[data-rplay],[data-pv],[data-ya],[data-jump],[data-yl],[data-yw],[data-yreset],#openall,#back,#menu,#mClose,#mReload,#mAbout,#fabUp,#fabType,#prev,#nextR");
   if (!t) { if (e.target.id === "sheet") $("#sheet").hidden = true; return; }
   if (t.dataset.v) { if (t.dataset.v === "race" && !S.venue && venuesOf().length) return openVenue(venuesOf()[0]); return go(t.dataset.v); }
   if (t.dataset.venue) return openVenue(t.dataset.venue);
@@ -3033,6 +3087,7 @@ document.addEventListener("click", e => {
   if (t.dataset.nota) { S.nota = t.dataset.nota; saveP(); return render(); }
   if (t.dataset.tbl) { S.tbl = t.dataset.tbl; saveP(); return render(); }
   if (t.dataset.easy) { S.easy = t.dataset.easy === "1"; saveP(); return render(); }
+  if (t.dataset.mk) { const [rid, c, m] = t.dataset.mk.split("|"); mkSet(rid, c, m); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (t.dataset.pk) { const [i, c] = t.dataset.pk.split(":").map(Number); PK.a[i].has(c) ? PK.a[i].delete(c) : PK.a[i].add(c); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (t.dataset.twp) { TW.pick.push(+t.dataset.twp); TW.sel = null; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (t.dataset.twb) { TW.pick.pop(); TW.sel = null; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
@@ -3190,7 +3245,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "27146047c51f6623ab0c17312e6911a863b5f502c379bf15b2e3575c1b02a062";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-29-2330";
+const APPV = "2026-12-30-0000";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
