@@ -1537,6 +1537,11 @@ function keysHTML(r) {
   const T = r.tenkai || [], t0 = [...T].sort((a, b) => b.p - a.p);
   if (t0.length >= 2 && t0[0].p < .55) K.push([3, `<b>主導権が読み切れない</b>：${t0.slice(0, 2).map(t => `${t.line.join("-")}（${pct(t.p, 0)}）`).join("か")}。どちらが前に出るかで着順が変わります。`]);
   else if (t0.length) K.push([1, `主導権は ${t0[0].line.join("-")} ライン（${pct(t0[0].p, 0)}）が中心。`]);
+  const SL = r.start?.lines || [];
+  if (SL.length >= 2 && SL[0][1] < .6) {
+    const hit = SL[0][1] < .4 ? [34, 59] : SL[0][1] < .5 ? [47, 80] : [54, 89];
+    K.push([2.98, `<b>前受けが読みにくい</b>：${SL[0][0].join("-")}（${pct(SL[0][1], 0)}）か ${SL[1][0].join("-")}（${pct(SL[1][1], 0)}）。この自信の高さだと、1番手の予想が当たるのは約${hit[0]}%、上位2つのどちらかなら約${hit[1]}%。両方の並びで展開を考えておく。`]);
+  }
   const fr = r.start?.lines?.[0]?.[0], ld = t0[0]?.line;
   if (fr && ld && ld.length >= 3 && fr.join("-") !== ld.join("-")) {
     const base = ld.length >= 4 ? ["2.1", "9.2"] : ["7.6", "14.8"];
@@ -3297,7 +3302,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "27146047c51f6623ab0c17312e6911a863b5f502c379bf15b2e3575c1b02a062";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-30-0400";
+const APPV = "2026-12-30-0730";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
