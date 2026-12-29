@@ -1,0 +1,26 @@
+name: probe-crresult（チャリロトの結果ページの調査）
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/probe-crresult.yml", "keirin_ev/crprobe.py"]
+permissions: { contents: write }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env: { TZ: Asia/Tokyo, PYTHONUNBUFFERED: "1", CHARILOTO_CACHE: /tmp/html_cr }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: |
+          mkdir -p debug/crprobe
+          python -c "from keirin_ev.crprobe import probe; probe()" 2>&1 | tee debug/crprobe/log.txt
+      - name: 結果を保存（このブランチに）
+        run: |
+          git config user.name "keirin-bot"; git config user.email "bot@users.noreply.github.com"
+          git add debug/crprobe
+          git commit -m "probe-crresult $(date +%F_%H%M)" || exit 0
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
