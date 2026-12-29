@@ -1730,6 +1730,26 @@ function myKaimeHTML(r) {
     <div class="note" style="margin-top:6px"><small>過去2年（約5万6千レース・確定オッズ）で市場の上位4〜5人を同じ組で買った回収率：荒れたレースは3連複70〜76%・3連単71〜76%でほぼ同じ、固いレースほど3連複が上（固い：3連複60〜68%・3連単53〜64%）。荒れたレースで3連複を選ぶ良さは、回収率よりも少ない点数で幅広く押さえられることです。どちらも100%には届きません。3連複の合成は3連単オッズからの目安です。</small></div></div>`;
 }
 
+/* ---- 決まり手の予想：展開シナリオ（主導権ラインごとの 逃げ・番手・捲り・差し）を足し合わせて、決まり方と誰が勝つか ---- */
+function kimeOf(r) {
+  const T = (r.tenkai || []).filter(t => t.p > 0 && t.out); if (!T.length) return null;
+  const KN = { nige: "逃げ", bante: "番手から差し", makuri: "捲り", sashi: "後ろから差し" }, tot = {}, who = {};
+  for (const t of T) for (const k in KN) { const v = t.p * (t.out[k] || 0); tot[k] = (tot[k] || 0) + v; const c = t.who?.[k]; if (c != null) { who[k] = who[k] || new Map(); who[k].set(c, (who[k].get(c) || 0) + v); } }
+  const Z = Object.values(tot).reduce((a, b) => a + b, 0) || 1;
+  return Object.keys(KN).map(k => ({ k, name: KN[k], p: tot[k] / Z, who: [...(who[k] || new Map())].map(([c, v]) => ({ c, p: v / Z })).sort((a, b) => b.p - a.p).slice(0, 2) })).sort((a, b) => b.p - a.p);
+}
+function kimeHTML(r) {
+  const K = kimeOf(r); if (!K) return "";
+  const R = new Map(r.riders.map(x => [x.car, x])), nm = c => `${car(c)} ${esc((R.get(c)?.name || "").slice(0, 4))}`;
+  const T = [...r.tenkai].sort((a, b) => b.p - a.p).slice(0, 2);
+  const rows = K.map(y => `<div class="trr" style="grid-template-columns:7.5em 1fr auto"><span style="grid-column:auto">${esc(y.name)}</span><span class="cs" style="font-size:12.5px">${y.who.map(w => `${nm(w.c)} ${pct(w.p, 0)}`).join("　")}</span><b>${pct(y.p, 0)}</b></div>`).join("");
+  const sc = T.map(t => { const o = t.out, b = Object.entries(o).sort((a, c) => c[1] - a[1])[0], KN = { nige: "逃げ切り", bante: "番手の差し", makuri: "捲り", sashi: "後ろからの差し" };
+    return `${t.line.join("-")} が主導権（${pct(t.p, 0)}）なら、${KN[b[0]]}が一番多い（${pct(b[1], 0)}）`; }).join("。<br>");
+  return `<div class="card"><div class="h2">決まり手の予想 <small>逃げ・捲り・差し と勝つ選手</small></div>${rows}
+    <div class="note" style="margin-top:6px">${sc}。</div>
+    <div class="note"><small>展開シナリオ（主導権を取るラインの見込み × その展開での決まり方）を足し合わせたもの。勝つ選手は、逃げ＝主導権ラインの先頭、番手から差し＝その番手、捲り＝ほかのラインで捲りの多い先頭、後ろから差し＝ほかのラインで差しの多い選手。</small></div></div>`;
+}
+
 /* ---- A. 買い目の添削：自分のフォーメーションを、適正オッズ（研究の予想から）と今のオッズで目利きし、割安な置き換えを提案 ---- */
 const PK = { rid: null, a: [new Set(), new Set(), new Set()] };
 function pickProbs(r) {
@@ -2875,7 +2895,7 @@ function renderRace() {
   if (!S.venue || !venuesOf().includes(S.venue)) return renderAll();
   const r = raceOf(S.venue, S.rno);
   if (!r) return `<div class="empty">レースが見つかりません</div>`;
-  const top = easyBar() + reviewHTML(r) + keysHTML(r) + anabaHTML(r) + youngHTML(r) + kaimeHTML(r) + ketsuronHTML(r) + replayHTML(r);
+  const top = easyBar() + reviewHTML(r) + keysHTML(r) + kimeHTML(r) + anabaHTML(r) + youngHTML(r) + kaimeHTML(r) + ketsuronHTML(r) + replayHTML(r);
   const s1 = stepHTML(1, "並びとライン", "どのラインが強く、誰が誰の後ろにいるか"), s2 = stepHTML(2, "主導権", "誰が前に出て、誰が叩きに来るか"),
     s3 = stepHTML(3, "展開", "主導権の読みで、決まり方と着順がどう変わるか"), s4 = stepHTML(4, "選手", "調子・位置ごとの成績・癖を見て、自分の印を付ける"),
     s5 = stepHTML(5, "買い目", "自分の印から組み立てて、オッズと当たる見込みで確かめる");
@@ -3302,7 +3322,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "27146047c51f6623ab0c17312e6911a863b5f502c379bf15b2e3575c1b02a062";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-30-0730";
+const APPV = "2026-12-30-0900";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
