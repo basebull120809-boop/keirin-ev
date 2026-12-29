@@ -14,7 +14,7 @@ def _txt(h):
 
 def probe(out="debug/crprobe", log=print):
     Path(out).mkdir(parents=True, exist_ok=True)
-    seen, queue = set(), ["/keirin/results", "/keirin/2026-12-28/43/?race_num=1", "/keirin/2026-12-28/31/?race_num=9", "/keirin/2026-11-19/22/?race_num=1"]
+    seen, queue = set(), ["/keirin/results/43/2026-12-28", "/keirin/results/31/2026-12-28", "/keirin/results/43/2026-12-27"]
     n = 0
     while queue and n < 14:
         p = queue.pop(0)
@@ -38,5 +38,5 @@ def probe(out="debug/crprobe", log=print):
         links = sorted(set(re.findall(r'href="(/keirin/[^"#]*(?:result|race_num|replay|movie|detail)[^"#]*)"', h)))
         log(f"   リンク {len(links)}件: " + " ".join(links[:25]))
         for l in links:
-            if re.search(r"results/\d+/\d{4}-\d\d-\d\d/|race_num=|replay|detail", l) and l not in seen and len(queue) < 20:
+            if re.search(r"results/\d+/\d{4}-\d\d-\d\d.|race_num=|replay|detail|movie", l) and l not in seen and len(queue) < 20:
                 queue.append(l)
