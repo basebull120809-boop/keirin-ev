@@ -1654,23 +1654,34 @@ function myKaimeHTML(r) {
   const M = mkGet(r), by = m => Object.keys(M).filter(c => M[c] === m).map(Number);
   const A = [...by("◎"), ...by("○")], B = [...A, ...by("▲")], C = [...B, ...by("△")];
   if (!by("◎").length) return `<div class="card"><div class="h2">自分の買い目</div><div class="note" style="margin:0">上の「自分の印」で◎を付けると、印から買い目を作ります。</div></div>`;
-  const tri = []; for (const a of A) for (const b of B) for (const c of C) if (a !== b && b !== c && a !== c) tri.push(`${a}-${b}-${c}`);
-  const box = [...new Set(C)].sort((a, b) => a - b), trio = []; for (let i = 0; i < box.length; i++) for (let j = i + 1; j < box.length; j++) for (let k = j + 1; k < box.length; k++) trio.push([box[i], box[j], box[k]]);
   const P = pickProbs(r), O = P.O; let Zq = 0; const Q = new Map(); if (O) { for (const [k, o] of O.o) if (o > 0) { Q.set(k, 1 / o); Zq += 1 / o; } }
+  const Pk = [...P.p].map(([k, v]) => [k.split("-").map(Number), v]), Qk = [...Q].map(([k, v]) => [k.split("-").map(Number), v / (Zq || 1)]);
+  const xr = resOf(r), w = xr ? [+xr.first, +xr.second, +xr.third] : null;
+  // 荒れ度：市場（なければAI）の1着の見込みの一番高い選手
+  const { W } = winP(r), top1 = Math.max(...[...W.values()]), ara = top1 < .35;
+  const araT = top1 < .25 ? "大荒れ" : top1 < .35 ? "荒れ" : top1 < .45 ? "普通" : top1 < .6 ? "やや固い" : "固い";
+  // 3連単フォーメーション
+  const tri = []; for (const a of A) for (const b of B) for (const c of C) if (a !== b && b !== c && a !== c) tri.push(`${a}-${b}-${c}`);
   const pT = tri.reduce((s, k) => s + (P.p.get(k) || 0), 0), qT = Zq ? tri.reduce((s, k) => s + (Q.get(k) || 0), 0) / Zq : null;
-  const g = O && tri.length && tri.every(k => O.o.get(k)) ? 1 / tri.reduce((s, k) => s + 1 / O.o.get(k), 0) : null;
-  const inTrio = (k, t) => t.every(c => k.includes(c));
-  const pR = trio.reduce((s, t) => s + [...P.p].filter(([k]) => inTrio(k.split("-").map(Number), t)).reduce((a, y) => a + y[1], 0), 0);
-  const xr = resOf(r), w = xr ? [+xr.first, +xr.second, +xr.third] : null, hitT = w && tri.includes(w.join("-")), hitR = w && trio.some(t => inTrio(w, t));
-  // AIとの違い：AIの3着内の見込みの上位3人に×、5番目以下に◎○
+  const gT = O && tri.length && tri.every(k => O.o.get(k)) ? 1 / tri.reduce((s, k) => s + 1 / O.o.get(k), 0) : null;
+  // 3連複：◎1頭軸流し（◎＝○▲△＝○▲△）と ◎○▲△ボックス
+  const sk = t => [...t].sort((a, b) => a - b).join("="), trioP = (L, t) => L.filter(([k]) => t.every(c => k.includes(c))).reduce((s, y) => s + y[1], 0);
+  const ax = by("◎")[0], rest = [...new Set(C)].filter(c => c !== ax).sort((a, b) => a - b), box = [...new Set(C)].sort((a, b) => a - b);
+  const nag = []; for (let i = 0; i < rest.length; i++) for (let j = i + 1; j < rest.length; j++) nag.push([ax, rest[i], rest[j]]);
+  const bx = []; for (let i = 0; i < box.length; i++) for (let j = i + 1; j < box.length; j++) for (let k = j + 1; k < box.length; k++) bx.push([box[i], box[j], box[k]]);
+  const trioRow = (lab, T) => { if (!T.length) return ""; const p = T.reduce((s, t) => s + trioP(Pk, t), 0), qs = T.map(t => trioP(Qk, t)), q = qs.reduce((a, b) => a + b, 0);
+    const g = Zq && qs.every(v => v > 0) ? 1 / qs.reduce((s, v) => s + v / .75, 0) : null, hit = w && T.some(t => t.every(c => w.includes(c)));
+    return `<div class="trr"><span>${lab}　${T.length}点</span><span class="cs" style="font-size:12px">当たる見込み ${pct(p, 0)}／市場 ${Zq ? pct(q, 0) : "—"}${g ? `・合成 約${g.toFixed(1)}倍` : ""}</span><b class="${hit ? "hitm" : "muted"}">${w ? (hit ? "的中 " + yen(+xr.trio_payout) : "外れ") : ""}</b></div>`; };
+  const trioBox = `<div class="trio" style="margin-top:8px"><div class="fl">3連複</div>${trioRow(`◎${ax}軸流し（相手 ${rest.join("")}）`, nag)}${bx.length !== nag.length ? trioRow(`ボックス ${box.join("")}`, bx) : ""}</div>`;
+  const triBox = `<div class="kv" style="margin-top:8px"><div><span>3連単（◎○→◎○▲→◎○▲△）</span><b>${tri.length}点</b></div><div><span>当たる見込み（${esc(P.src)}／市場）</span><b style="font-size:14px">${pct(pT, 0)}／${qT == null ? "—" : pct(qT, 0)}</b></div>${gT ? `<div><span>合成オッズ</span><b>${gT.toFixed(1)}倍</b></div>` : ""}${w ? `<div><span>結果</span><b class="${w && tri.includes(w.join("-")) ? "hitm" : "muted"}">${tri.includes(w.join("-")) ? "的中 " + yen(+xr.tri_payout) : "外れ"}</b></div>` : ""}</div>
+    <div class="note" style="margin:4px 0">${tri.length ? tri.slice(0, 24).join("　") + (tri.length > 24 ? ` ほか${tri.length - 24}点` : "") : "1着候補（◎○）と2・3着候補が足りません。"}</div>`;
   const ai = [...r.riders].map(x => ({ c: x.car, t: x.p[0] + x.p[1] + x.p[2] })).sort((a, b) => b.t - a.t), rk = new Map(ai.map((y, i) => [y.c, i + 1]));
   const diff = Object.entries(M).filter(([c, m]) => (m === "×" && rk.get(+c) <= 3) || (["◎", "○"].includes(m) && rk.get(+c) >= 5)).map(([c, m]) => `${car(+c)} に${m}（AIの見込みは${rk.get(+c)}番目・3着内${pct(ai.find(y => y.c === +c).t, 0)}）`);
-  return `<div class="card"><div class="h2">自分の買い目 <small>自分の印から</small></div>
-    <div class="kv"><div><span>3連単（◎○→◎○▲→◎○▲△）</span><b>${tri.length}点</b></div><div><span>当たる見込み（${esc(P.src)}／市場）</span><b style="font-size:14px">${pct(pT, 0)}／${qT == null ? "—" : pct(qT, 0)}</b></div>${g ? `<div><span>合成オッズ</span><b>${g.toFixed(1)}倍</b></div>` : ""}${w ? `<div><span>結果</span><b class="${hitT ? "hitm" : "muted"}">${hitT ? "的中 " + yen(+xr.tri_payout * 1) : "外れ"}</b></div>` : ""}</div>
-    <div class="note" style="margin:4px 0">${tri.length ? tri.slice(0, 24).join("　") + (tri.length > 24 ? ` ほか${tri.length - 24}点` : "") : "1着候補（◎○）と2・3着候補が足りません。"}</div>
-    ${trio.length ? `<div class="note" style="margin:6px 0 0"><b>3連複ボックス（◎○▲△）</b> ${box.join("")}・${trio.length}点・当たる見込み ${pct(pR, 0)}${w ? `・<b class="${hitR ? "hitm" : "muted"}">${hitR ? "的中 " + yen(+xr.trio_payout) : "外れ"}</b>` : ""}</div>` : ""}
+  const head = `<div class="note" style="margin:0 0 4px">このレースは <b class="${ara ? "dn" : ""}">${araT}</b>（${O ? "オッズ" : "AI"}の1番手の1着の見込み ${pct(top1, 0)}）。${ara ? "<b>荒れそうなので3連複を先に出しています。</b>着順まで当てる3連単は、荒れると点数がふくらみます。3連複なら同じ選手の組を6分の1の点数で押さえられます。" : "固いレースでも、同じ選手の組をボックスで買うなら3連単より3連複のほうが損が少ない形です。"}</div>`;
+  return `<div class="card"><div class="h2">自分の買い目 <small>自分の印から</small></div>${head}
+    ${ara ? trioBox + triBox : triBox + trioBox}
     ${diff.length ? `<div class="note" style="margin-top:6px"><b>AIと違うところ</b>：${diff.join("　")}。根拠があれば、そこが自分の予想の価値です。</div>` : ""}
-    <div class="note" style="margin-top:6px"><small>当たる見込みは${esc(P.src)}と市場（オッズ）から。合成オッズは全部を同じ払戻になるように買ったときの倍率で、1倍を割ると当たっても損です。</small></div></div>`;
+    <div class="note" style="margin-top:6px"><small>過去2年（約5万6千レース・確定オッズ）で市場の上位4〜5人を同じ組で買った回収率：荒れたレースは3連複70〜76%・3連単71〜76%でほぼ同じ、固いレースほど3連複が上（固い：3連複60〜68%・3連単53〜64%）。荒れたレースで3連複を選ぶ良さは、回収率よりも少ない点数で幅広く押さえられることです。どちらも100%には届きません。3連複の合成は3連単オッズからの目安です。</small></div></div>`;
 }
 
 /* ---- A. 買い目の添削：自分のフォーメーションを、適正オッズ（研究の予想から）と今のオッズで目利きし、割安な置き換えを提案 ---- */
@@ -3245,7 +3256,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "27146047c51f6623ab0c17312e6911a863b5f502c379bf15b2e3575c1b02a062";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-30-0000";
+const APPV = "2026-12-30-0030";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
