@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "/home/runner/work/keirin-ev/keirin-ev/keirin_ev/crprobe.py", line 29, in probe
+    (Path(out) / f"{name}.html").write_text(h, encoding="utf-8")
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/pathlib.py", line 1075, in write_text
+    raise TypeError('data must be str, not %s' %
+TypeError: data must be str, not tuple
