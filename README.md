@@ -60,6 +60,8 @@ GitHub Actions 上で自動実行するので、PCは不要（スマホのGitHub
 - 正解は結果の S 印。特徴量は S回数・車番・ライン内の位置・ラインの人数・記者の展開予想・脚質・コメントなど
 - 検証（2026-07-16〜 約9,800レース）：S 的中 54%（S回数最多を選ぶだけだと 42%）、前受けライン的中 64%
 - 初手の並び全体（2番目以降のラインの位置）は記録がないので出さない。毎晩の train で学習し直す（単独は python main.py start）
+- 2026-12-30 改良：選手ごとの過去のS実績（直前・直近10/30走・位置別のS率）を足し、LightGBM の順位学習に替えた（models/start_rank.txt）。
+  同じ検証期間で S 的中 54.7%→58.1%、前受けライン 64.8%→67.2%。S実績表 models/start_hist.json は collect で毎日更新（`python main.py start-hist`）。無ければ前のモデル
 
 ## 選手の中長期評価（2026-12-02 追加・keirin_ev/riderprofile.py）
 - ページの「選手」と各レースの「選手の評価」に出す。毎日の collect で `python main.py riderprofile` → site/rider_profile.json

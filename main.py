@@ -259,6 +259,10 @@ def main():
     elif a.cmd == "start":                       # スタート予想（誰が S を取るか）だけ学習 → models/start.json
         from keirin_ev import start
         start.train()
+        start.train_rank()
+    elif a.cmd == "start-hist":                  # スタート予想の選手のS実績だけ更新 → models/start_hist.json
+        from keirin_ev import start
+        start.refresh_hist()
     elif a.cmd == "reasonfill":                 # 取得済みの日に勝敗因を足す（新しい日から）
         from keirin_ev.kdreams import reason_fill
         print(reason_fill(int(a.args[0]) if a.args else 3), "日分に勝敗因を追加")
@@ -301,6 +305,7 @@ def main():
         try:                                     # スタート予想（誰が S を取るか＝前受けライン）
             from keirin_ev import start
             start.train()
+            start.train_rank()
         except Exception as e:
             print("スタート予想の学習失敗:", e)
         try:                                     # 展開シナリオ予想（判定ではこれを最優先で使う）
