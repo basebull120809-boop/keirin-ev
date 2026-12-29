@@ -38,5 +38,5 @@ def probe(out="debug/crprobe", log=print):
         links = sorted(set(re.findall(r'href="(/keirin/[^"#]*(?:result|race_num|replay|movie|detail)[^"#]*)"', h)))
         log(f"   リンク {len(links)}件: " + " ".join(links[:25]))
         for l in links:
-            if ("result" in l or "replay" in l) and l not in seen and len(queue) < 20:
+            if re.search(r"results/\d+/\d{4}-\d\d-\d\d/|race_num=|replay|detail", l) and l not in seen and len(queue) < 20:
                 queue.append(l)
