@@ -1732,11 +1732,18 @@ function myKaimeHTML(r) {
 
 /* ---- 決まり手の予想：展開シナリオ（主導権ラインごとの 逃げ・番手・捲り・差し）を足し合わせて、決まり方と誰が勝つか ---- */
 function kimeOf(r) {
-  const T = (r.tenkai || []).filter(t => t.p > 0 && t.out); if (!T.length) return null;
-  const KN = { nige: "逃げ", bante: "番手から差し", makuri: "捲り", sashi: "後ろから差し" }, tot = {}, who = {};
-  for (const t of T) for (const k in KN) { const v = t.p * (t.out[k] || 0); tot[k] = (tot[k] || 0) + v; const c = t.who?.[k]; if (c != null) { who[k] = who[k] || new Map(); who[k].set(c, (who[k].get(c) || 0) + v); } }
-  const Z = Object.values(tot).reduce((a, b) => a + b, 0) || 1;
-  return Object.keys(KN).map(k => ({ k, name: KN[k], p: tot[k] / Z, who: [...(who[k] || new Map())].map(([c, v]) => ({ c, p: v / Z })).sort((a, b) => b.p - a.p).slice(0, 2) })).sort((a, b) => b.p - a.p);
+  // 1着の見込み（オッズがあればオッズ、なければAI）× 選手ごとの決まり手の割合（直近の決まり手の回数＋位置ごとの目安）
+  const { W } = winP(r); if (!W || !W.size) return null;
+  const PRI = { 先: [.45, .35, .15, .05], 番: [.05, .1, .45, .4], 3: [0, .1, .6, .3], 単: [.1, .35, .45, .1] };
+  const KN = ["逃げ", "捲り", "差し", "マーク"], tot = [0, 0, 0, 0], who = [new Map(), new Map(), new Map(), new Map()];
+  for (const x of r.riders) {
+    const w = W.get(x.car) || 0; if (!w) continue;
+    const pr = PRI[r.noNara ? "単" : runKey(x)] || PRI["単"], c = [+x.nige || 0, +x.makuri || 0, +x.sashi || 0, +x.mark || 0], n = c.reduce((a, b) => a + b, 0);
+    const sh = c.map((v, i) => (v + 3 * pr[i]) / (n + 3));
+    sh.forEach((v, i) => { tot[i] += w * v; who[i].set(x.car, (who[i].get(x.car) || 0) + w * v); });
+  }
+  const Z = tot.reduce((a, b) => a + b, 0) || 1;
+  return KN.map((name, i) => ({ name, p: tot[i] / Z, who: [...who[i]].map(([c, v]) => ({ c, p: v / Z })).sort((a, b) => b.p - a.p).slice(0, 2) })).sort((a, b) => b.p - a.p);
 }
 function kimeHTML(r) {
   const K = kimeOf(r); if (!K) return "";
@@ -1747,7 +1754,7 @@ function kimeHTML(r) {
     return `${t.line.join("-")} が主導権（${pct(t.p, 0)}）なら、${KN[b[0]]}が一番多い（${pct(b[1], 0)}）`; }).join("。<br>");
   return `<div class="card"><div class="h2">決まり手の予想 <small>逃げ・捲り・差し と勝つ選手</small></div>${rows}
     <div class="note" style="margin-top:6px">${sc}。</div>
-    <div class="note"><small>展開シナリオ（主導権を取るラインの見込み × その展開での決まり方）を足し合わせたもの。勝つ選手は、逃げ＝主導権ラインの先頭、番手から差し＝その番手、捲り＝ほかのラインで捲りの多い先頭、後ろから差し＝ほかのラインで差しの多い選手。</small></div></div>`;
+    <div class="note"><small>選手ごとの1着の見込み（オッズが出ていればオッズ、まだならAI）を、その選手の直近の決まり手の回数（逃・捲・差・マ）と今回の位置で、逃げ・捲り・差し・マークに分けて足したもの。下の一言は展開シナリオ（主導権ラインごとの決まり方）から。</small></div></div>`;
 }
 
 /* ---- A. 買い目の添削：自分のフォーメーションを、適正オッズ（研究の予想から）と今のオッズで目利きし、割安な置き換えを提案 ---- */
@@ -3322,7 +3329,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "27146047c51f6623ab0c17312e6911a863b5f502c379bf15b2e3575c1b02a062";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-30-0900";
+const APPV = "2026-12-30-0905";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
