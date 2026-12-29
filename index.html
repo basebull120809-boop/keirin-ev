@@ -1565,12 +1565,12 @@ function keysHTML(r) {
   if (RUN?.riders && !r.noNara) { const bc = RUN.bt_cut || [-5.8, 5.2];
     for (const x of r.riders) { if (x.pos !== 1 || (x.lsize || 1) < 2) continue; const v = RUN.riders[x.name]?.bt; if (!v || v[1] < 10) continue;
       const bn = r.riders.find(y => y.line === x.line && y.pos === 2);
-      if (v[0] <= bc[0]) K.push([2.95, `<b>番手を連れてこない先頭</b>：${x.car}番 ${esc(x.name)}が先頭のとき、番手の3着以内は市場の見込みより ${v[0].toFixed(1)}ポイント（${v[1]}回）。${bn ? `今回の番手 ${bn.car}番は割り引いて見る。` : ""}このラインの決着（先頭=番手）は過去の回収58〜73%。`]);
+      if (v[0] <= bc[0]) K.push([2.95, `<b>番手を連れてこない先頭</b>：${x.car}番 ${esc(x.name)}が先頭のとき、番手の3着以内は市場の見込みより ${v[0].toFixed(1)}ポイント（${v[1]}回）。${bn ? `今回の番手 ${bn.car}番は4ポイントほど割り引く程度で、消すほどではありません。` : ""}このラインの決着（先頭=番手）は過去の回収58〜73%。`]);
       else if (v[0] >= bc[1]) K.push([2.9, `<b>番手を連れてくる先頭</b>：${x.car}番 ${esc(x.name)}が先頭のとき、番手の3着以内は市場の見込みより +${v[0].toFixed(1)}ポイント（${v[1]}回）。${bn ? `今回の番手 ${bn.car}番は上積みあり。` : ""}`]); } }
   if (RUN?.riders && !r.noNara) { const nc = RUN.nd_cut || 10.2, nb = RUN.nd_base || 6.5;
     for (const x of r.riders) { if (x.pos !== 1 || (x.lsize || 1) < 2) continue; const v = RUN.riders[x.name]?.nd; if (!v || v[1] < 8 || v[0] < nc) continue;
       const ln = r.riders.filter(y => y.line === x.line).sort((p, q) => p.pos - q.pos).map(y => y.car).join("-");
-      K.push([2.85, `<b>後ろのまま終わりやすい先頭</b>：${x.car}番 ${esc(x.name)}は先頭で走ったとき「後方のまま・動けず」が ${v[0].toFixed(0)}%（全体 ${nb}%・${v[1]}回）。こういう先頭の ${ln} ラインは、3着以内の人数が市場の見込みより少なめです。`]); } }
+      K.push([2.85, `<b>後ろのまま終わりやすい先頭</b>：${x.car}番 ${esc(x.name)}は先頭で走ったとき「後方のまま・動けず」が ${v[0].toFixed(0)}%（全体 ${nb}%・${v[1]}回）。こういう先頭のラインは、番手の3着以内が市場の見込みより2ポイントほど少ない程度です（3番手はほぼ変わらず）。後ろの選手を消す根拠にはなりません。`]); } }
   const at = agTop(r);
   if (at) { const ai = [...r.riders].sort((p, q) => (q.p[0] + q.p[1] + q.p[2]) - (p.p[0] + p.p[1] + p.p[2])).map(x => x.car), rk = ai.indexOf(at.x.car) + 1;
     if (rk >= 4) K.push([2.5, `<b>上がり最速を外さない</b>：${agTopNote(r)}は予想では${rk}番目ですが、上がり最速の選手は3着以内に46.8%（5位以下は38.3%）来ています。相手には残しておく。`]); }
@@ -3297,7 +3297,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "27146047c51f6623ab0c17312e6911a863b5f502c379bf15b2e3575c1b02a062";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-30-0330";
+const APPV = "2026-12-30-0400";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
