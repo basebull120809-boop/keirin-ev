@@ -22,9 +22,11 @@ def probe(out="debug/crprobe", log=print):
             continue
         seen.add(p); n += 1
         try:
-            h = fetch(p)
+            st, h = fetch(p)
         except Exception as ex:
             log(f"{p}: 失敗 {ex}"); continue
+        if st != 200:
+            log(f"{p}: HTTP {st}"); continue
         name = re.sub(r"[^0-9A-Za-z]+", "_", p).strip("_")[:80]
         (Path(out) / f"{name}.html").write_text(h, encoding="utf-8")
         t = _txt(h)
