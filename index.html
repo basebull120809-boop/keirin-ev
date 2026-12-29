@@ -1464,7 +1464,7 @@ function runHTML(r) {
     }
     if (k === "3" && ar != null && ar <= 3) { chips.push('<span class="hb g">3番手で上がり上位</span>'); hot.push(x);
       notes.push(`3番手以降で、直近の上がり平均がこのレースで${ar}位。過去2年、この形の選手は3着内が市場より <b>+0.8〜+2.3ポイント</b> 多く来ています。`); }
-    if (k === "単") notes.push(`単騎は、市場の見積もりより平均 ${Math.abs(RUN.pos_bias?.["単"] ?? 0.8).toFixed(1)}ポイント来ていません。${ar === 1 ? "上がり最速の単騎でも市場どおりです（速さはオッズに入っている）。" : ""}`);
+    if (k === "単") notes.push(`単騎は、市場の見積もりより平均 ${Math.abs(RUN.pos_bias?.["単"] ?? 0.8).toFixed(1)}ポイント来ていません。${ar === 1 ? "上がり最速の単騎は3着以内42%（5位以下は28%）と来やすい選手です。その分オッズも安く、割安ではありません。" : ""}`);
     if (k === "番") notes.push(`番手は、市場の見積もりより平均 ${Math.abs(RUN.pos_bias?.["番"] ?? 0.4).toFixed(1)}ポイント来ていません。<small>番手のときの選手ごとのずれは後まで続かないので、表は参考です。</small>`);
     const tb = `<table class="smt" style="margin-top:4px"><thead><tr><th>位置</th><th>回数</th><th>3着内</th><th>市場</th><th>1着</th></tr></thead><tbody>${POS_KEYS_JS.filter(q => P[q]).map(q => { const v = P[q], dv = v[1] - v[2];
       return `<tr${q === k ? ' style="background:var(--red2)"' : ""}><td>${RUNP[q]}${q === k ? "（今回）" : ""}</td><td>${v[0]}</td><td><b class="${v[0] >= 10 && dv >= 5 ? "evg" : v[0] >= 10 && dv <= -5 ? "dn2" : ""}">${v[1].toFixed(0)}%</b></td><td class="smo">${v[2].toFixed(0)}%</td><td>${v[4].toFixed(0)}%</td></tr>`; }).join("")}</tbody></table>`;
@@ -1480,6 +1480,18 @@ function runHTML(r) {
 }
 const POS_KEYS_JS = ["単", "先", "番", "3"];
 
+/* 上がり最速の選手（直近の上がり平均がレースで一番速い）。上がり最速は3着以内46.8%（5位以下38.3%・単騎は42%と28%）。オッズにも入っているが、相手から外すと取りこぼす */
+function agMed(x) {   // 直近の上がりの中央値（極端に速い・遅い記録に引っぱられない）
+  const a = (x.hist || []).map(h => h.ag).filter(v => v != null && v > 8 && v < 16).sort((p, q) => p - q);
+  if (a.length < 3) return null; const m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+}
+function agRk(r) { const a = r.riders.map(x => [x.car, agMed(x)]).filter(y => y[1] != null).sort((p, q) => p[1] - q[1]); return new Map(a.map(([c], i) => [c, i + 1])); }
+function agTop(r) {
+  const a = r.riders.map(x => ({ x, v: agMed(x) })).filter(y => y.v != null).sort((p, q) => p.v - q.v);
+  if (a.length < 2) return null;
+  return { x: a[0].x, v: a[0].v, gap: a[1].v - a[0].v };
+}
+function agTopNote(r) { const t = agTop(r); return t ? `上がり最速の${t.x.car}番 ${esc(t.x.name)}（直近の中央値 ${t.v.toFixed(1)}秒・2位と${t.gap.toFixed(1)}秒差）` : ""; }
 /* ---- 3人目の候補：本命の2人がそろって3着以内に来たとき、残りの1人は誰か ---- */
 function thirdOf(r) {
   const P = pickProbs(r); if (!P.p.size) return null;
@@ -1496,11 +1508,11 @@ function thirdOf(r) {
 }
 function thirdHTML(r) {
   const T = thirdOf(r); if (!T) return "";
-  const R = new Map(r.riders.map(x => [x.car, x])), avs = r.riders.map(agAvg).filter(v => v != null).sort((p, q) => p - q);
+  const R = new Map(r.riders.map(x => [x.car, x])), AGR = agRk(r);
   const xr = resOf(r), w = xr ? [+xr.first, +xr.second, +xr.third] : null, both = w && w.includes(T.a) && w.includes(T.b);
-  const why = x => { const k = r.noNara ? null : runKey(x), v = agAvg(x), ar = v == null ? null : avs.indexOf(v) + 1, t = [];
+  const why = x => { const k = r.noNara ? null : runKey(x), ar = AGR.get(x.car) || null, t = [];
     t.push(k ? RUNP[k] : ""); if (x.lsize > 1 && x.pos >= 2) { const f = r.riders.find(y => y.line === x.line && y.pos === 1); if (f) t.push(`前は${f.car}番`); }
-    if (ar) t.push(`上がり${ar}位`); if (k === "3" && ar && ar <= 3) t.push('<b class="evg">3番手で上がり上位</b>');
+    if (ar === 1) t.push('<b class="dn">上がり最速</b>'); else if (ar) t.push(`上がり${ar}位`); if (k === "3" && ar && ar <= 3) t.push('<b class="evg">3番手で上がり上位</b>');
     const d = RUN?.riders?.[x.name]?.p?.[k]; if (d && d[0] >= 10) t.push(`この位置で3着内${d[1].toFixed(0)}%（市場${d[2].toFixed(0)}%）`); return t.filter(Boolean).join("・"); };
   const top = T.list[0], split = top && top.p < .45;
   const rows = T.list.slice(0, 5).map(y => { const x = R.get(y.c); if (!x) return "";
@@ -1538,6 +1550,9 @@ function keysHTML(r) {
         if (d.hd >= cut[1]) K.push([2, `<b>先頭で強い</b>：${x.car}番 ${esc(x.name)}は先頭のとき、ふだんより3着内 +${d.hd.toFixed(1)}ポイント。`]);
         if (d.hd <= cut[0]) K.push([2, `<b>先頭で弱い</b>：${x.car}番 ${esc(x.name)}は先頭のとき、ふだんより3着内 ${d.hd.toFixed(1)}ポイント。`]); } }
   }
+  const at = agTop(r);
+  if (at) { const ai = [...r.riders].sort((p, q) => (q.p[0] + q.p[1] + q.p[2]) - (p.p[0] + p.p[1] + p.p[2])).map(x => x.car), rk = ai.indexOf(at.x.car) + 1;
+    if (rk >= 4) K.push([2.5, `<b>上がり最速を外さない</b>：${agTopNote(r)}は予想では${rk}番目ですが、上がり最速の選手は3着以内に46.8%（5位以下は38.3%）来ています。相手には残しておく。`]); }
   if (!K.length) return "";
   const top = K.sort((a, b) => b[0] - a[0]).slice(0, 3);
   return `<div class="chk"><h3>予想の決め手</h3><ol class="smp">${top.map(([, t]) => `<li>${t}</li>`).join("")}</ol></div>`;
@@ -1641,11 +1656,11 @@ function mkSet(rid, c, m) {
 }
 function stepHTML(n, t, q) { return `<div class="stp"><span class="stn">${n}</span><div><b>${t}</b><small>${q}</small></div></div>`; }
 function markHTML(r) {
-  const M = mkGet(r), avs = r.riders.map(agAvg).filter(v => v != null).sort((a, b) => a - b);
+  const M = mkGet(r), AGR = agRk(r);
   const rows = [...r.riders].sort((a, b) => a.car - b.car).map(x => {
-    const k = r.noNara ? null : runKey(x), d = RUN?.riders?.[x.name]?.p?.[k], v = agAvg(x), ar = v == null ? null : avs.indexOf(v) + 1;
+    const k = r.noNara ? null : runKey(x), d = RUN?.riders?.[x.name]?.p?.[k], ar = AGR.get(x.car) || null;
     const h3 = (x.hist || []).slice(-3).map(h => esc(String(h.r).replace("着", ""))).join("・");
-    const info = [k ? RUNP[k] : "", x.tactic ? esc(x.tactic) : "", x.age ? x.age + "歳" : "", d && d[0] >= 5 ? `この位置で3着内${d[1].toFixed(0)}%` : "", ar ? `上がり${ar}位` : "", h3 ? `直近 ${h3}` : ""].filter(Boolean).join("・");
+    const info = [k ? RUNP[k] : "", x.tactic ? esc(x.tactic) : "", x.age ? x.age + "歳" : "", d && d[0] >= 5 ? `この位置で3着内${d[1].toFixed(0)}%` : "", ar === 1 ? "上がり最速" : ar ? `上がり${ar}位` : "", h3 ? `直近 ${h3}` : ""].filter(Boolean).join("・");
     return `<div class="mkr"><div class="mkn">${car(x.car)} <b>${esc(x.name)}</b><small>${info}</small></div><div class="mkb">${MKS.map(m => `<button data-mk="${r.race_id}|${x.car}|${m}" class="${M[x.car] === m ? "on" : ""}">${m}</button>`).join("")}</div></div>`; }).join("");
   return `<div class="card" id="mkcard"><div class="h2">自分の印 <small>ここまでの情報で決める</small></div>${rows}
     <div class="note">◎○▲は1人ずつ、△と×は何人でも。もう一度押すと外れます。印はこの端末に残ります。印から下の「自分の買い目」ができます。</div></div>`;
@@ -1677,7 +1692,9 @@ function myKaimeHTML(r) {
     <div class="note" style="margin:4px 0">${tri.length ? tri.slice(0, 24).join("　") + (tri.length > 24 ? ` ほか${tri.length - 24}点` : "") : "1着候補（◎○）と2・3着候補が足りません。"}</div>`;
   const ai = [...r.riders].map(x => ({ c: x.car, t: x.p[0] + x.p[1] + x.p[2] })).sort((a, b) => b.t - a.t), rk = new Map(ai.map((y, i) => [y.c, i + 1]));
   const diff = Object.entries(M).filter(([c, m]) => (m === "×" && rk.get(+c) <= 3) || (["◎", "○"].includes(m) && rk.get(+c) >= 5)).map(([c, m]) => `${car(+c)} に${m}（AIの見込みは${rk.get(+c)}番目・3着内${pct(ai.find(y => y.c === +c).t, 0)}）`);
-  const head = `<div class="note" style="margin:0 0 4px">このレースは <b class="${ara ? "dn" : ""}">${araT}</b>（${O ? "オッズ" : "AI"}の1番手の1着の見込み ${pct(top1, 0)}）。${ara ? "<b>荒れそうなので3連複を先に出しています。</b>着順まで当てる3連単は、荒れると点数がふくらみます。3連複なら同じ選手の組を6分の1の点数で押さえられます。" : "固いレースでも、同じ選手の組をボックスで買うなら3連単より3連複のほうが損が少ない形です。"}</div>`;
+  const at = agTop(r), atOut = at && !C.includes(at.x.car);
+  const agWarn = atOut ? `<div class="note" style="margin:0 0 6px;color:var(--red)"><b>${agTopNote(r)}が買い目に入っていません</b>（${M[at.x.car] === "×" ? "×" : "印なし"}）。上がり最速の選手は3着以内に46.8%来ています。外す根拠がなければ△を付けてください。</div>` : "";
+  const head = agWarn + `<div class="note" style="margin:0 0 4px">このレースは <b class="${ara ? "dn" : ""}">${araT}</b>（${O ? "オッズ" : "AI"}の1番手の1着の見込み ${pct(top1, 0)}）。${ara ? "<b>荒れそうなので3連複を先に出しています。</b>着順まで当てる3連単は、荒れると点数がふくらみます。3連複なら同じ選手の組を6分の1の点数で押さえられます。" : "固いレースでも、同じ選手の組をボックスで買うなら3連単より3連複のほうが損が少ない形です。"}</div>`;
   return `<div class="card"><div class="h2">自分の買い目 <small>自分の印から</small></div>${head}
     ${ara ? trioBox + triBox : triBox + trioBox}
     ${diff.length ? `<div class="note" style="margin-top:6px"><b>AIと違うところ</b>：${diff.join("　")}。根拠があれば、そこが自分の予想の価値です。</div>` : ""}
@@ -3256,7 +3273,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "27146047c51f6623ab0c17312e6911a863b5f502c379bf15b2e3575c1b02a062";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-30-0100";
+const APPV = "2026-12-30-0130";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
