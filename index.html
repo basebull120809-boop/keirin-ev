@@ -640,7 +640,7 @@ function renderAll() {
   const off = VENUES.filter(v => !vs.includes(v));
   return `${Y.date < n.date ? `<div class="banner">${fmtDate(Y.date)} のレースです（今日の予習はまだできていません）。</div>` : ""}${condHTML()}
     ${heroHTML(vs, rs)}
-    <div class="vgrid">${cards}</div>${dayReviewHTML()}
+    <div class="vgrid">${cards}</div>${anabaDayHTML()}${dayReviewHTML()}
     <details class="card" style="padding:12px 16px;margin-top:14px"><summary>印の見方</summary><div class="note">
       <b>予習表示</b>＝前日夜の予想（オッズなし）。<b>予習・直前</b>＝当日。締切6分前の判定が済んだレースは、オッズとの差の印も出ます。<br>
       <b>荒れ傾向</b>＝6割以上のレースが「荒れ・大荒れ」。<b>本命堅め</b>＝4割以上が「固い」。緑の線＝次に締切が来る場。</div></details>
@@ -1074,7 +1074,7 @@ function researchHTML(r) {
     <div class="note">市場＝今のオッズから計算した見込み。実績補正＝その見込みを、過去2年に実際に来た回数で直したもの（100→118回なら1.18倍に）。研究の中身と採用・不採用の理由は「データ」の研究ノートにあります。</div></div>`;
 }
 /* ---- 研究の予想（締切前オッズ×研究の補正：site/research_model.json。keirin_ev/research_model.py と同じ計算） ---- */
-let RSM = null, RMK = null, DNA = null, STY = null, SIMM = null, RUN = null;
+let RSM = null, RMK = null, DNA = null, STY = null, SIMM = null, RUN = null, ANB = null;
 const dnaOf = x => { if (!DNA) return null; let t = String(x.term ?? ""); const n = parseFloat(t); if (!isNaN(n)) t = String(Math.trunc(n));
   const v = DNA.riders[`${String(x.name || "").replace(/[ 　]/g, "")}|${String(x.pref || "").replace(/　/g, "").trim()}|${t}`]; return v ? DNA.names[v[0]] : null; };
 const rmkOf = x => { if (!RMK) return null; let t = String(x.term ?? ""); const n = parseFloat(t); if (!isNaN(n)) t = String(Math.trunc(n));
@@ -1588,6 +1588,44 @@ function dayReviewHTML() {
     <div class="kv"><div><span>的中</span><b>${V.length - lost.length}R</b></div><div><span>外れ</span><b>${lost.length}R</b></div></div>
     ${top.length ? `<div class="note" style="margin-top:6px"><b>外れ方</b>（1レースに複数あり）：${top.map(([k, n]) => `${esc(k)} ${n}R`).join("・")}</div>` : ""}
     <div class="note"><small>各レースのページの「振り返り（自動）」に、外れた理由が出ます。</small></div></div>`;
+}
+
+/* ---- 穴の狙い目：25歳未満の先行型が「本命ではないライン」の先頭 → 2車単 先頭→番手（keirin_ev/anaba.py で記録） ---- */
+function anabaOf(r) {
+  if (!r || r.noNara) return [];
+  const { W } = winP(r), lp = new Map();
+  for (const x of r.riders) if ((x.lsize || 1) > 1) lp.set(x.line, (lp.get(x.line) || 0) + (W.get(x.car) || 0));
+  const top = [...lp].sort((a, b) => b[1] - a[1])[0]?.[0];
+  return r.riders.filter(x => x.pos === 1 && (x.lsize || 1) >= 2 && x.age && x.age < 25 && ["先行", "押え先"].includes(x.tactic) && x.line !== top)
+    .map(x => { const b = r.riders.find(y => y.line === x.line && y.pos === 2); return b ? { h: x, b } : null; }).filter(Boolean);
+}
+function exOdds(r, h, b) {   // 2車単の目安：確定前の3連単オッズから（払戻率75%）
+  const O = oddsOf(r); if (!O) return null; let Z = 0, s = 0;
+  for (const [k, o] of O.o) if (o > 0) { Z += 1 / o; const c = k.split("-"); if (+c[0] === h && +c[1] === b) s += 1 / o; }
+  return s ? .75 / (s / Z) : null;
+}
+function anabaStat() {
+  const f = ANB?.found, a = ANB?.after; if (!f) return "";
+  return `過去2年 ${f.n.toLocaleString()}点で回収 <b>${Math.round(f.roi * 100)}%</b>（的中${f.hit}回${f.ci ? `・95%区間 ${Math.round(f.ci[0] * 100)}〜${Math.round(f.ci[1] * 100)}%` : ""}）。四半期ごとでは${ANB.quarters.filter(q => q.roi >= 1).length}/${ANB.quarters.length}回が100%超。${a && a.n ? `<b>記録開始（${ANB.start.slice(5).replace("-", "/")}）後：${a.n}点・回収${Math.round(a.roi * 100)}%</b>` : `${ANB.start.slice(5).replace("-", "/")}から記録して確かめます`}`;
+}
+function anabaHTML(r) {
+  const L = anabaOf(r); if (!L.length) return "";
+  const xr = resOf(r);
+  return `<div class="ysg" style="border-color:var(--good)"><div class="ysh" style="color:var(--good)">◎ 穴の狙い目（2車単）</div>
+    ${L.map(({ h, b }) => { const o = exOdds(r, h.car, b.car), hit = xr && +xr.first === h.car && +xr.second === b.car;
+      return `<div class="ysr">${car(h.car, "md")}→${car(b.car, "md")}<b>${esc(h.name)}→${esc(b.name)}</b><small>${h.age}歳・${esc(h.tactic)}・本命ではないラインの先頭${o ? `・目安 ${o.toFixed(1)}倍` : ""}${xr ? (hit ? ` <b class="hitm">的中 ${yen(+xr.ex_payout)}</b>` : " 外れ") : ""}</small></div>`; }).join("")}
+    <div class="note">${anabaStat()}<br><small>25歳未満の先行型が、本命ではないラインの先頭のとき、その2人の2車単は市場が低く見ていました（26〜27歳は回収76〜79%）。締切1分前から確定までのオッズの目減りもほとんどありません。ただし、たくさんの条件を試して見つけたもので偶然の可能性があり、10回に1回も当たりません。少額・同じ金額で続ける前提の目安です。</small></div></div>`;
+}
+function anabaDayHTML() {
+  if (!Y || !ANB?.found) return "";
+  const n = nowJST(), rows = races().flatMap(r => anabaOf(r).map(v => ({ r, ...v }))).sort((a, b) => (a.r.deadline || "").localeCompare(b.r.deadline || ""));
+  if (!rows.length) return "";
+  let hit = 0, done = 0, pay = 0;
+  const li = rows.map(({ r, h, b }) => { const xr = resOf(r), ok = xr && +xr.first === h.car && +xr.second === b.car; if (xr) { done++; if (ok) { hit++; pay += +xr.ex_payout; } }
+    return `<a class="trr" href="#race/${Y.date}/${encodeURIComponent(r.venue)}/${r.race_no}" style="text-decoration:none;color:inherit"><span>${esc(r.venue)} ${r.race_no % 100}R ${esc(r.deadline || "")}　${car(h.car)}→${car(b.car)} ${esc(h.name.slice(0, 4))}（${h.age}歳）</span><b class="${ok ? "hitm" : "muted"}">${xr ? (ok ? "的中 " + yen(+xr.ex_payout) : "外れ") : (Y.date === n.date && r.deadline && r.deadline <= n.hm ? "結果待ち" : "")}</b></a>`; }).join("");
+  return `<div class="card" style="padding:12px 16px;margin-top:14px"><div class="h2">今日の穴の狙い目 <small>2車単 ${rows.length}点</small></div>${li}
+    ${done ? `<div class="note" style="margin-top:6px">ここまで ${done}点で的中${hit}・回収 ${Math.round(pay / done)}%</div>` : ""}
+    <div class="note"><small>${anabaStat()}</small></div></div>`;
 }
 
 /* ---- A. 買い目の添削：自分のフォーメーションを、適正オッズ（研究の予想から）と今のオッズで目利きし、割安な置き換えを提案 ---- */
@@ -2735,8 +2773,8 @@ function renderRace() {
   if (!S.venue || !venuesOf().includes(S.venue)) return renderAll();
   const r = raceOf(S.venue, S.rno);
   if (!r) return `<div class="empty">レースが見つかりません</div>`;
-  if (S.easy) return easyBar() + reviewHTML(r) + keysHTML(r) + youngHTML(r) + kaimeHTML(r) + thirdHTML(r) + twinHTML(r) + replayHTML(r) + ketsuronHTML(r) + shudouHTML(r) + yomiHTML(r) + prevHTML(r) + simHTML2(r) + kumiHTML(r) + testHTML(r) + naraHTML(r) + storyHTML(r) + `<button class="morebtn" data-easy="0">くわしいデータを見る（研究・展開・オッズ・選手など）</button>`;
-  return easyBar() + reviewHTML(r) + keysHTML(r) + youngHTML(r) + kaimeHTML(r) + thirdHTML(r) + twinHTML(r) + replayHTML(r) + ketsuronHTML(r) + shudouHTML(r) + yomiHTML(r) + prevHTML(r) + simHTML2(r) + kumiHTML(r) + testHTML(r) + trendHTML(r) + aiHTML(r) + proHTML(r) + researchHTML(r) + rsmHTML(r) + tenkaiHTML(r) + storyHTML(r) + simHTML(r) + oddsHTML(r) + naraHTML(r) + bankHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + runHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
+  if (S.easy) return easyBar() + reviewHTML(r) + keysHTML(r) + anabaHTML(r) + youngHTML(r) + kaimeHTML(r) + thirdHTML(r) + twinHTML(r) + replayHTML(r) + ketsuronHTML(r) + shudouHTML(r) + yomiHTML(r) + prevHTML(r) + simHTML2(r) + kumiHTML(r) + testHTML(r) + naraHTML(r) + storyHTML(r) + `<button class="morebtn" data-easy="0">くわしいデータを見る（研究・展開・オッズ・選手など）</button>`;
+  return easyBar() + reviewHTML(r) + keysHTML(r) + anabaHTML(r) + youngHTML(r) + kaimeHTML(r) + thirdHTML(r) + twinHTML(r) + replayHTML(r) + ketsuronHTML(r) + shudouHTML(r) + yomiHTML(r) + prevHTML(r) + simHTML2(r) + kumiHTML(r) + testHTML(r) + trendHTML(r) + aiHTML(r) + proHTML(r) + researchHTML(r) + rsmHTML(r) + tenkaiHTML(r) + storyHTML(r) + simHTML(r) + oddsHTML(r) + naraHTML(r) + bankHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + runHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
 }
 
 /* ---- 攻略 ---- */
@@ -3134,6 +3172,7 @@ async function load(force) {
   if (!DNA) { try { DNA = await getJSON("site/rider_dna.json"); } catch (e) {} }
   if (!STY) { try { STY = await getJSON("site/rider_style.json"); } catch (e) {} }
   if (!RUN) { try { RUN = await getJSON("site/rider_run.json"); } catch (e) {} }
+  if (!ANB) { try { ANB = await getJSON("site/anaba.json"); } catch (e) {} }
   if (!SIMM) { try { SIMM = await getJSON("site/sim_model.json"); } catch (e) {} }
   if (!EVI) { try { EVI = await getJSON("site/ev_index.json"); } catch (e) {} }
   if (!TSTY) { try { TSTY = await getJSON("site/tenkai_style.json"); } catch (e) {} }
@@ -3151,7 +3190,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "27146047c51f6623ab0c17312e6911a863b5f502c379bf15b2e3575c1b02a062";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-29-2230";
+const APPV = "2026-12-29-2330";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}

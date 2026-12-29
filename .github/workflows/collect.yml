@@ -45,6 +45,8 @@ jobs:
         run: python main.py riderprofile || echo "riderprofile failed"
       - name: 選手の走りの記録（位置ごとの成績と市場・勝敗因・直近6走）
         run: python main.py riderrun || echo "riderrun failed"
+      - name: 穴の狙い目（若い先行の2車単）の記録
+        run: python main.py anaba || echo "anaba failed"
       - name: 展開シナリオのモデルを学習し直す（月曜だけ）
         run: if [ "$(date +%u)" = "1" ]; then python main.py tenkai-train || echo "tenkai-train failed"; fi
       - name: 選手ごとの市場とのずれ（研究テーマ10。月曜だけ）
