@@ -1,0 +1,26 @@
+name: probe-comment（ネット競輪の選手コメント・並び予想の調査）
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/probe-comment.yml", "keirin_ev/nkcomment.py"]
+permissions: { contents: write }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env: { TZ: Asia/Tokyo, PYTHONUNBUFFERED: "1", NETKEIRIN_CACHE: /tmp/html_nk }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: |
+          mkdir -p debug/nkcomment
+          python -c "from keirin_ev.nkcomment import probe; probe()" 2>&1 | tee debug/nkcomment/log.txt
+      - name: 結果を保存（このブランチに）
+        run: |
+          git config user.name "keirin-bot"; git config user.email "bot@users.noreply.github.com"
+          git add debug/nkcomment
+          git commit -m "probe-comment $(date +%F_%H%M)" || exit 0
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
