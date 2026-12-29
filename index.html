@@ -640,7 +640,7 @@ function renderAll() {
   const off = VENUES.filter(v => !vs.includes(v));
   return `${Y.date < n.date ? `<div class="banner">${fmtDate(Y.date)} のレースです（今日の予習はまだできていません）。</div>` : ""}${condHTML()}
     ${heroHTML(vs, rs)}
-    <div class="vgrid">${cards}</div>
+    <div class="vgrid">${cards}</div>${dayReviewHTML()}
     <details class="card" style="padding:12px 16px;margin-top:14px"><summary>印の見方</summary><div class="note">
       <b>予習表示</b>＝前日夜の予想（オッズなし）。<b>予習・直前</b>＝当日。締切6分前の判定が済んだレースは、オッズとの差の印も出ます。<br>
       <b>荒れ傾向</b>＝6割以上のレースが「荒れ・大荒れ」。<b>本命堅め</b>＝4割以上が「固い」。緑の線＝次に締切が来る場。</div></details>
@@ -1539,6 +1539,55 @@ function keysHTML(r) {
   if (!K.length) return "";
   const top = K.sort((a, b) => b[0] - a[0]).slice(0, 3);
   return `<div class="chk"><h3>予想の決め手</h3><ol class="smp">${top.map(([, t]) => `<li>${t}</li>`).join("")}</ol></div>`;
+}
+
+/* ---- 振り返り（自動）：判定の予想が外れた理由を、結果・予想・市場から決まった言い回しで出す ---- */
+function reviewOf(r) {
+  const L = liveOf(r), xr = resOf(r); if (!L || !xr) return null;
+  const w = [+xr.first, +xr.second, +xr.third], recK = L.rec && (L[L.rec] || []).length ? L.rec : null; if (!recK) return null;
+  const TYPE = { qn: "2車複", trio: "3連複", ex: "2車単" };
+  const picks = L[recK].map(b => String(b.combo)), need = recK === "trio" ? 3 : 2;
+  const win = recK === "trio" ? [...w].sort((a, b) => a - b).join("=") : recK === "qn" ? [w[0], w[1]].sort((a, b) => a - b).join("=") : `${w[0]}-${w[1]}`;
+  const hit = picks.includes(win), F = new Map((L.fc?.riders || []).map(x => [x.car, x])), nm = c => (L.names?.[c] || R0(r, c)?.name || "").slice(0, 4);
+  const cover = new Set(picks.flatMap(c => c.split(/[=-]/).map(Number))), tgt = w.slice(0, need);
+  const miss = tgt.filter(c => !cover.has(c));
+  const ln = [...(L.lines || [])].sort((a, b) => b.p - a.p), main = ln.find(l => l.cars.length >= 2);
+  const fell = main && !w.some(c => main.cars.includes(c));
+  const kind = [], why = [];
+  if (hit) kind.push("的中");
+  else {
+    if (fell) { kind.push("本命ライン崩れ"); const cp = (L.fc?.collapse || []).find(x => x.cars.join() === main.cars.join()); why.push(`本命の ${main.cars.join("-")} ラインから誰も3着に入りませんでした${cp ? `（予想 ${pct(cp.p, 0)}・市場 ${pct(cp.m, 0)}）` : ""}。`); }
+    const fx = F.get(w[0]); if (fx) { const rk = [...F.values()].sort((a, b) => b.p1 - a.p1).findIndex(x => x.car === w[0]) + 1;
+      if (rk >= 4) { kind.push("1着が人気薄"); why.push(`1着の${w[0]}番 ${esc(nm(w[0]))}は予想で${rk}番手（1着 ${pct(fx.p1, 0)}・市場 ${pct(fx.m1, 0)}）。`); } }
+    const axis = [...F.values()].sort((a, b) => b.p3 - a.p3).slice(0, 2).map(x => x.car);
+    if (recK === "trio" && !fell && axis.every(c => w.includes(c))) { kind.push("3人目違い"); }
+    for (const c of miss) { const x = F.get(c); if (!x) continue; const d = x.p3 - (x.m3 ?? x.p3), pos = posName(r, c);
+      why.push(`${c}番 ${esc(nm(c))}（${pos}）は買い目になし。3着内の見込みは予想 ${pct(x.p3, 0)}・市場 ${pct(x.m3, 0)}${d <= -.05 ? "で、予想が市場より低く見ていました（モデルの読み違い）" : d >= .05 ? "で、予想は市場より高く見ていたのに外していました（買い方の問題）" : "で、予想も市場も同じくらいでした（読み違いというより、起きやすさの範囲）"}。`);
+      if (pos === "単騎") kind.push("単騎の突っ込み"); else if (pos === "3番手以降") kind.push("3番手の残り"); }
+    if (!miss.length) { kind.push("組み合わせ違い"); why.push(`来た${need}人（${tgt.join("・")}番）はどれも買い目に入っていましたが、同じ組み合わせにはいませんでした。`); }
+    if (!kind.length) kind.push("その他");
+  }
+  return { hit, kind: [...new Set(kind)], why, pay: xr.tri_payout, pop: xr.tri_pop, type: TYPE[recK] || recK, picks, w, n: picks.length };
+}
+function R0(r, c) { return r.riders.find(x => x.car === c); }
+function posName(r, c) { const x = R0(r, c); if (!x || r.noNara) return "並び未定"; return x.lsize === 1 ? "単騎" : x.pos === 1 ? "先頭" : x.pos === 2 ? "番手" : "3番手以降"; }
+function reviewHTML(r) {
+  const V = reviewOf(r); if (!V) return "";
+  return `<div class="chk" style="border-color:${V.hit ? "var(--good)" : "var(--red)"}"><h3>振り返り（自動）</h3>
+    <p>判定の予想 ${esc(V.type)} ${V.n}点（${V.picks.map(esc).join("・")}）→ 結果 ${V.w.map(c => car(c)).join("")}${V.pop ? `（3連単 ${V.pop}番人気・${yen(+V.pay)}）` : ""}：<b class="${V.hit ? "hitm" : "dn"}">${V.hit ? "的中" : "外れ"}</b>${V.hit ? "" : `　<span class="muted">${V.kind.map(esc).join("・")}</span>`}</p>
+    ${V.why.length ? `<ul class="smp">${V.why.map(t => `<li>${t}</li>`).join("")}</ul>` : ""}
+    <div class="note" style="margin:4px 0 0"><small>結果と判定時の予想・市場（締切前のオッズ）から決まった言い回しで作っています。展開の映像は見ていません。</small></div></div>`;
+}
+function dayReviewHTML() {
+  if (!Y || !D.board || D.board.date !== Y.date) return "";
+  const V = races().map(reviewOf).filter(Boolean); if (V.length < 3) return "";
+  const lost = V.filter(v => !v.hit), cnt = new Map();
+  for (const v of lost) for (const k of v.kind) cnt.set(k, (cnt.get(k) || 0) + 1);
+  const top = [...cnt].sort((a, b) => b[1] - a[1]);
+  return `<div class="card" style="padding:12px 16px;margin-top:14px"><div class="h2">今日の振り返り <small>判定の予想・結果が出た${V.length}R</small></div>
+    <div class="kv"><div><span>的中</span><b>${V.length - lost.length}R</b></div><div><span>外れ</span><b>${lost.length}R</b></div></div>
+    ${top.length ? `<div class="note" style="margin-top:6px"><b>外れ方</b>（1レースに複数あり）：${top.map(([k, n]) => `${esc(k)} ${n}R`).join("・")}</div>` : ""}
+    <div class="note"><small>各レースのページの「振り返り（自動）」に、外れた理由が出ます。</small></div></div>`;
 }
 
 /* ---- A. 買い目の添削：自分のフォーメーションを、適正オッズ（研究の予想から）と今のオッズで目利きし、割安な置き換えを提案 ---- */
@@ -2686,8 +2735,8 @@ function renderRace() {
   if (!S.venue || !venuesOf().includes(S.venue)) return renderAll();
   const r = raceOf(S.venue, S.rno);
   if (!r) return `<div class="empty">レースが見つかりません</div>`;
-  if (S.easy) return easyBar() + keysHTML(r) + youngHTML(r) + kaimeHTML(r) + thirdHTML(r) + twinHTML(r) + replayHTML(r) + ketsuronHTML(r) + shudouHTML(r) + yomiHTML(r) + prevHTML(r) + simHTML2(r) + kumiHTML(r) + testHTML(r) + naraHTML(r) + storyHTML(r) + `<button class="morebtn" data-easy="0">くわしいデータを見る（研究・展開・オッズ・選手など）</button>`;
-  return easyBar() + keysHTML(r) + youngHTML(r) + kaimeHTML(r) + thirdHTML(r) + twinHTML(r) + replayHTML(r) + ketsuronHTML(r) + shudouHTML(r) + yomiHTML(r) + prevHTML(r) + simHTML2(r) + kumiHTML(r) + testHTML(r) + trendHTML(r) + aiHTML(r) + proHTML(r) + researchHTML(r) + rsmHTML(r) + tenkaiHTML(r) + storyHTML(r) + simHTML(r) + oddsHTML(r) + naraHTML(r) + bankHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + runHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
+  if (S.easy) return easyBar() + reviewHTML(r) + keysHTML(r) + youngHTML(r) + kaimeHTML(r) + thirdHTML(r) + twinHTML(r) + replayHTML(r) + ketsuronHTML(r) + shudouHTML(r) + yomiHTML(r) + prevHTML(r) + simHTML2(r) + kumiHTML(r) + testHTML(r) + naraHTML(r) + storyHTML(r) + `<button class="morebtn" data-easy="0">くわしいデータを見る（研究・展開・オッズ・選手など）</button>`;
+  return easyBar() + reviewHTML(r) + keysHTML(r) + youngHTML(r) + kaimeHTML(r) + thirdHTML(r) + twinHTML(r) + replayHTML(r) + ketsuronHTML(r) + shudouHTML(r) + yomiHTML(r) + prevHTML(r) + simHTML2(r) + kumiHTML(r) + testHTML(r) + trendHTML(r) + aiHTML(r) + proHTML(r) + researchHTML(r) + rsmHTML(r) + tenkaiHTML(r) + storyHTML(r) + simHTML(r) + oddsHTML(r) + naraHTML(r) + bankHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + runHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
 }
 
 /* ---- 攻略 ---- */
@@ -3102,7 +3151,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "27146047c51f6623ab0c17312e6911a863b5f502c379bf15b2e3575c1b02a062";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-29-2130";
+const APPV = "2026-12-29-2230";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
