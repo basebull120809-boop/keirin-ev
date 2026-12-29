@@ -211,7 +211,7 @@
    }
   ]
  },
- "updated_at": "2026-12-29 17:06",
+ "updated_at": "2026-12-29 17:14",
  "picks": {
   "date": "2026-12-29",
   "races": [
@@ -11998,7 +11998,10 @@
     "race_no": 4,
     "deadline": "17:03",
     "judged_at": "16:57:28",
-    "result": null,
+    "result": {
+     "combo": "5-1-4",
+     "payout": 2680
+    },
     "bets": [],
     "invest": [],
     "ex": [],
@@ -12009,7 +12012,7 @@
       "odds": 3.9,
       "p": 0.2574,
       "ev": 0.863,
-      "hit": null
+      "hit": false
      },
      {
       "combo": "1=2=7",
@@ -12017,7 +12020,7 @@
       "odds": 6.8,
       "p": 0.0893,
       "ev": 0.522,
-      "hit": null
+      "hit": false
      },
      {
       "combo": "1=5=7",
@@ -12025,12 +12028,16 @@
       "odds": 7.2,
       "p": 0.0851,
       "ev": 0.527,
-      "hit": null
+      "hit": false
      }
     ],
     "qn": [],
     "wide": [],
-    "wide_result": null,
+    "wide_result": {
+     "combo": "1=4",
+     "payout": 880,
+     "all": "1=4・1=5・4=5"
+    },
     "tenkai": [],
     "pool": [],
     "hit4": [],
@@ -12041,7 +12048,7 @@
       "odds": 40.6,
       "p": 0.0291,
       "ev": 1.101,
-      "hit": null
+      "hit": false
      },
      {
       "combo": "2=4=7",
@@ -12049,7 +12056,7 @@
       "odds": 33.6,
       "p": 0.0352,
       "ev": 1.101,
-      "hit": null
+      "hit": false
      }
     ],
     "evr2": [
@@ -12059,7 +12066,7 @@
       "odds": 13.1,
       "p": 0.1011,
       "ev": 1.232,
-      "hit": null
+      "hit": false
      },
      {
       "combo": "2=5",
@@ -12067,7 +12074,7 @@
       "odds": 9.3,
       "p": 0.1317,
       "ev": 1.139,
-      "hit": null
+      "hit": false
      }
     ],
     "cmp2": [],
@@ -12081,14 +12088,23 @@
       "odds": 13.1,
       "p": 0.1011,
       "ev": 1.06,
-      "hit": null
+      "hit": false
      }
     ],
     "hit_side": [],
     "hit_side_kind": null,
-    "qn_result": null,
-    "ex_result": null,
-    "trio_result": null,
+    "qn_result": {
+     "combo": "1=5",
+     "payout": 580
+    },
+    "ex_result": {
+     "combo": "5-1",
+     "payout": 1000
+    },
+    "trio_result": {
+     "combo": "1=4=5",
+     "payout": 1230
+    },
     "notes": [
      "1着が出るライン：2-7 が 55%",
      "上がり最速：7 表原周（直近平均 11.5秒、2位と0.2秒差）",
@@ -22357,12 +22373,12 @@
   },
   "evk2": {
    "total": {
-    "stake": 307100,
+    "stake": 307300,
     "payout": 241720.0,
-    "roi": 0.7871,
-    "points": 776,
+    "roi": 0.7866,
+    "points": 777,
     "hits": 70,
-    "races": 542,
+    "races": 543,
     "race_hits": 70,
     "days": 32
    },
@@ -22710,14 +22726,14 @@
     },
     {
      "date": "2026-12-29",
-     "stake": 2400,
+     "stake": 2600,
      "payout": 8720.0,
-     "points": 12,
+     "points": 13,
      "hits": 1,
-     "races": 9,
+     "races": 10,
      "race_hits": 1,
-     "roi": 3.6333,
-     "cum": -65380.0
+     "roi": 3.3538,
+     "cum": -65580.0
     }
    ]
   },
@@ -23078,12 +23094,12 @@
   },
   "evr2": {
    "total": {
-    "stake": 242000,
+    "stake": 242200,
     "payout": 178800.0,
-    "roi": 0.7388,
-    "points": 2420,
+    "roi": 0.7382,
+    "points": 2422,
     "hits": 242,
-    "races": 1468,
+    "races": 1469,
     "race_hits": 242,
     "days": 40
    },
@@ -23519,14 +23535,14 @@
     },
     {
      "date": "2026-12-29",
-     "stake": 3700,
+     "stake": 3900,
      "payout": 4480.0,
-     "points": 37,
+     "points": 39,
      "hits": 3,
-     "races": 21,
+     "races": 22,
      "race_hits": 3,
-     "roi": 1.2108,
-     "cum": -63200.0
+     "roi": 1.1487,
+     "cum": -63400.0
     }
    ]
   },
@@ -23557,12 +23573,12 @@
   },
   "evr3": {
    "total": {
-    "stake": 151300,
+    "stake": 151500,
     "payout": 150520.0,
-    "roi": 0.9948,
-    "points": 1513,
+    "roi": 0.9935,
+    "points": 1515,
     "hits": 129,
-    "races": 1065,
+    "races": 1066,
     "race_hits": 129,
     "days": 40
    },
@@ -23998,14 +24014,14 @@
     },
     {
      "date": "2026-12-29",
-     "stake": 2000,
+     "stake": 2200,
      "payout": 430.0,
-     "points": 20,
+     "points": 22,
      "hits": 1,
-     "races": 16,
+     "races": 17,
      "race_hits": 1,
-     "roi": 0.215,
-     "cum": -780.0
+     "roi": 0.1955,
+     "cum": -980.0
     }
    ]
   },
@@ -25246,12 +25262,12 @@
   },
   "trio": {
    "total": {
-    "stake": 2192900,
+    "stake": 2193700,
     "payout": 1623250.0,
-    "roi": 0.7402,
-    "points": 5767,
+    "roi": 0.74,
+    "points": 5770,
     "hits": 736,
-    "races": 1638,
+    "races": 1639,
     "race_hits": 736,
     "days": 46
    },
@@ -25753,14 +25769,14 @@
     },
     {
      "date": "2026-12-29",
-     "stake": 30700,
+     "stake": 31500,
      "payout": 16460.0,
-     "points": 92,
+     "points": 95,
      "hits": 9,
-     "races": 25,
+     "races": 26,
      "race_hits": 9,
-     "roi": 0.5362,
-     "cum": -569650.0
+     "roi": 0.5225,
+     "cum": -570450.0
     }
    ]
   },
@@ -25816,12 +25832,12 @@
   },
   "rec": {
    "total": {
-    "stake": 2297600,
+    "stake": 2298400,
     "payout": 1741830.0,
-    "roi": 0.7581,
-    "points": 6459,
+    "roi": 0.7578,
+    "points": 6462,
     "hits": 1044,
-    "races": 2008,
+    "races": 2009,
     "race_hits": 1027,
     "days": 35
    },
@@ -26202,25 +26218,25 @@
     },
     {
      "date": "2026-12-29",
-     "stake": 37500,
+     "stake": 38300,
      "payout": 18650.0,
-     "points": 106,
+     "points": 109,
      "hits": 11,
-     "races": 32,
+     "races": 33,
      "race_hits": 11,
-     "roi": 0.4973,
-     "cum": -555770.0
+     "roi": 0.4869,
+     "cum": -556570.0
     }
    ]
   },
   "evr": {
    "total": {
-    "stake": 393300,
+    "stake": 393700,
     "payout": 329320.0,
-    "roi": 0.8373,
-    "points": 3933,
+    "roi": 0.8365,
+    "points": 3937,
     "hits": 371,
-    "races": 1794,
+    "races": 1795,
     "race_hits": 341,
     "days": 40
    },
@@ -26656,25 +26672,25 @@
     },
     {
      "date": "2026-12-29",
-     "stake": 5700,
+     "stake": 6100,
      "payout": 4910.0,
-     "points": 57,
+     "points": 61,
      "hits": 4,
-     "races": 28,
+     "races": 29,
      "race_hits": 4,
-     "roi": 0.8614,
-     "cum": -63980.0
+     "roi": 0.8049,
+     "cum": -64380.0
     }
    ]
   },
   "evk": {
    "total": {
-    "stake": 366000,
+    "stake": 366200,
     "payout": 297600.0,
-    "roi": 0.8131,
-    "points": 1060,
+    "roi": 0.8127,
+    "points": 1061,
     "hits": 91,
-    "races": 684,
+    "races": 685,
     "race_hits": 88,
     "days": 32
    },
@@ -27022,14 +27038,14 @@
     },
     {
      "date": "2026-12-29",
-     "stake": 3300,
+     "stake": 3500,
      "payout": 8720.0,
-     "points": 17,
+     "points": 18,
      "hits": 1,
-     "races": 13,
+     "races": 14,
      "race_hits": 1,
-     "roi": 2.6424,
-     "cum": -68400.0
+     "roi": 2.4914,
+     "cum": -68600.0
     }
    ]
   },
