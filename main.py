@@ -320,6 +320,9 @@ def main():
     elif a.cmd == "riderprofile":                # 選手の中長期評価（攻めの姿勢・番手の仕事・内容◎着順×・振り返りメモ）→ site/rider_profile.json
         from keirin_ev.riderprofile import build as rp_build
         rp_build(int(a.args[0]) if a.args else 365)
+    elif a.cmd == "riderrun":                    # 選手の走りの記録（位置ごとの成績と市場・勝敗因の分類・直近6走）→ site/rider_run.json
+        from keirin_ev.riderrun import build as rr_build
+        rr_build(int(a.args[0]) if a.args else 730)
     elif a.cmd == "bank":                        # バンク（競輪場）ごとの傾向（決まり手・S/B・位置・風）→ site/bank.json
         from keirin_ev.bank import build as bank_build
         bank_build()

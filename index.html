@@ -374,6 +374,7 @@ table.ot td.evg{color:var(--good)}table.ot td.dn2{color:var(--red)}
 .tk .o small{font-size:12px;color:var(--mute)}
 .hrw{padding:10px 0;border-bottom:1px solid var(--line)}
 .hrw:last-of-type{border-bottom:0}
+.rlg td{white-space:nowrap;font-size:11.5px;padding:4px 2px}.rlg th{font-size:10.5px;white-space:nowrap}
 .hbs{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .hb{border-radius:4px;padding:0 6px;font-size:11px;font-weight:900;white-space:nowrap}
 .hb.g{background:#e3f5ea;color:var(--good)}.hb.b{background:var(--red2);color:var(--red)}.hb.n{background:var(--navy);color:#fff}
@@ -1073,7 +1074,7 @@ function researchHTML(r) {
     <div class="note">市場＝今のオッズから計算した見込み。実績補正＝その見込みを、過去2年に実際に来た回数で直したもの（100→118回なら1.18倍に）。研究の中身と採用・不採用の理由は「データ」の研究ノートにあります。</div></div>`;
 }
 /* ---- 研究の予想（締切前オッズ×研究の補正：site/research_model.json。keirin_ev/research_model.py と同じ計算） ---- */
-let RSM = null, RMK = null, DNA = null, STY = null, SIMM = null;
+let RSM = null, RMK = null, DNA = null, STY = null, SIMM = null, RUN = null;
 const dnaOf = x => { if (!DNA) return null; let t = String(x.term ?? ""); const n = parseFloat(t); if (!isNaN(n)) t = String(Math.trunc(n));
   const v = DNA.riders[`${String(x.name || "").replace(/[ 　]/g, "")}|${String(x.pref || "").replace(/　/g, "").trim()}|${t}`]; return v ? DNA.names[v[0]] : null; };
 const rmkOf = x => { if (!RMK) return null; let t = String(x.term ?? ""); const n = parseFloat(t); if (!isNaN(n)) t = String(Math.trunc(n));
@@ -1440,6 +1441,42 @@ function habitHTML(r) {
   return `<div class="card"><div class="h2">選手の癖・特徴 <small>位置・決まり手・条件の相性</small></div>${top}${rows}
     <div class="note">ネット競輪の条件別成績（過去3年）と出走表の決まり手・S・B（直近4か月）から、決まった言い回しで自動で作っています。「EV BANK 独自データ」は、過去2年の確定データ（並び・着順・B/S・勝敗因）を独自に集計したもの。番手の「前残し」は、その番手の後ろについたときに前の選手の3着内がふだんよりどれだけ多いか（回数が少ないと0に寄せた値。期間を前後半に分けても同じ傾向が続く：相関${Y.orig?.check?.bw_corr ?? "—"}）。「得意・苦手」は、その選手の全体の3着内率（位置別の合計）と比べて、位置は8ポイント、条件は12ポイント以上の差があるもの（8走以上）。</div></div>`;
 }
+
+/* ---- 走りの記録（site/rider_run.json：過去2年の位置ごとの成績と市場の見積もり・勝敗因の分類・直近6走） ---- */
+const RUNP = { "単": "単騎", "先": "先頭", "番": "番手", "3": "3番手以降" };
+function runKey(x) { return x.lsize === 1 ? "単" : x.pos === 1 ? "先" : x.pos === 2 ? "番" : "3"; }
+function runHTML(r) {
+  if (!RUN?.riders) return "";
+  const R = [...r.riders].sort((a, b) => a.car - b.car), cut = RUN.hd_cut || [-2, 2];
+  const avs = r.riders.map(agAvg).filter(v => v != null).sort((a, b) => a - b);
+  const agR = x => { const v = agAvg(x); return v == null ? null : avs.indexOf(v) + 1; };
+  const sg = v => (v > 0 ? "+" : "") + v.toFixed(1);
+  const hot = [], cold = [];
+  const rows = R.map(x => {
+    const d = RUN.riders[x.name]; if (!d) return `<div class="hrw"><div class="fn">${car(x.car)} <b>${esc(x.name)}</b></div><div class="fw muted">過去2年の記録なし。</div></div>`;
+    const k = r.noNara ? null : runKey(x), P = d.p || {}, now = k ? P[k] : null, ar = agR(x), chips = [], notes = [];
+    if (k === "先" && d.hd != null && (P["先"]?.[0] || 0) >= 10) {
+      if (d.hd >= cut[1]) { chips.push('<span class="hb g">先頭◎</span>'); hot.push(x); }
+      else if (d.hd <= cut[0]) { chips.push('<span class="hb b">先頭△</span>'); cold.push(x); }
+      notes.push(`先頭で走ったときは、この選手のふだんより3着内が <b>${sg(d.hd)}ポイント</b>（市場の見積もりとの差）。<small>先頭のときのクセは後の期間まで続くことを確かめています。</small>`);
+    }
+    if (k === "3" && ar != null && ar <= 3) { chips.push('<span class="hb g">3番手で上がり上位</span>'); hot.push(x);
+      notes.push(`3番手以降で、直近の上がり平均がこのレースで${ar}位。過去2年、この形の選手は3着内が市場より <b>+0.8〜+2.3ポイント</b> 多く来ています。`); }
+    if (k === "単") notes.push(`単騎は、市場の見積もりより平均 ${Math.abs(RUN.pos_bias?.["単"] ?? 0.8).toFixed(1)}ポイント来ていません。${ar === 1 ? "上がり最速の単騎でも市場どおりです（速さはオッズに入っている）。" : ""}`);
+    if (k === "番") notes.push(`番手は、市場の見積もりより平均 ${Math.abs(RUN.pos_bias?.["番"] ?? 0.4).toFixed(1)}ポイント来ていません。<small>番手のときの選手ごとのずれは後まで続かないので、表は参考です。</small>`);
+    const tb = `<table class="smt" style="margin-top:4px"><thead><tr><th>位置</th><th>回数</th><th>3着内</th><th>市場</th><th>1着</th></tr></thead><tbody>${POS_KEYS_JS.filter(q => P[q]).map(q => { const v = P[q], dv = v[1] - v[2];
+      return `<tr${q === k ? ' style="background:var(--red2)"' : ""}><td>${RUNP[q]}${q === k ? "（今回）" : ""}</td><td>${v[0]}</td><td><b class="${v[0] >= 10 && dv >= 5 ? "evg" : v[0] >= 10 && dv <= -5 ? "dn2" : ""}">${v[1].toFixed(0)}%</b></td><td class="smo">${v[2].toFixed(0)}%</td><td>${v[4].toFixed(0)}%</td></tr>`; }).join("")}</tbody></table>`;
+    const tg = (d.tg || []).length ? `<div class="note" style="margin:4px 0 0">よくある走り（直近1年の勝敗因）：${d.tg.map(([t, n]) => `${esc(t)} ${n}回`).join("・")}</div>` : "";
+    const lg = (d.lg || []).length ? `<table class="smt rlg" style="margin-top:4px"><thead><tr><th style="width:13%">日付</th><th style="width:14%">会場</th><th style="width:12%">位置</th><th style="width:10%">着</th><th style="width:9%">S/B</th><th style="width:11%">上がり</th><th>勝敗因</th></tr></thead><tbody>${d.lg.map(h => `<tr><td>${esc(h[0])}</td><td>${esc(h[1])}</td><td>${RUNP[h[2]]?.slice(0, 2) || ""}</td><td>${esc(h[3] || "—")}${h[5] ? `<small>${esc(h[5])}</small>` : ""}</td><td>${esc(h[4] || "")}</td><td>${h[6] ? h[6] + "位" : "—"}</td><td style="text-align:left;white-space:normal">${esc(h[7] || "")}</td></tr>`).join("")}</tbody></table>` : "";
+    const sum1 = now ? `今回は${RUNP[k]}。${RUNP[k]}では${now[0]}走で3着内 ${now[1].toFixed(0)}%（市場の見積もり ${now[2].toFixed(0)}%）。` : k ? `今回は${RUNP[k]}。この位置の記録はまだありません。` : "";
+    return `<details class="hrw"><summary class="fn">${car(x.car)} <b>${esc(x.name)}</b><span class="hbs">${chips.join("")}</span></summary>
+      <div class="fw">${esc(sum1)}${notes.map(n => `<div style="margin-top:3px">${n}</div>`).join("")}</div>${tb}${tg}${lg}</details>`;
+  }).join("");
+  const top = hot.length || cold.length ? `<div class="fsum">${hot.length ? `<div><span class="fl">走りの記録で注目</span>${[...new Set(hot)].map(x => `${car(x.car)} ${esc(x.name)}`).join("　")}</div>` : ""}${cold.length ? `<div><span class="fl" style="color:var(--sub)">先頭で来にくい</span>${cold.map(x => `${car(x.car)} ${esc(x.name)}`).join("　")}</div>` : ""}</div>` : "";
+  return `<div class="card"><div class="h2">走りの記録 <small>位置ごとの成績・勝敗因・直近6走（${esc(RUN.period || "")}）</small></div>${top}${rows}
+    <div class="note">選手名を押すと開きます。「市場」は確定3連単オッズから出した3着内の見込み。色は10走以上で市場より5ポイント以上多い（緑）・少ない（赤）。上がりの順位はそのレースの中での順位。2024/11〜2026/12で、その日より前のデータだけで作ったクセを後の期間で確かめたところ、先頭のときのクセと「3番手で上がり上位」は続き、単騎・番手・3番手のときの選手ごとのずれは選手全体のずれ以上には続きませんでした。</div></div>`;
+}
+const POS_KEYS_JS = ["単", "先", "番", "3"];
 
 /* ---- A. 買い目の添削：自分のフォーメーションを、適正オッズ（研究の予想から）と今のオッズで目利きし、割安な置き換えを提案 ---- */
 const PK = { rid: null, a: [new Set(), new Set(), new Set()] };
@@ -2587,7 +2624,7 @@ function renderRace() {
   const r = raceOf(S.venue, S.rno);
   if (!r) return `<div class="empty">レースが見つかりません</div>`;
   if (S.easy) return easyBar() + youngHTML(r) + kaimeHTML(r) + twinHTML(r) + replayHTML(r) + ketsuronHTML(r) + shudouHTML(r) + yomiHTML(r) + prevHTML(r) + simHTML2(r) + kumiHTML(r) + testHTML(r) + naraHTML(r) + storyHTML(r) + `<button class="morebtn" data-easy="0">くわしいデータを見る（研究・展開・オッズ・選手など）</button>`;
-  return easyBar() + youngHTML(r) + kaimeHTML(r) + twinHTML(r) + replayHTML(r) + ketsuronHTML(r) + shudouHTML(r) + yomiHTML(r) + prevHTML(r) + simHTML2(r) + kumiHTML(r) + testHTML(r) + trendHTML(r) + aiHTML(r) + proHTML(r) + researchHTML(r) + rsmHTML(r) + tenkaiHTML(r) + storyHTML(r) + simHTML(r) + oddsHTML(r) + naraHTML(r) + bankHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
+  return easyBar() + youngHTML(r) + kaimeHTML(r) + twinHTML(r) + replayHTML(r) + ketsuronHTML(r) + shudouHTML(r) + yomiHTML(r) + prevHTML(r) + simHTML2(r) + kumiHTML(r) + testHTML(r) + trendHTML(r) + aiHTML(r) + proHTML(r) + researchHTML(r) + rsmHTML(r) + tenkaiHTML(r) + storyHTML(r) + simHTML(r) + oddsHTML(r) + naraHTML(r) + bankHTML(r) + checkHTML(r) + ridersHTML(r) + formHTML(r) + habitHTML(r) + runHTML(r) + gridHTML(r) + kimaHTML(r) + mitateHTML(r) + buyHTML(r);
 }
 
 /* ---- 攻略 ---- */
@@ -2984,6 +3021,7 @@ async function load(force) {
   if (!RMK) { try { RMK = (await getJSON("site/rider_mkt.json")).riders; } catch (e) {} }
   if (!DNA) { try { DNA = await getJSON("site/rider_dna.json"); } catch (e) {} }
   if (!STY) { try { STY = await getJSON("site/rider_style.json"); } catch (e) {} }
+  if (!RUN) { try { RUN = await getJSON("site/rider_run.json"); } catch (e) {} }
   if (!SIMM) { try { SIMM = await getJSON("site/sim_model.json"); } catch (e) {} }
   if (!EVI) { try { EVI = await getJSON("site/ev_index.json"); } catch (e) {} }
   if (!TSTY) { try { TSTY = await getJSON("site/tenkai_style.json"); } catch (e) {} }
@@ -3001,7 +3039,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "27146047c51f6623ab0c17312e6911a863b5f502c379bf15b2e3575c1b02a062";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-29-1215";
+const APPV = "2026-12-29-2000";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
