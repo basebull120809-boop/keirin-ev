@@ -3073,7 +3073,7 @@ function renderRace() {
   if (!S.venue || !venuesOf().includes(S.venue)) return renderAll();
   const r = raceOf(S.venue, S.rno);
   if (!r) return `<div class="empty">レースが見つかりません</div>`;
-  const top = easyBar() + reviewHTML(r) + keysHTML(r) + kimeHTML(r) + anabaHTML(r) + youngHTML(r) + kaimeHTML(r) + ketsuronHTML(r) + replayHTML(r);
+  const top = easyBar() + reviewHTML(r) + keysHTML(r) + kimeHTML(r) + anabaHTML(r) + youngHTML(r) + ketsuronHTML(r) + replayHTML(r);
   const s1 = stepHTML(1, "並びとライン", "どのラインが強く、誰が誰の後ろにいるか"), s2 = stepHTML(2, "主導権", "誰が前に出て、誰が叩きに来るか"),
     s3 = stepHTML(3, "展開", "主導権の読みで、決まり方と着順がどう変わるか"), s4 = stepHTML(4, "選手", "調子・位置ごとの成績・癖を見て、自分の印を付ける"),
     s5 = stepHTML(5, "買い目", "自分の印から組み立てて、オッズと当たる見込みで確かめる");
