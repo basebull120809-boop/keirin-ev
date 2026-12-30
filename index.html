@@ -765,13 +765,13 @@ function buyHTML(r) {
       <span class="badge">前日の予想で決定・締切まで変わりません</span>
       <div class="t"><b>${esc(names[rec]?.[0] || rec)}</b><span class="pt">${rcs.length}点</span><button class="seebtn" data-strat="${rec}">買い目を見る</button></div>
       <div class="fmt">${fmText(rcs).split("　").map(x => `<span>${esc(x)}</span>`).join(" ")}</div>
-      <p class="why">固い→点数厳選など、型ごとに過去の回収率がいちばん高かった作戦を選んでいます。${rt ? `「${r.type}」のレースでこの出し方は、回収率 <b>${Math.round(rt.roi * 100)}%</b>・的中率 <b>${pct(rt.hit, 1)}</b>（${esc(Y.model?.check_period || "")}・${rt.races.toLocaleString()}R）。100%には届いていないので、損を減らす目安です。` : ""}</p></div>`;
+      <p class="why">固い→点数厳選など、型ごとに過去の回収率がいちばん高かった作戦を選んでいます。${rt ? `「${r.type}」のレースでこの出し方は、回収率 <b>${Math.round(rt.roi * 100)}%</b>（${esc(Y.model?.check_period || "")}・${rt.races.toLocaleString()}R）。100%には届いていないので、損を減らす目安です。` : ""}</p></div>`;
   const tabs = STRAT_ORDER.filter(k => r.strats[k]?.length).map(k => {
     const v = tb?.strats?.[k];
     return `<button data-strat="${k}" aria-pressed="${k === S.strat}">${mk[k] ? mk[k] + " " : ""}${esc(names[k]?.[0] || k)}<small class="${k === rec ? "rec" : ""}">${k === rec ? "おすすめ" : v ? `回収${Math.round(v.roi * 100)}%・${r.strats[k].length}点` : r.strats[k].length + "点"}</small></button>`; }).join("");
   const cs = r.strats[S.strat] || [], v = tb?.strats?.[S.strat];
   const body = cs.length ? `<div class="panel"><div class="kv"><div><span>点数</span><b>${cs.length}点</b></div><div><span>当たる見込み</span><b>${pct(sum(cs, c => c.p), 0)}</b></div>
-      ${(() => { const O = oddsOf(r); if (!O) return ""; const os = cs.map(c => O.o.get(c.c)).filter(Boolean); if (os.length < cs.length) return ""; const g = 1 / sum(os, o => 1 / o); return `<div><span>合成オッズ</span><b>${g.toFixed(1)}倍</b></div><div><span>払戻の幅（100円）</span><b style="font-size:14px">${yen(Math.min(...os) * 100)}〜${yen(Math.max(...os) * 100)}</b></div>`; })()}<div><span>過去の的中・回収</span><b style="font-size:14px">${v ? `${pct(v.hit, 0)}・${Math.round(v.roi * 100)}%` : "—"}</b></div></div>
+      ${(() => { const O = oddsOf(r); if (!O) return ""; const os = cs.map(c => O.o.get(c.c)).filter(Boolean); if (os.length < cs.length) return ""; const g = 1 / sum(os, o => 1 / o); return `<div><span>合成オッズ</span><b>${g.toFixed(1)}倍</b></div><div><span>払戻の幅（100円）</span><b style="font-size:14px">${yen(Math.min(...os) * 100)}〜${yen(Math.max(...os) * 100)}</b></div>`; })()}<div><span>過去の回収</span><b style="font-size:14px">${v ? `${Math.round(v.roi * 100)}%` : "—"}</b></div></div>
       <div class="note" style="margin:0 0 6px">${esc(names[S.strat]?.[1] || "")}${S.strat === "genkaku" && r.split_heads ? `<br><b class="hitm">このレースは1着の本命が割れています</b>（AI：${r.split_heads[0]}番／仮想レース：${r.split_heads[1]}番）。1着を2人にした8点です。` : ""}</div>
       ${S.nota === "fm" ? fmHTML(cs, win) : oneHTML(cs, win, oddsOf(r))}</div>` : "";
   const t4 = [...r.riders].sort((a, b) => b.p[0] - a.p[0]).slice(0, 4).map(x => x.car), t3s = t4.slice(0, 3).sort((a, b) => a - b);
@@ -780,7 +780,7 @@ function buyHTML(r) {
   const trio = `<div class="trio"><div class="fl">3連複（参考）</div>
     <div class="trr"><span>上位3人 1点</span><span class="cs">${t3s.map(c => car(c)).join("=")}</span>${w3 ? `<b class="${h3 ? "hitm" : "muted"}">${h3 ? "的中 " + yen(+xr.trio_payout) : "外れ"}</b>` : ""}</div>
     <div class="trr"><span>上位4人 ボックス4点</span><span class="cs">${[...t4].sort((a, b) => a - b).map(c => car(c)).join("")}</span>${w3 ? `<b class="${h4 ? "hitm" : "muted"}">${h4 ? "的中 " + yen(+xr.trio_payout) : "外れ"}</b>` : ""}</div>
-    <div class="note">順番を問わず、AIの上位（1着の見込みの高い順）で3着までが決まれば的中。後半1万869レースの検証で、上位3人1点は的中15%・回収74%、上位4人ボックスは的中36%・回収71%（確定の払戻で計算）。</div></div>`;
+    <div class="note">順番を問わず、AIの上位（1着の見込みの高い順）で3着までが決まれば的中。後半1万869レースの検証で、上位3人1点は回収74%、上位4人ボックスは回収71%（確定の払戻で計算）。</div></div>`;
   return `<div class="card" id="buybox" style="padding:12px"><div class="h2">買い目 <small>どのタブも同じAIの予想から</small></div>
     ${res}<div class="buy"><div class="buyh"><span>買い目（3連単）</span><small>AIの見込みで見た目安：<b>${r.type}</b></small></div>${head}
     <div class="strat">${tabs}</div>
@@ -1323,7 +1323,7 @@ function line3HTML(r, O) {
   const rows = ks.map(k => { const o = O?.o.get(k), ok = o != null && o < 30;
     return `<div class="orow${k === win ? " hitbg" : ""}"><span class="no">${ok ? '<b class="hitm">対象</b>' : ""}</span><span class="cs">${k.split("-").map(c => car(c)).join("<i>▶</i>")}</span><span class="od">${o != null ? o.toFixed(1) + "<small>倍</small>" : "—"}</span><span class="ev">${o == null ? "オッズ待ち" : ok ? "30倍未満" : "30倍以上は割に合わない"}${k === win ? '<br><b class="hitm">的中</b>' : ""}</span></div>`; }).join("");
   return `<div class="fl" style="margin-top:12px">ライン3番手の押さえ（${m.slice(0, 3).join("-")}で決まり、3番手が2・3着）</div>${rows}
-    <div class="note">本命のラインが3車以上のとき、3番手の${t}番を2着・3着に入れたライン決着の4点。オッズ30倍未満の並びだけ買う。過去2年の確定オッズで、30倍未満の並びのうち3番手が2・3着に入るライン決着は回収83.6%（それ以外74.3%）。AI予想の後半1万レースの検証でも、30倍未満だけ買うと的中25.8%・回収86.0%（前半88%・後半84%）。30倍以上や、3番手の1着は割に合いません。</div>`;
+    <div class="note">本命のラインが3車以上のとき、3番手の${t}番を2着・3着に入れたライン決着の4点。オッズ30倍未満の並びだけ買う。過去2年の確定オッズで、30倍未満の並びのうち3番手が2・3着に入るライン決着は回収83.6%（それ以外74.3%）。AI予想の後半1万レースの検証でも、30倍未満だけ買うと回収86.0%（前半88%・後半84%）。30倍以上や、3番手の1着は割に合いません。</div>`;
 }
 /* ---- ラインで見たオッズのずれ（検証済み：3人同ライン50倍以下は人気で100回のはずが118回来る・50倍超とバラバラ50倍超は買われすぎ） ---- */
 const GAP = { line_lo: 1.18, line_hi: .88, bara_hi: .84 };
@@ -3175,8 +3175,8 @@ function recordHTML() {
   const rows = [
     ["展開：主導権ライン", `<b>${P(T.tenkai.hit, T.tenkai.n)}</b>`, `${T.tenkai.hit}/${T.tenkai.n}R`, "一番見込みの高いラインが最終バック先頭"],
     ["AI本命の1着", `<b>${P(T.honmei.hit, T.honmei.n)}</b>`, `${T.honmei.hit}/${T.honmei.n}R`, ""],
-    ["おすすめ作戦", `的中<b>${P(T.rec.hit, T.rec.n)}</b>`, `回収<b>${roi(T.rec)}</b>`, `${T.rec.pts}点`],
-    ["的中重視", `的中<b>${P(T.hit.hit, T.hit.n)}</b>`, `回収<b>${roi(T.hit)}</b>`, `${T.hit.pts}点`],
+    ["おすすめ作戦", `回収<b>${roi(T.rec)}</b>`, `${T.rec.pts}点`, ""],
+    ["的中重視", `回収<b>${roi(T.hit)}</b>`, `${T.hit.pts}点`, ""],
     ["ライン3人・50倍以下", line(T.line3), `回収<b>${roi(T.line3)}</b>`, `${T.line3.pts}点`]];
   const rsr = [["rs_sole1", "先行ライン1本の先頭が1着", "過去2年：100回のはずが112回"], ["rs_sole12", "先行ライン1本の先頭1着・番手2着", "過去2年：100回のはずが118回"],
                ["rs_bante", "番手が強いラインの先頭1着・番手2着", "過去2年：100回のはずが118〜124回"], ["rs_area3", "地区の3番手が1着", "過去2年：100回のはずが81回"]]
@@ -3202,7 +3202,7 @@ function renderGuide() {
   const tbl = T ? `<div class="card"><div class="h2">型 × 作戦の過去の成績 <small>${esc(Y.model?.check_period || "")}・3連単100円ずつ</small></div>
     <div class="tw2"><table class="gt"><thead><tr><th>作戦</th>${TYPES.map(t => `<th>${t}<br><span style="font-size:11px">${T[t] ? Math.round(T[t].share * 100) + "%" : ""}</span></th>`).join("")}</tr></thead><tbody>
     ${STRAT_ORDER.map(k => `<tr><td>${esc(names[k]?.[0] || k)}</td>${TYPES.map(t => { const v = T[t]?.strats?.[k]; const m = marksOf(t)[k];
-      return `<td class="${m === "◎" ? "g1" : m === "○" ? "g2" : ""}">${v ? `<b>${m || ""}${Math.round(v.roi * 100)}%</b><small>的中${pct(v.hit, 0)}</small>` : "—"}</td>`; }).join("")}</tr>`).join("")}
+      return `<td class="${m === "◎" ? "g1" : m === "○" ? "g2" : ""}">${v ? `<b>${m || ""}${Math.round(v.roi * 100)}%</b>` : "—"}</td>`; }).join("")}</tr>`).join("")}
     </tbody></table></div><div class="note">AIの予想（オッズなし）で、学習に使っていない期間のレースを確定オッズで採点。◎がその型のおすすめ。どれも100%未満で、控除（約25%）を超えるほどではありません。</div></div>` : "";
   return recordHTML() + researchNoteHTML() + tbl + bankListHTML() + `<div class="card"><div class="h2">覚えておきたいこと <small>過去2年・約5万レース</small></div><ol class="tips">${TIPS.map(t => `<li>${t}</li>`).join("")}</ol></div>`;
 }
@@ -3234,7 +3234,7 @@ function renderMoney() {
   const st = sum(ds, d => d.st), pay = sum(ds, d => d.pay), hit = sum(ds, d => d.hit), cnt = sum(ds, d => d.cnt);
   return `<p class="lede">予習の◎おすすめ（3連単）を、全レース100円ずつ買っていた場合の成績です（実際には購入していません）。</p>
     <div class="rec4"><div class="rc"><div class="n">回収率</div><div class="roi" style="color:${pay >= st ? "var(--good)" : "var(--bad)"}">${Math.round(pay / st * 100)}%</div><div class="s">${yen(st)} → ${yen(pay)}</div></div>
-    <div class="rc"><div class="n">的中</div><div class="roi">${hit}/${cnt}R</div><div class="s">的中率 ${pct(hit / cnt, 1)}・${ds.length}日</div></div></div>
+    <div class="rc"><div class="n">的中</div><div class="roi">${hit}/${cnt}R</div><div class="s">${ds.length}日</div></div></div>
     <div class="card" style="margin-top:14px"><div class="h2">日別</div>${ds.map(d => `<div class="hr"><span class="r">${fmtDate(d.d)}</span><span class="p">的中 ${d.hit}/${d.cnt}R</span><span class="y" style="color:${d.pay >= d.st ? "var(--good)" : "var(--bad)"}">${Math.round(d.pay / d.st * 100)}%</span></div>`).join("")}</div>`;
 }
 
