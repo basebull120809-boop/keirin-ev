@@ -374,6 +374,7 @@ table.ot td.evg{color:var(--good)}table.ot td.dn2{color:var(--red)}
 .tk .o small{font-size:12px;color:var(--mute)}
 .stp{display:flex;gap:10px;align-items:center;margin:22px 2px 8px}.stp .stn{flex:none;width:30px;height:30px;border-radius:50%;background:var(--ink,#111);color:#fff;display:grid;place-items:center;font-weight:900}.stp b{display:block;font-size:17px}.stp small{display:block;color:var(--mute);font-size:12px}
 .mkr{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.mkn small{display:block;color:var(--mute);font-size:11px;margin-top:2px}.mkb{display:flex;gap:3px}.mkb button{width:30px;height:30px;border:2px solid var(--line);background:#fff;border-radius:6px;font-size:15px;font-weight:900}.mkb button.on{background:var(--red);border-color:var(--red);color:#fff}
+#v3d{position:fixed;inset:0;z-index:200;background:#000}#v3d canvas{display:block;width:100%;height:100%}#v3d .v3top{position:absolute;top:10px;left:10px;right:10px;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none}#v3d .v3top b{display:block;font-size:18px}#v3d .v3top span{font-size:12.5px}#v3d .v3btn{position:absolute;left:8px;right:8px;bottom:14px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center}#v3d .v3btn button{background:rgba(0,0,0,.65);color:#fff;border:1px solid #fff8;border-radius:8px;padding:8px 10px;font-size:13px;font-weight:700}
 .hrw{padding:10px 0;border-bottom:1px solid var(--line)}
 .hrw:last-of-type{border-bottom:0}
 .rlg td{white-space:nowrap;font-size:11.5px;padding:4px 2px}.rlg th{font-size:10.5px;white-space:nowrap}
@@ -2013,6 +2014,95 @@ function simPlay(r, fx = null) {   // fx：答え合わせ用（{svgId, sp, O0, 
   };
   SIMA.raf = requestAnimationFrame(frame);
 }
+/* ---- 3Dで見る：レースシミュレーターの展開（初手→主導権→決まり方→ゴール）を three.js で立体に ---- */
+const V3 = { raf: null, ren: null, cam: "chase" };
+const V3COL = { 1: "#ffffff", 2: "#1b1b1b", 3: "#e0262c", 4: "#1d5fd0", 5: "#f2cf1b", 6: "#1d9a49", 7: "#f08a16", 8: "#f3a3c0", 9: "#8a45bd" };
+function v3Scenario(r, best) {
+  const S0 = SIMS.cache; if (!S0 || !S0.samples.length) return null;
+  if (!best) return S0.samples[Math.floor(Math.random() * S0.samples.length)];
+  const e = [...S0.scen.values()].sort((a, b) => b.n - a.n)[0]; if (!e) return S0.samples[0];
+  const top = [...e.tri].sort((a, b) => b[1] - a[1])[0][0].split("-").map(Number);
+  return { i: e.i, line: e.line, k: e.k, top, share: e.n / S0.N };
+}
+async function sim3D(r, best = true) {
+  simEnsure(r);
+  const sp = v3Scenario(r, best); if (!sp) return;
+  let box = document.getElementById("v3d");
+  if (!box) { box = document.createElement("div"); box.id = "v3d"; document.body.appendChild(box); }
+  box.innerHTML = `<div class="v3top"><b class="v3ph">読み込み中…</b><span class="v3sub"></span></div><div class="v3btn"><button data-v3="best">▶ 一番多い展開</button><button data-v3="rand">▶ 1万回から1回</button><button data-v3="cam">視点</button><button data-v3="close">閉じる</button></div>`;
+  box.hidden = false;
+  let THREE;
+  try { THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"); }
+  catch (e) { box.querySelector(".v3ph").textContent = "3Dの部品を読み込めませんでした（通信を確認してください）"; return; }
+  cancelAnimationFrame(V3.raf); if (V3.ren) { V3.ren.dispose(); V3.ren.domElement.remove(); }
+  const W = box.clientWidth, H = box.clientHeight;
+  const ren = new THREE.WebGLRenderer({ antialias: true }); ren.setPixelRatio(Math.min(devicePixelRatio, 2)); ren.setSize(W, H); box.prepend(ren.domElement); V3.ren = ren;
+  const scene = new THREE.Scene(); scene.background = new THREE.Color("#9cc7e8"); scene.fog = new THREE.Fog("#9cc7e8", 120, 320);
+  const cam = new THREE.PerspectiveCamera(55, W / H, .1, 600);
+  scene.add(new THREE.HemisphereLight("#ffffff", "#557755", 1.1)); const sun = new THREE.DirectionalLight("#ffffff", 1.2); sun.position.set(60, 120, 40); scene.add(sun);
+  // バンク：直線 SL、半径 RR。外へ行くほど高い（カント）
+  const SL = 60, RR = 28, PER = 2 * SL + 2 * Math.PI * RR, LW = 1.6;
+  const pt = (u, lane) => { let d = ((u % 1) + 1) % 1 * PER; const rr = RR + 2 + lane * LW, inTurn = (x) => x;
+    let x, z, cant;
+    if (d < SL) { x = SL / 2 - d; z = rr; cant = .18; }
+    else if ((d -= SL) < Math.PI * RR) { const a = Math.PI / 2 + d / RR; x = -SL / 2 + rr * Math.cos(a); z = rr * Math.sin(a); cant = .55; }
+    else if ((d -= Math.PI * RR) < SL) { x = -SL / 2 + d; z = -rr; cant = .18; }
+    else { d -= SL; const a = -Math.PI / 2 + d / RR; x = SL / 2 + rr * Math.cos(a); z = rr * Math.sin(a); cant = .55; }
+    return new THREE.Vector3(x, (rr - RR) * cant, z); };
+  // 走路
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: "#5f8f5a" })); ground.rotation.x = -Math.PI / 2; ground.position.y = -.05; scene.add(ground);
+  const N = 240, pos = [], idx = [];
+  for (let i = 0; i <= N; i++) { const u = i / N, a = pt(u, -1.2), b = pt(u, 6); pos.push(a.x, a.y, a.z, b.x, b.y, b.z); if (i < N) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
+  const tg = new THREE.BufferGeometry(); tg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); tg.setIndex(idx); tg.computeVertexNormals();
+  scene.add(new THREE.Mesh(tg, new THREE.MeshLambertMaterial({ color: "#b9b2a6", side: THREE.DoubleSide })));
+  const lineAt = (lane, col) => { const g = new THREE.BufferGeometry().setFromPoints([...Array(N + 1)].map((_, i) => pt(i / N, lane).add(new THREE.Vector3(0, .03, 0)))); scene.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color: col }))); };
+  lineAt(-1, "#3a6fb0"); lineAt(1.2, "#ffffff"); lineAt(3.2, "#d33");
+  const gp = pt(-0.25 + 35 / 627, 0); const goal = new THREE.Mesh(new THREE.BoxGeometry(.2, .05, 12), new THREE.MeshBasicMaterial({ color: "#fff" }));
+  const g0 = pt(35 / 627, 2.4); goal.position.set(g0.x, g0.y + .04, g0.z); scene.add(goal);
+  // 選手
+  const cars = SIMS.cache.cars, lines = (r.lines || []).map(l => l.cars.filter(c => cars.includes(c))).filter(l => l.length), L = sp.line;
+  const O0 = simStartOrder(r, cars, L), O1 = [...L, ...O0.filter(c => !L.includes(c))], O3 = [...sp.top, ...O1.filter(c => !sp.top.includes(c))];
+  const winLine = lines.find(l => l.includes(sp.top[0])) || [sp.top[0]];
+  const mk = c => { const g = new THREE.Group(), col = new THREE.Color(V3COL[c] || "#888");
+    const wm = new THREE.MeshLambertMaterial({ color: "#222" }), w1 = new THREE.Mesh(new THREE.TorusGeometry(.33, .04, 8, 20), wm), w2 = w1.clone(); w1.position.set(.55, .35, 0); w2.position.set(-.55, .35, 0); g.add(w1, w2);
+    const fr = new THREE.Mesh(new THREE.BoxGeometry(1.1, .06, .06), new THREE.MeshLambertMaterial({ color: "#999" })); fr.position.set(0, .55, 0); g.add(fr);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(.18, .22, .8, 10), new THREE.MeshLambertMaterial({ color: col })); body.position.set(-.05, .95, 0); body.rotation.z = -1.0; g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(.17, 14, 10), new THREE.MeshLambertMaterial({ color: col })); head.position.set(.33, 1.18, 0); g.add(head);
+    const cv = document.createElement("canvas"); cv.width = cv.height = 64; const x = cv.getContext("2d"); x.fillStyle = V3COL[c] || "#888"; x.beginPath(); x.arc(32, 32, 30, 0, 7); x.fill(); x.lineWidth = 4; x.strokeStyle = "#000"; x.stroke();
+    x.fillStyle = ["1", "5", "7", "8"].includes(String(c)) ? "#111" : "#fff"; x.font = "bold 40px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(String(c), 32, 34);
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false })); spr.scale.set(.6, .6, 1); spr.position.set(0, 1.8, 0); g.add(spr);
+    g.userData = { w1, w2 }; scene.add(g); return g; };
+  const M = new Map(cars.map(c => [c, mk(c)]));
+  const KN = { nige: "逃げ切り", bante: "番手から", makuri: "別線の捲り", sashi: "別線の差し" }, nmc = c => `${c}番${(r.riders.find(x => x.car === c)?.name || "").slice(0, 3)}`;
+  const ph = box.querySelector(".v3ph"), sub = box.querySelector(".v3sub"), sm = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+  const T = 16000, LAPS = 2.25, G = .0045 * 8; let t0 = performance.now();
+  const frame = now => {
+    const t = Math.min((now - t0) / T, 1);
+    ph.textContent = t < .3 ? "周回中（初手）" : t < .5 ? "赤板〜打鐘：主導権の取り合い" : t < .72 ? `${L.join("-")}${L.length > 1 ? "ライン" : "番"}が主導権` : t < .97 ? "最終バック〜4角" : `ゴール：${sp.top.join("-")}`;
+    sub.textContent = (best ? `一番多い展開${sp.share ? `（1万回のうち約${Math.round(sp.share * 100)}%）` : ""}　` : "1万回から1回　") + (t < .72 ? `初手 ${O0.join("・")}` : t < .97 ? `決まり方：${KN[sp.k]}` : `${KN[sp.k]}で ${nmc(sp.top[0])} が1着`);
+    const a = sm((t - .3) / .2), b = sm((t - .74) / .24), lead = -0.25 + LAPS * t + 35 / 627;
+    let lp = null;
+    for (const c of cars) {
+      const g = M.get(c), i0 = O0.indexOf(c), i1 = O1.indexOf(c), i3 = O3.indexOf(c);
+      const p = t < .5 ? i0 + (i1 - i0) * a : i1 + (i3 - i1) * b; let lane = 0;
+      if (t >= .3 && t < .5 && L.includes(c) && i1 < i0) lane = Math.sin(Math.PI * a) * 1.4;
+      if (t >= .74 && i3 < i1) lane = (sp.k === "sashi" && c === sp.top[0] ? -.6 : 1) * Math.sin(Math.PI * Math.min(b * 1.15, 1)) * 1.4;
+      if (t >= .74 && sp.k === "makuri" && winLine.includes(c) && i3 < i1) lane = Math.max(lane, Math.sin(Math.PI * Math.min(b * 1.1, 1)) * 1.8);
+      const u = lead - G * p / 8, P0 = pt(u, lane), P1 = pt(u + .002, lane);
+      g.position.copy(P0); g.lookAt(P1.x, P0.y, P1.z); g.rotateY(-Math.PI / 2);
+      g.userData.w1.rotation.z = g.userData.w2.rotation.z = -now / 60;
+      if (p < .5 || lp == null) lp = { u, P0 };
+    }
+    const ld = pt(lead, 0), ah = pt(lead + .02, 0);
+    if (V3.cam === "chase") { const bk = pt(lead - .06, 4.5); cam.position.set(bk.x, bk.y + 8, bk.z); cam.lookAt(ah.x, ah.y + .8, ah.z); }
+    else if (V3.cam === "side") { const sd = pt(lead - .006, 10); cam.position.set(sd.x, sd.y + 3.5, sd.z); cam.lookAt(ld.x, ld.y + .8, ld.z); }
+    else { cam.position.set(0, 95, 70); cam.lookAt(0, 0, 0); }
+    ren.render(scene, cam);
+    if (t < 1 && !box.hidden) V3.raf = requestAnimationFrame(frame);
+  };
+  V3.raf = requestAnimationFrame(frame);
+  V3.restart = () => { t0 = performance.now(); cancelAnimationFrame(V3.raf); V3.raf = requestAnimationFrame(frame); };
+}
 const SIMAUTO = new Set();
 function simAuto() {   // 描き直しのたびに呼ぶ：このレースでまだ走らせていなければ、自転車が見えたときに1回だけ自動で走らせる
   const svg = document.getElementById("simtrack"); if (!svg || !("IntersectionObserver" in window)) return;
@@ -2218,7 +2308,7 @@ function simHTML2(r) {
   const bars = cars.map((c, i) => [c, fin[i][0]]).sort((a, b) => b[1] - a[1]).map(([c, v], k) => `<div class="sbr" data-c="${c}" style="transform:translateY(${k * 30}px)"><span>${car(c)}${esc((Lm.get(c)?.name || "").slice(0, 3))}</span><span class="pb"><i style="width:${(v / mx1 * 100).toFixed(1)}%"></i></span><b>${fmt(v)}回</b></div>`).join("");
   return `<div class="card"><div class="h2">レースシミュレーター <small>1万回走らせた結果</small></div>
     <div class="ktl" style="margin-top:0">レースを見る（押すたびに1万回の中から1回を走らせます）</div>${trackSVG(r)}
-    <button class="sbtn main" data-splay="1">▶ 走らせる</button>
+    <button class="sbtn main" data-splay="1">▶ 走らせる</button><button class="sbtn" data-s3d="1" style="margin-top:6px">🎥 3Dで見る（一番多い展開）</button>
     <div id="simlog" class="smlog"></div>
     ${head}
     <div class="note" style="margin:6px 0 0">${yomiOn() ? "上の「読みナビ」で選んだ読みで走らせています。" : "上の「読みナビ」で自分の読みを選ぶと、その読みで走らせ直します。"}</div>
@@ -3164,7 +3254,7 @@ function openVenue(v) {
 
 /* ---- 操作 ---- */
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-mk],[data-v],[data-venue],[data-strat],[data-nota],[data-tbl],[data-easy],[data-pk],[data-wl],[data-wk],[data-sl],[data-sk],[data-so],[data-twp],[data-twb],[data-twr],[data-splay],[data-srun],[data-sreset],[data-kw],[data-rplay],[data-pv],[data-ya],[data-jump],[data-yl],[data-yw],[data-yreset],#openall,#back,#menu,#mClose,#mReload,#mAbout,#fabUp,#fabType,#prev,#nextR");
+  const t = e.target.closest("[data-v3],[data-s3d],[data-mk],[data-v],[data-venue],[data-strat],[data-nota],[data-tbl],[data-easy],[data-pk],[data-wl],[data-wk],[data-sl],[data-sk],[data-so],[data-twp],[data-twb],[data-twr],[data-splay],[data-srun],[data-sreset],[data-kw],[data-rplay],[data-pv],[data-ya],[data-jump],[data-yl],[data-yw],[data-yreset],#openall,#back,#menu,#mClose,#mReload,#mAbout,#fabUp,#fabType,#prev,#nextR");
   if (!t) { if (e.target.id === "sheet") $("#sheet").hidden = true; return; }
   if (t.dataset.v) { if (t.dataset.v === "race" && !S.venue && venuesOf().length) return openVenue(venuesOf()[0]); return go(t.dataset.v); }
   if (t.dataset.venue) return openVenue(t.dataset.venue);
@@ -3177,6 +3267,11 @@ document.addEventListener("click", e => {
   if (t.dataset.twp) { TW.pick.push(+t.dataset.twp); TW.sel = null; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (t.dataset.twb) { TW.pick.pop(); TW.sel = null; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (t.dataset.twr) { TW.sel = TW.sel === +t.dataset.twr ? null : +t.dataset.twr; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  if (t.dataset.s3d) { const r = raceOf(S.venue, S.rno); if (r) sim3D(r, true); return; }
+  if (t.dataset.v3) { const v = t.dataset.v3, box = document.getElementById("v3d"), r = raceOf(S.venue, S.rno);
+    if (v === "close") { cancelAnimationFrame(V3.raf); if (box) box.hidden = true; return; }
+    if (v === "cam") { V3.cam = V3.cam === "chase" ? "side" : V3.cam === "side" ? "top" : "chase"; return; }
+    if (r) sim3D(r, v === "best"); return; }
   if (t.dataset.splay) { const r = raceOf(S.venue, S.rno); if (r) simPlay(r); return; }
   if (t.dataset.srun) { simRun(); return; }
   if (t.dataset.yl) { const i = +t.dataset.yl; YM.li = YM.li === i ? null : i; YM.w = null; SIMS.li = YM.li; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
@@ -3330,7 +3425,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "27146047c51f6623ab0c17312e6911a863b5f502c379bf15b2e3575c1b02a062";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-30-0910";
+const APPV = "2026-12-30-0930";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
