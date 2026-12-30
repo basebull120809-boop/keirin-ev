@@ -291,6 +291,8 @@ table.gt td.g2{background:var(--ye)}
 .sm{font-size:11px;color:var(--mute);margin-top:3px}
 .aiw{font-size:14.5px;line-height:1.75;font-weight:500;margin-bottom:10px}
 .ait{background:var(--navy);color:#fff;border-radius:6px;padding:10px 12px;margin-bottom:10px}
+.aitw{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 10px}
+.aitn{display:block;color:#b9bfc4;font-size:11px;margin-top:2px}
 .ait .fl{color:#ff8a8f}
 .aitr{display:flex;align-items:center;gap:4px;padding:4px 0}
 .aitr i{font-style:normal;color:#b9bfc4;font-size:10px}
@@ -954,6 +956,9 @@ function aiHTML(r) {
     return `<div class="air${i === 0 ? " top" : ""}"><span class="mk">${m}</span>${car(x.car, "md")}<span class="an"><b>${esc(x.name)}</b><small>${esc(x.cls || "")} ${esc(x.style || "")}${x.tip ? `・記者${esc(x.tip)}` : ""}${x.rp?.nf ? ' <span class="hb r">巻き返し</span>' : ""}</small></span>
       <span class="ap"><small>1着</small><b>${(x.p[0] * 100).toFixed(0)}</b><small>%</small></span><span class="ap"><small>3着内</small><b>${(p3 * 100).toFixed(0)}</b><small>%</small></span></div>`; }).join("");
   const top = (r.top || []).slice(0, 3);
+  // 3連複の本線：予習データの trio（3連単の全通りを組ごとに足したもの）。古いデータは上位20通りの3連単から足す
+  const trioOld = !r.trio?.length, trio = (r.trio?.length ? r.trio : Object.entries((r.top || []).reduce((m, t) => { const k = t.c.split("-").map(Number).sort((a, b) => a - b).join("="); m[k] = (m[k] || 0) + t.p; return m; }, {}))
+    .map(([c, p]) => ({ c, p })).sort((a, b) => b.p - a.p)).slice(0, 3);
   const L = [...r.lines].sort((a, b) => b.p - a.p), st = r.start?.riders?.[0];
   const nm = c => esc(R.find(x => x.car === c)?.name || "");
   const tenkai = [
@@ -962,7 +967,8 @@ function aiHTML(r) {
     `本命は${by[0].car}番${esc(by[0].name)}、相手は${by[1].car}番${esc(by[1].name)}と${by[2].car}番${esc(by[2].name)}。`].join("");
   return `<div class="card ai"><div class="h2">AI予想 <small>オッズを使わないAIの予想</small></div>
     <div class="aiw">${tenkai}</div>
-    ${top.length ? `<div class="ait"><span class="fl">AIの本線（3連単・確率の高い順）</span>${top.map((t, i) => `<div class="aitr"><span class="no">${i + 1}</span>${t.c.split("-").map(c => car(c, "md")).join('<i>▶</i>')}<b>${pct(t.p, 1)}</b></div>`).join("")}</div>` : ""}
+    ${top.length ? `<div class="aitw"><div class="ait"><span class="fl">AIの本線（3連単・確率の高い順）</span>${top.map((t, i) => `<div class="aitr"><span class="no">${i + 1}</span>${t.c.split("-").map(c => car(c, "md")).join('<i>▶</i>')}<b>${pct(t.p, 1)}</b></div>`).join("")}</div>
+    ${trio.length ? `<div class="ait"><span class="fl">AIの本線（3連複・確率の高い順）</span>${trio.map((t, i) => `<div class="aitr"><span class="no">${i + 1}</span>${t.c.split("=").map(c => car(c, "md")).join('<i>=</i>')}<b>${pct(t.p, 1)}</b></div>`).join("")}${trioOld ? `<small class="aitn">上位20通りの3連単から足した目安</small>` : ""}</div>` : ""}</div>` : ""}
     <div class="ail">${rows}</div>
     <div class="note">AIは選手の成績・並び・記者の予想に加え、場の特性（その場の逃げ・まくり・差しの割合、S・Bを取った選手の残り方、位置ごとの勝ちやすさ）も加味しています。印はAIの着順の見込み（1着を重く、2着・3着を軽く足した点）の順。◎本命 ○対抗 ▲単穴 △連下 ✕押さえ。</div></div>`;
 }

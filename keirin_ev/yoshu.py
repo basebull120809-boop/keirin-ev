@@ -567,11 +567,17 @@ def race_json(rid, venue, deadline, ent, P, hist, nk, meta, st=None):
     for li, g in ent.sort_values(["line_id", "line_pos"]).groupby("line_id", sort=False):
         L.append(dict(cars=g["car"].astype(int).tolist(), p=round(float(P[[cars.index(int(c)) for c in g["car"]], 0].sum()), 4)))
     srt = sorted(pr.items(), key=lambda x: -x[1])
+    tri = {}   # 3連複（順不同）：3連単の確率を組ごとに足す
+    for k, v in pr.items():
+        kk = "=".join(str(c) for c in sorted(int(c) for c in k.split("-")))
+        tri[kk] = tri.get(kk, 0) + v
+    tsrt = sorted(tri.items(), key=lambda x: -x[1])
     return dict(
         venue=VENUE_JA.get(venue, venue), slug=venue, race_no=int(rid[-4:]), race_id=rid, deadline=deadline,
         type=TYPES[t], top_p1=round(float(P[:, 0].max()), 4), rec=tb["rec"],
         riders=riders, lines=L, start=st, nk=nkt,
         top=[dict(c=k, p=round(v, 5)) for k, v in srt[:20]],
+        trio=[dict(c=k, p=round(v, 5)) for k, v in tsrt[:10]],
         strats={s: [dict(c=k, p=round(pr[k], 5)) for k in ks] for s, ks in S.items()})
 
 
