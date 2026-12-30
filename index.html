@@ -786,7 +786,7 @@ function buyHTML(r) {
     <div class="strat">${tabs}</div>
     <div class="marks">タブの印：このレースは<b>${r.type}</b>。同じ型のレースで、過去の回収率が高い買い方ほど ◎→○→△、向かないものは ×。</div>
     <div class="nota"><b>表記</b><button data-nota="fm" aria-pressed="${S.nota === "fm"}">フォーメーション <small>1-23-234</small></button><button data-nota="one" aria-pressed="${S.nota === "one"}">1点ずつ <small>確率の高い順</small></button></div>
-    ${body}${trio}${liveHTML(r)}${collapseHTML(r)}</div></div>`;
+    ${body}${trio}${ex2HTML(r)}${liveHTML(r)}${collapseHTML(r)}</div></div>`;
 }
 /* 直前：締切6分前のオッズとAI（予習）の見方の差 */
 function liveHTML(r) {
@@ -2803,13 +2803,14 @@ function kaimeHTML(r) {
 /* 2車単のおすすめ：シミュレーターで「1着→2着」の組が出た回数の上位2点（「迷ったらこれ」から独立させたもの） */
 function ex2HTML(r) {
   const SB = simBase(r); if (!SB || r.noNara) return "";
-  const N = SB.N, ten = v => Math.round(v * 10), xr = resOf(r);
+  const N = SB.N, ten = v => Math.max(1, Math.round(v * 10)), xr = resOf(r), we = xr ? `${xr.first}→${xr.second}` : null;
   const exm = new Map(); for (const [k, v] of SB.tri) { const e = k.split("-").slice(0, 2).join("→"); exm.set(e, (exm.get(e) || 0) + v); }
   const ex2 = [...exm].sort((a, b) => b[1] - a[1]).slice(0, 2); if (!ex2.length) return "";
   const h2 = ex2.reduce((a, t) => a + t[1], 0);
-  return `<div class="kx"><div class="kxh">2車単のおすすめ</div>
-    <div class="kxs">${ex2.map(t => t[0].split("→").map(c => car(c)).join("<i>▶</i>")).join("　")}（2点・10回に${Math.max(1, ten(h2 / N))}回）${xr ? `　→ ${ex2.some(t => t[0] === `${xr.first}→${xr.second}`) ? `<b class="kxhit">当たり</b>` : `<span class="kxmiss">はずれ</span>`}` : ""}</div>
-    <div class="vdf">1万回走らせて「1着→2着」がよく出た上位2点です。12/14〜26の691レースで100回に42回当たり、払い戻しは約7割5分でした（<b>買い続けると減ります</b>）。</div></div>`;
+  const row = ([k, v], i) => `<div class="trr"><span>${i + 1}点目</span><span class="cs">${k.split("→").map(c => car(c)).join("<i>▶</i>")}</span>${xr ? `<b class="${k === we ? "hitm" : "muted"}">${k === we ? "的中 " + yen(+xr.ex_payout) : "外れ"}</b>` : ""}</div>`;
+  return `<div class="trio"><div class="fl">2車単（おすすめ）</div>
+    ${ex2.map(row).join("")}
+    <div class="note">1万回走らせて「1着→2着」がよく出た上位2点（2点で10回に${ten(h2 / N)}回当たる形）。12/14〜26の691レースで100回に42回当たり、払い戻しは約7割5分でした（買い続けると減ります）。</div></div>`;
 }
 function verdictHTML(r) {
   const SB = simBase(r); if (!SB || r.noNara) return "";
@@ -3084,7 +3085,7 @@ function renderRace() {
   if (!S.venue || !venuesOf().includes(S.venue)) return renderAll();
   const r = raceOf(S.venue, S.rno);
   if (!r) return `<div class="empty">レースが見つかりません</div>`;
-  const top = easyBar() + reviewHTML(r) + keysHTML(r) + kimeHTML(r) + anabaHTML(r) + youngHTML(r) + ex2HTML(r) + ketsuronHTML(r) + replayHTML(r);
+  const top = easyBar() + reviewHTML(r) + keysHTML(r) + kimeHTML(r) + anabaHTML(r) + youngHTML(r) + ketsuronHTML(r) + replayHTML(r);
   const s1 = stepHTML(1, "並びとライン", "どのラインが強く、誰が誰の後ろにいるか"), s2 = stepHTML(2, "主導権", "誰が前に出て、誰が叩きに来るか"),
     s3 = stepHTML(3, "展開", "主導権の読みで、決まり方と着順がどう変わるか"), s4 = stepHTML(4, "選手", "調子・位置ごとの成績・癖を見て、自分の印を付ける"),
     s5 = stepHTML(5, "買い目", "自分の印から組み立てて、オッズと当たる見込みで確かめる");
