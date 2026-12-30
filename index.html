@@ -2800,6 +2800,17 @@ function kaimeHTML(r) {
     <div class="kxs"><b>2車単のおすすめ</b>　${ex2.map(t => t[0]).join("、")}（2点・10回に${Math.max(1, ten(h2 / N))}回）${xr ? `　→ ${ex2.some(t => t[0] === `${xr.first}→${xr.second}`) ? `<b class="kxhit">当たり</b>` : `<span class="kxmiss">はずれ</span>`}` : ""}</div>
     <div class="vdf">下の「判定」で「外す」にした選手は入れていません。1万回走らせて、6点以内で一番よく当たる組み方を選んでいます。オッズが出たあとは、人気の見込みも7割の重みで合わせています。12/14〜26の691レースで試すと、225回当たりました（10回に3回）。ただし、全部買うと払い戻しは使ったお金の約7割（1万円が約7,200円）で、<b>買い続けると減ります</b>。2車単のおすすめは「1着→2着」の上位2点で、同じ691レースで100回に42回当たり、払い戻しは約7割5分でした。</div></div>`;
 }
+/* 2車単のおすすめ：シミュレーターで「1着→2着」の組が出た回数の上位2点（「迷ったらこれ」から独立させたもの） */
+function ex2HTML(r) {
+  const SB = simBase(r); if (!SB || r.noNara) return "";
+  const N = SB.N, ten = v => Math.round(v * 10), xr = resOf(r);
+  const exm = new Map(); for (const [k, v] of SB.tri) { const e = k.split("-").slice(0, 2).join("→"); exm.set(e, (exm.get(e) || 0) + v); }
+  const ex2 = [...exm].sort((a, b) => b[1] - a[1]).slice(0, 2); if (!ex2.length) return "";
+  const h2 = ex2.reduce((a, t) => a + t[1], 0);
+  return `<div class="kx"><div class="kxh">2車単のおすすめ</div>
+    <div class="kxs">${ex2.map(t => t[0].split("→").map(c => car(c)).join("<i>▶</i>")).join("　")}（2点・10回に${Math.max(1, ten(h2 / N))}回）${xr ? `　→ ${ex2.some(t => t[0] === `${xr.first}→${xr.second}`) ? `<b class="kxhit">当たり</b>` : `<span class="kxmiss">はずれ</span>`}` : ""}</div>
+    <div class="vdf">1万回走らせて「1着→2着」がよく出た上位2点です。12/14〜26の691レースで100回に42回当たり、払い戻しは約7割5分でした（<b>買い続けると減ります</b>）。</div></div>`;
+}
 function verdictHTML(r) {
   const SB = simBase(r); if (!SB || r.noNara) return "";
   const R = r.riders, n = R.length, Lm = new Map(R.map(x => [x.car, x])), ix = new Map(SB.cars.map((c, i) => [c, i])), num = v => +v || 0;
@@ -3073,7 +3084,7 @@ function renderRace() {
   if (!S.venue || !venuesOf().includes(S.venue)) return renderAll();
   const r = raceOf(S.venue, S.rno);
   if (!r) return `<div class="empty">レースが見つかりません</div>`;
-  const top = easyBar() + reviewHTML(r) + keysHTML(r) + kimeHTML(r) + anabaHTML(r) + youngHTML(r) + ketsuronHTML(r) + replayHTML(r);
+  const top = easyBar() + reviewHTML(r) + keysHTML(r) + kimeHTML(r) + anabaHTML(r) + youngHTML(r) + ex2HTML(r) + ketsuronHTML(r) + replayHTML(r);
   const s1 = stepHTML(1, "並びとライン", "どのラインが強く、誰が誰の後ろにいるか"), s2 = stepHTML(2, "主導権", "誰が前に出て、誰が叩きに来るか"),
     s3 = stepHTML(3, "展開", "主導権の読みで、決まり方と着順がどう変わるか"), s4 = stepHTML(4, "選手", "調子・位置ごとの成績・癖を見て、自分の印を付ける"),
     s5 = stepHTML(5, "買い目", "自分の印から組み立てて、オッズと当たる見込みで確かめる");
