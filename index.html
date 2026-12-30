@@ -2240,6 +2240,47 @@ function flowSVG(r, S0) {
 }
 /* ---- 主導権争い：前受け・主導権の見込みと、先頭選手の戦い方の癖（site/tenkai_style.json：先頭で走ったレースの短評の割合） ---- */
 let TSTY = null;
+/* 単騎の見方：単騎の選手ごとに「付けそうな位置」「前がもつれる見込み」「単騎で走ったときの成績」を1枚にまとめる */
+function tankiHTML(r) {
+  if (r.noNara || !r.tenkai?.length) return "";
+  const R = r.riders, singles = R.filter(x => (x.lsize || 1) <= 1); if (!singles.length || singles.length === R.length) return "";
+  const ten = v => Math.round(v * 10), pc = (a, b) => b ? Math.round(a / b * 100) + "%" : "—";
+  const T = [...r.tenkai].sort((a, b) => b.p - a.p), top = T[0], multi = T.filter(t => t.line.length > 1);
+  const lname = l => l.length > 1 ? `${l.join("-")}ライン` : `${l[0]}番`;
+  const main = multi[0] || top, tangle = 1 - main.p;
+  const N = r.sim?.n || 0, sw = c => N ? (r.sim.win?.[c] || 0) / N : null, s3 = c => N ? (r.sim.in3?.[c] || 0) / N : null;
+  const cards = singles.map(x => {
+    const jr = (+x.nige || 0) + (+x.makuri || 0), oi = (+x.sashi || 0) + (+x.mark || 0);
+    const kind = jr + oi === 0 ? "none" : jr >= oi * 1.5 ? "jiriki" : oi >= jr * 1.5 ? "oikomi" : "both";
+    const kname = { jiriki: "自力の単騎", oikomi: "追込の単騎", both: "自在の単騎", none: "脚質の記録が少ない単騎" }[kind];
+    const own = r.tenkai.find(t => t.line.length === 1 && t.line[0] === x.car), ownP = own ? own.p : 0;
+    // 付けそうな位置（目安）
+    const pos = kind === "jiriki" ? `自分で動くタイプ。主導権を取る見込みは10回に${Math.max(0, ten(ownP))}回${ownP < .05 ? "（ほぼなし）" : ""}。${lname(main.line)}が先行する後ろから、捲りを狙う形が基本`
+      : kind === "oikomi" ? `前で引っ張る選手がいないので、主導権を取りそうな<b>${lname(main.line)}</b>（10回に${ten(main.p)}回）の後ろに付けられるかが勝負。取れないと後方から`
+      : `逃げ・捲りも差しもある。${lname(main.line)}（主導権10回に${ten(main.p)}回）の動きに合わせて、捲りか差しかを選ぶ形`;
+    // 単騎で走ったときの成績（ネットケイリンの位置別）
+    const ps = r.nk?.position?.[x.car] || [], g = k => ps.find(y => y.item === k);
+    const tk = g("単騎"), hd = g("ラインの先頭"), bn = g("番手");
+    const rec = o => o && o.n ? `${o.n}走で1着${o.f}・2着${o.s}・3着${o.t}（3着内 <b>${pc(o.f + o.s + o.t, o.n)}</b>）` : "記録なし";
+    const recent = (x.rp?.ls || []).filter(l => l[3] === "単").slice(0, 3).map(l => `${l[0]} ${esc(l[1])} ${l[2]}着${l[5] ? "・" + esc(l[5]) : ""}${l[6] ? "（" + esc(l[6]) + "）" : ""}`);
+    // まとめ（目安）
+    const in3 = s3(x.car), tr = tk && tk.n >= 10 ? (tk.f + tk.s + tk.t) / tk.n : null;
+    let verdict;
+    if (kind === "jiriki" && tangle >= .4) verdict = `<b>前がもつれれば捲りの一発あり</b>。主導権が割れそうなレースなので、3着までは押さえたい`;
+    else if ((in3 != null && in3 < .12) && (tr == null || tr < .2)) verdict = `<b>押さえ止まり・切り候補</b>。単騎の成績もシミュレーターの見込みも低め`;
+    else if (tangle < .25) verdict = `主導権はほぼ${lname(main.line)}で決まる見込み。展開の助けが少なく、<b>3着の押さえまで</b>`;
+    else verdict = `前のもつれ方しだい。<b>3着の押さえ</b>が目安`;
+    return `<div class="shr"><div class="shh">${car(x.car)}<b style="margin-left:4px">${esc((x.name || "").slice(0, 5))}</b><span class="shl">${kname}</span></div>
+      <div class="kv" style="margin:6px 0"><div><span>1着（1万回）</span><b>${in3 == null ? "—" : pc(sw(x.car), 1)}</b></div><div><span>3着内（1万回）</span><b>${in3 == null ? "—" : pc(in3, 1)}</b></div><div><span>単騎の3着内</span><b>${tk && tk.n ? pc(tk.f + tk.s + tk.t, tk.n) : "—"}</b></div></div>
+      <ul class="shu"><li><b>付けそうな位置（目安）</b>：${pos}</li>
+      <li><b>単騎のとき</b>：${rec(tk)}${hd && hd.n ? `。ラインの先頭では${pc(hd.f + hd.s + hd.t, hd.n)}` : ""}${bn && bn.n ? `・番手では${pc(bn.f + bn.s + bn.t, bn.n)}` : ""}</li>
+      ${recent.length ? `<li><b>最近の単騎</b>：${recent.join("／")}</li>` : ""}
+      <li>${verdict}</li></ul></div>`; }).join("");
+  return `<div class="card"><div class="h2">単騎の見方 <small>単騎の選手は、前がもつれるかどうかで決まる</small></div>
+    <div class="ktt">主導権の本命は <b>${lname(main.line)}</b>（10回に${ten(main.p)}回）。<b>前がもつれる見込みは10回に${ten(tangle)}回</b>${tangle >= .4 ? "で、単騎に出番が回りやすいレース" : tangle < .25 ? "で、単騎には展開の助けが少ないレース" : ""}。</div>
+    ${cards}
+    <div class="note">「前がもつれる」＝主導権の本命ライン以外が主導権を取る見込み。「付けそうな位置」は脚質からの目安です。単騎の成績はネットケイリンの位置別成績（単騎で走ったときの着順）。過去2年、単騎は市場の見積もりより3着内が少なめで、自力の単騎の1着は人気で100回のはずが104回、追込の単騎は95回でした。</div></div>`;
+}
 function shudouHTML(r) {
   if (r.noNara || !r.tenkai?.length) return "";
   const R = r.riders, Lm = new Map(R.map(x => [x.car, x])), nm = c => `${car(c, "md")}<b>${esc((Lm.get(c)?.name || "").slice(0, 4))}</b>`;
@@ -3089,10 +3130,10 @@ function renderRace() {
   const s1 = stepHTML(1, "並びとライン", "どのラインが強く、誰が誰の後ろにいるか"), s2 = stepHTML(2, "主導権", "誰が前に出て、誰が叩きに来るか"),
     s3 = stepHTML(3, "展開", "主導権の読みで、決まり方と着順がどう変わるか"), s4 = stepHTML(4, "選手", "調子・位置ごとの成績・癖を見て、自分の印を付ける"),
     s5 = stepHTML(5, "買い目", "自分の印から組み立てて、オッズと当たる見込みで確かめる");
-  if (S.easy) return top + ridersHTML(r) + s1 + naraHTML(r) + s2 + shudouHTML(r) + s3 + yomiHTML(r) + simHTML2(r) + storyHTML(r) + twinHTML(r)
+  if (S.easy) return top + ridersHTML(r) + s1 + naraHTML(r) + s2 + shudouHTML(r) + tankiHTML(r) + s3 + yomiHTML(r) + simHTML2(r) + storyHTML(r) + twinHTML(r)
     + s4 + prevHTML(r) + markHTML(r) + s5 + myKaimeHTML(r) + thirdHTML(r) + testHTML(r) + kumiHTML(r) + (ex2HTML(r) ? `<div class="card" style="padding:0 0 4px">${ex2HTML(r)}</div>` : "")
     + `<button class="morebtn" data-easy="0">くわしいデータを見る（調子・走りの記録・癖・条件別・オッズ・研究など）</button>`;
-  return top + ridersHTML(r) + checkHTML(r) + trendHTML(r) + aiHTML(r) + mitateHTML(r) + proHTML(r) + researchHTML(r) + rsmHTML(r) + s1 + naraHTML(r) + bankHTML(r) + s2 + shudouHTML(r) + tenkaiHTML(r) + s3 + yomiHTML(r) + simHTML2(r) + storyHTML(r) + simHTML(r) + twinHTML(r)
+  return top + ridersHTML(r) + checkHTML(r) + trendHTML(r) + aiHTML(r) + mitateHTML(r) + proHTML(r) + researchHTML(r) + rsmHTML(r) + s1 + naraHTML(r) + bankHTML(r) + s2 + shudouHTML(r) + tankiHTML(r) + tenkaiHTML(r) + s3 + yomiHTML(r) + simHTML2(r) + storyHTML(r) + simHTML(r) + twinHTML(r)
     + s4 + prevHTML(r) + formHTML(r) + runHTML(r) + habitHTML(r) + gridHTML(r) + kimaHTML(r) + markHTML(r)
     + s5 + myKaimeHTML(r) + thirdHTML(r) + testHTML(r) + kumiHTML(r) + oddsHTML(r)
     + buyHTML(r);
@@ -3519,7 +3560,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "27146047c51f6623ab0c17312e6911a863b5f502c379bf15b2e3575c1b02a062";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-30-1800";
+const APPV = "2026-12-30-1900";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
