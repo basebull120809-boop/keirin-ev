@@ -3090,7 +3090,7 @@ function renderRace() {
     s3 = stepHTML(3, "展開", "主導権の読みで、決まり方と着順がどう変わるか"), s4 = stepHTML(4, "選手", "調子・位置ごとの成績・癖を見て、自分の印を付ける"),
     s5 = stepHTML(5, "買い目", "自分の印から組み立てて、オッズと当たる見込みで確かめる");
   if (S.easy) return top + ridersHTML(r) + s1 + naraHTML(r) + s2 + shudouHTML(r) + s3 + yomiHTML(r) + simHTML2(r) + storyHTML(r) + twinHTML(r)
-    + s4 + prevHTML(r) + markHTML(r) + s5 + myKaimeHTML(r) + thirdHTML(r) + testHTML(r) + kumiHTML(r)
+    + s4 + prevHTML(r) + markHTML(r) + s5 + myKaimeHTML(r) + thirdHTML(r) + testHTML(r) + kumiHTML(r) + (ex2HTML(r) ? `<div class="card" style="padding:0 0 4px">${ex2HTML(r)}</div>` : "")
     + `<button class="morebtn" data-easy="0">くわしいデータを見る（調子・走りの記録・癖・条件別・オッズ・研究など）</button>`;
   return top + ridersHTML(r) + checkHTML(r) + trendHTML(r) + aiHTML(r) + mitateHTML(r) + proHTML(r) + researchHTML(r) + rsmHTML(r) + s1 + naraHTML(r) + bankHTML(r) + s2 + shudouHTML(r) + tenkaiHTML(r) + s3 + yomiHTML(r) + simHTML2(r) + storyHTML(r) + simHTML(r) + twinHTML(r)
     + s4 + prevHTML(r) + formHTML(r) + runHTML(r) + habitHTML(r) + gridHTML(r) + kimaHTML(r) + markHTML(r)
@@ -3519,7 +3519,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "27146047c51f6623ab0c17312e6911a863b5f502c379bf15b2e3575c1b02a062";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-30-1745";
+const APPV = "2026-12-30-1800";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
