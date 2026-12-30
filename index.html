@@ -2545,13 +2545,20 @@ let EVI = null;
 const eviOf = x => { if (!EVI) return null; let t = String(x.term ?? ""); const n = parseFloat(t); if (!isNaN(n)) t = String(Math.trunc(n));
   return EVI.riders[`${String(x.name || "").replace(/[ 　]/g, "")}|${String(x.pref || "").replace(/　/g, "").trim()}|${t}`] || null; };
 const GCLS = { S: "g5", A: "g4", B: "g3", C: "g2", D: "g1" };
-function tenkaiFree(r, S0, c) {   // 展開不問度：主導権ラインごとの3着以内の割合のうち、一番悪い展開÷全体
+function tenkaiFree(r, S0, c) {   // 展開不問度：主導権ラインごとの3着以内の割合のうち、一番悪い展開÷全体（全員に付ける）
   const ix = S0.cars.indexOf(c); if (ix < 0) return null;
-  const all = (S0.fin[ix][0] + S0.fin[ix][1] + S0.fin[ix][2]) / S0.N; if (all < .25) return null;
+  const all = (S0.fin[ix][0] + S0.fin[ix][1] + S0.fin[ix][2]) / S0.N;
+  if (all <= 0) return { g: "D", txt: "どの展開でも3着以内はほぼなし" };
   const by = new Map(); for (const e of S0.scen.values()) { const g = by.get(e.i) || { n: 0, h: 0 }; g.n += e.n; for (const [k, v] of e.tri) if (k.split("-").map(Number).includes(c)) g.h += v; by.set(e.i, g); }
-  const rs = [...by].filter(([, g]) => g.n / S0.N >= .1).map(([i, g]) => [i, g.h / g.n]); if (rs.length < 2) return null;
+  let rs = [...by].filter(([, g]) => g.n / S0.N >= .1);
+  if (rs.length < 2) rs = [...by].filter(([, g]) => g.n / S0.N >= .03 && g.n >= 100);   // 展開が1つに偏ったレースは、3%以上の展開まで広げて比べる
+  if (rs.length < 2) return { g: "S", txt: "展開がほぼ1つに決まるレースで、展開による差はほとんど出ない" };
+  rs = rs.map(([i, g]) => [i, g.h / g.n]);
   const [wi, w] = rs.sort((a, b) => a[1] - b[1])[0], q = w / all;
-  return { g: q >= .92 ? "S" : q >= .86 ? "A" : q >= .72 ? "B" : q >= .6 ? "C" : "D", worst: r.tenkai[wi].line, w };   // 段階の区切りは、12/12〜14の1,097人の分布（上位1割・2割・中4割・2割・下位1割）
+  const g = q >= .92 ? "S" : q >= .86 ? "A" : q >= .72 ? "B" : q >= .6 ? "C" : "D";   // 段階の区切りは、12/12〜14の1,097人の分布（上位1割・2割・中4割・2割・下位1割）
+  const wl = r.tenkai[wi].line, fq = v => v >= .1 ? `10回に${Math.round(v * 10)}回` : `100回に${Math.round(v * 100)}回`;
+  const txt = g === "S" ? "どの展開でもほとんど崩れない" : `${wl.join("-")}${wl.length > 1 ? "ライン" : "番"}が前だと3着以内が${fq(w)}に落ちる（全体では${fq(all)}）`;
+  return { g, worst: wl, w, txt: txt + (all < .25 ? "。3着以内そのものが少ないので参考程度" : "") };
 }
 function eviRows(r, x, S0) {
   const v = eviOf(x), out = [], ten = (a, b) => `${b}回中${a}回`;
@@ -2559,7 +2566,7 @@ function eviRows(r, x, S0) {
   if (v?.maku) out.push([v.maku[0], "捲り届き力", `前を取れなかった${ten(v.maku[1], v.maku[2])}、捲って3着以内`]);
   if (v?.shigoto && x.pos === 2 && (x.lsize || 1) > 1) out.push([v.shigoto[0], "番手の仕事度", `番手で3着以内の${ten(v.shigoto[1], v.shigoto[2])}、前も残した`]);
   const tf = S0 ? tenkaiFree(r, S0, x.car) : null;
-  if (tf) out.push([tf.g, "展開不問度", tf.g === "S" ? "どの展開でもほとんど崩れない" : `${tf.worst.join("-")}${tf.worst.length > 1 ? "ライン" : "番"}が前だと3着以内が10回に${Math.round(tf.w * 10)}回に落ちる`]);
+  if (tf) out.push([tf.g, "展開不問度", tf.txt]);
   if (!out.length) return "";
   return `<div class="evr">${out.map(([g, n, t]) => `<span class="evc"><b class="evgr ${GCLS[g] || "g3"}">${g}</b>${n}<small>${t}</small></span>`).join("")}</div>`;
 }
@@ -3560,7 +3567,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "27146047c51f6623ab0c17312e6911a863b5f502c379bf15b2e3575c1b02a062";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-30-1900";
+const APPV = "2026-12-30-1915";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
