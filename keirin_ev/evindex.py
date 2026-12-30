@@ -3,6 +3,8 @@
   oshi   押し切り力   … 最終バックを先頭で通った（B）レースのうち、3着以内に残った割合
   maku   捲り届き力   … 自分が先頭（単騎含む）で、自分もラインもBを取れなかったレースのうち、捲りで3着以内に届いた割合
   shigoto 番手の仕事度 … 番手で自分が3着以内に来たとき、前（ラインの先頭）も3着以内に残した割合
+  sashi  差し強度     … 番手で、前（ラインの先頭）が3着以内に残ったレースのうち、前を抜いて先着した割合
+                        （前が粘る展開でも差し切れるか。前の強さはページ側で前の押し切り力と合わせて見る）
 
 直近1年で数え、5段階（S＝上位1割・A＝次の2割・B＝中ほど4割・C＝次の2割・D＝下位1割）にする。
 check()：1年目で指標を数え、2年目で同じ場面になったとき、Sの選手とDの選手で実際の割合が違うかを確かめる。
@@ -18,8 +20,8 @@ from .tenkai import _read
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 OUT = os.path.join(ROOT, "site", "ev_index.json")
-MIN = {"oshi": 5, "maku": 6, "shigoto": 5}
-NAMES = {"oshi": "押し切り力", "maku": "捲り届き力", "shigoto": "番手の仕事度"}
+MIN = {"oshi": 5, "maku": 6, "shigoto": 5, "sashi": 5}
+NAMES = {"oshi": "押し切り力", "maku": "捲り届き力", "shigoto": "番手の仕事度", "sashi": "差し強度"}
 
 
 def load():
@@ -46,6 +48,7 @@ def scenes(X):
         "oshi": (X.B & X["rank"].notna(), X["rank"] <= 3),
         "maku": (head & ~X.B & ~X.lineB & X["rank"].notna(), (X.kimarite == "捲") & (X["rank"] <= 3)),
         "shigoto": ((X.line_pos == 2) & (X.line_size >= 2) & (X["rank"] <= 3) & X.h_rank.notna(), X.h_rank <= 3),
+        "sashi": ((X.line_pos == 2) & (X.line_size >= 2) & X["rank"].notna() & (X.h_rank <= 3), X["rank"] < X.h_rank),
     }
 
 
