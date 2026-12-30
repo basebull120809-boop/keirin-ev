@@ -425,7 +425,7 @@ table.bkt td{white-space:normal;font-size:12px}table.bkt td:first-child{width:44
 </style>
 </head>
 <body>
-<div id="gate" style="position:fixed;inset:0;z-index:9999;background:#25292d;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;border-bottom:10px solid #3a9fd6">
+<div id="gate" style="display:none!important;position:fixed;inset:0;z-index:9999;background:#25292d;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;border-bottom:10px solid #3a9fd6">
   <form id="gateF" style="width:100%;max-width:340px;text-align:center">
     <div style="font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:34px;letter-spacing:.06em">EV BANK <span style="font-family:sans-serif;background:#c8961a;color:#1e2226;font-size:14px;font-weight:900;padding:2px 8px;border-radius:2px;vertical-align:6px;letter-spacing:.1em">競輪</span></div>
     <p style="margin:22px 0 14px;font-size:15px;line-height:1.7">このサイトは承認制です。<br>合言葉を入れてください。</p>
@@ -3519,7 +3519,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "27146047c51f6623ab0c17312e6911a863b5f502c379bf15b2e3575c1b02a062";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2026-12-30-1030";
+const APPV = "2026-12-30-1745";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
@@ -3538,17 +3538,7 @@ function start() {
     if (away && Date.now() - away > 60000 && !document.querySelector("select:focus")) { S.date = Y?.date; load(); checkAppVersion(); } });
 }
 const OWNER = "41cc2ec545c78cc909ac0a766e9ddd8a3f8fbdafedafdb9c99dc864be4270525";   // 持ち主の鍵：?owner=鍵 で一度開けば、その端末は合言葉を変えても聞かれない
-(async () => { let ok = null, ow = null; try { ok = localStorage.getItem("evb_gate"); ow = localStorage.getItem("evb_owner"); } catch (e) {}
-  const q = new URLSearchParams(location.search).get("owner");
-  if (q && await gateHash(q) === OWNER) { try { localStorage.setItem("evb_owner", OWNER); } catch (e) {} history.replaceState(null, "", location.pathname + location.hash); return start(); }
-  if (ow === OWNER || ok === GATE) return start();
-  document.getElementById("gateF").addEventListener("submit", async e => { e.preventDefault();
-    const raw = document.getElementById("gateI").value.trim();
-    const h = await gateHash(raw.normalize("NFKC").replace(/\s+/g, ""));   /* 全角・半角の空白やスペースの有無はどちらでも通す */
-    if (h === GATE) { try { localStorage.setItem("evb_gate", h); } catch (e) {} start(); }
-    else if (await gateHash(raw) === OWNER) { try { localStorage.setItem("evb_owner", OWNER); } catch (e) {} start(); }
-    else document.getElementById("gateE").textContent = "合言葉がちがいます"; });
-  document.getElementById("gateI").focus(); })();
+start();   /* 合言葉はなし（12/30〜）。合言葉の画面は start() で消す */
 </script>
 </body>
 </html>
