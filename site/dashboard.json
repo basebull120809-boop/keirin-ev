@@ -211,7 +211,7 @@
    }
   ]
  },
- "updated_at": "2026-12-30 09:00",
+ "updated_at": "2026-12-30 09:17",
  "picks": {
   "date": "2026-12-30",
   "races": [
@@ -506,7 +506,10 @@
     "race_no": 2,
     "deadline": "09:05",
     "judged_at": "08:59:09",
-    "result": null,
+    "result": {
+     "combo": "5-4-2",
+     "payout": 5800
+    },
     "bets": [],
     "invest": [],
     "ex": [],
@@ -518,7 +521,7 @@
       "odds": 2.8,
       "p": 0.2867,
       "ev": 0.626,
-      "hit": null
+      "hit": false
      },
      {
       "combo": "5=6",
@@ -526,11 +529,15 @@
       "odds": 3.5,
       "p": 0.2652,
       "ev": 0.724,
-      "hit": null
+      "hit": false
      }
     ],
     "wide": [],
-    "wide_result": null,
+    "wide_result": {
+     "combo": "2=4",
+     "payout": 530,
+     "all": "2=4・2=5・4=5"
+    },
     "tenkai": [],
     "pool": [],
     "hit4": [],
@@ -541,7 +548,7 @@
       "odds": 45.7,
       "p": 0.0242,
       "ev": 1.027,
-      "hit": null
+      "hit": false
      }
     ],
     "evr2": [],
@@ -552,9 +559,18 @@
     "evk2": [],
     "hit_side": [],
     "hit_side_kind": null,
-    "qn_result": null,
-    "ex_result": null,
-    "trio_result": null,
+    "qn_result": {
+     "combo": "4=5",
+     "payout": 1770
+    },
+    "ex_result": {
+     "combo": "5-4",
+     "payout": 1750
+    },
+    "trio_result": {
+     "combo": "2=4=5",
+     "payout": 1070
+    },
     "notes": [
      "1着が出るライン：5 が 56%",
      "上がり最速：3 北川大成（直近平均 11.0秒、2位と0.4秒差）",
@@ -3579,14 +3595,14 @@
   },
   "evr3": {
    "total": {
-    "stake": 154700,
+    "stake": 154800,
     "payout": 155600.0,
-    "roi": 1.0058,
-    "points": 1547,
+    "roi": 1.0052,
+    "points": 1548,
     "hits": 133,
-    "races": 1083,
+    "races": 1084,
     "race_hits": 133,
-    "days": 40
+    "days": 41
    },
    "daily": [
     {
@@ -4028,6 +4044,17 @@
      "race_hits": 5,
      "roi": 1.0204,
      "cum": 900.0
+    },
+    {
+     "date": "2026-12-30",
+     "stake": 100,
+     "payout": 0.0,
+     "points": 1,
+     "hits": false,
+     "races": 1,
+     "race_hits": 0,
+     "roi": 0.0,
+     "cum": 800.0
     }
    ]
   },
@@ -4574,14 +4601,14 @@
   },
   "qn": {
    "total": {
-    "stake": 1128400,
+    "stake": 1129300,
     "payout": 803750.0,
-    "roi": 0.7123,
-    "points": 1910,
+    "roi": 0.7117,
+    "points": 1912,
     "hits": 448,
-    "races": 801,
+    "races": 802,
     "race_hits": 448,
-    "days": 45
+    "days": 46
    },
    "daily": [
     {
@@ -5078,6 +5105,17 @@
      "race_hits": 9,
      "roi": 0.6599,
      "cum": -324650.0
+    },
+    {
+     "date": "2026-12-30",
+     "stake": 900,
+     "payout": 0.0,
+     "points": 2,
+     "hits": 0,
+     "races": 1,
+     "race_hits": 0,
+     "roi": 0.0,
+     "cum": -325550.0
     }
    ]
   },
@@ -5860,12 +5898,12 @@
   },
   "rec": {
    "total": {
-    "stake": 2336000,
+    "stake": 2336900,
     "payout": 1765650.0,
-    "roi": 0.7558,
-    "points": 6567,
+    "roi": 0.7556,
+    "points": 6569,
     "hits": 1059,
-    "races": 2040,
+    "races": 2041,
     "race_hits": 1042,
     "days": 36
    },
@@ -6257,27 +6295,27 @@
     },
     {
      "date": "2026-12-30",
-     "stake": 1000,
+     "stake": 1900,
      "payout": 1640.0,
-     "points": 2,
+     "points": 4,
      "hits": 1,
-     "races": 1,
+     "races": 2,
      "race_hits": 1,
-     "roi": 1.64,
-     "cum": -570350.0
+     "roi": 0.8632,
+     "cum": -571250.0
     }
    ]
   },
   "evr": {
    "total": {
-    "stake": 401800,
+    "stake": 401900,
     "payout": 338000.0,
-    "roi": 0.8412,
-    "points": 4018,
+    "roi": 0.841,
+    "points": 4019,
     "hits": 380,
-    "races": 1822,
+    "races": 1823,
     "race_hits": 350,
-    "days": 40
+    "days": 41
    },
    "daily": [
     {
@@ -6719,6 +6757,17 @@
      "race_hits": 13,
      "roi": 0.957,
      "cum": -63800.0
+    },
+    {
+     "date": "2026-12-30",
+     "stake": 100,
+     "payout": 0.0,
+     "points": 1,
+     "hits": false,
+     "races": 1,
+     "race_hits": 0,
+     "roi": 0.0,
+     "cum": -63900.0
     }
    ]
   },
