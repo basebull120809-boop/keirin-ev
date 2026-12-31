@@ -211,7 +211,7 @@
    }
   ]
  },
- "updated_at": "2026-12-31 10:24",
+ "updated_at": "2026-12-31 10:40",
  "picks": {
   "date": "2026-12-31",
   "races": [
@@ -1890,7 +1890,10 @@
     "race_no": 6,
     "deadline": "10:29",
     "judged_at": "10:23:31",
-    "result": null,
+    "result": {
+     "combo": "4-1-7",
+     "payout": 1090
+    },
     "bets": [],
     "invest": [],
     "ex": [],
@@ -1901,7 +1904,7 @@
       "odds": 3.1,
       "p": 0.2813,
       "ev": 0.75,
-      "hit": null
+      "hit": false
      },
      {
       "combo": "1=4=6",
@@ -1909,12 +1912,16 @@
       "odds": 4.9,
       "p": 0.1761,
       "ev": 0.742,
-      "hit": null
+      "hit": false
      }
     ],
     "qn": [],
     "wide": [],
-    "wide_result": null,
+    "wide_result": {
+     "combo": "1=4",
+     "payout": 120,
+     "all": "1=4・1=7・4=7"
+    },
     "tenkai": [],
     "pool": [],
     "hit4": [],
@@ -1927,9 +1934,18 @@
     "evk2": [],
     "hit_side": [],
     "hit_side_kind": null,
-    "qn_result": null,
-    "ex_result": null,
-    "trio_result": null,
+    "qn_result": {
+     "combo": "1=4",
+     "payout": 120
+    },
+    "ex_result": {
+     "combo": "4-1",
+     "payout": 220
+    },
+    "trio_result": {
+     "combo": "1=4=7",
+     "payout": 430
+    },
     "notes": [
      "1着が出るライン：4-1-6 が 83%",
      "上がり最速：7 市本隆司（直近平均 11.0秒、2位と0.9秒差）",
@@ -7742,12 +7758,12 @@
   },
   "trio": {
    "total": {
-    "stake": 2289000,
+    "stake": 2290000,
     "payout": 1691040.0,
-    "roi": 0.7388,
-    "points": 6054,
+    "roi": 0.7384,
+    "points": 6056,
     "hits": 765,
-    "races": 1714,
+    "races": 1715,
     "race_hits": 765,
     "days": 48
    },
@@ -8271,14 +8287,14 @@
     },
     {
      "date": "2026-12-31",
-     "stake": 3900,
+     "stake": 4900,
      "payout": 1950.0,
-     "points": 8,
+     "points": 10,
      "hits": 1,
-     "races": 4,
+     "races": 5,
      "race_hits": 1,
-     "roi": 0.5,
-     "cum": -597960.0
+     "roi": 0.398,
+     "cum": -598960.0
     }
    ]
   },
@@ -8334,12 +8350,12 @@
   },
   "rec": {
    "total": {
-    "stake": 2417400,
+    "stake": 2418400,
     "payout": 1829320.0,
-    "roi": 0.7567,
-    "points": 6794,
+    "roi": 0.7564,
+    "points": 6796,
     "hits": 1090,
-    "races": 2108,
+    "races": 2109,
     "race_hits": 1073,
     "days": 37
    },
@@ -8742,14 +8758,14 @@
     },
     {
      "date": "2026-12-31",
-     "stake": 4900,
+     "stake": 5900,
      "payout": 3000.0,
-     "points": 10,
+     "points": 12,
      "hits": 2,
-     "races": 5,
+     "races": 6,
      "race_hits": 2,
-     "roi": 0.6122,
-     "cum": -588080.0
+     "roi": 0.5085,
+     "cum": -589080.0
     }
    ]
   },
