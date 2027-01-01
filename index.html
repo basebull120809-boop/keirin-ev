@@ -803,7 +803,12 @@ function judgeHTML(r) {
   const wrap = b => `<div class="card jd"><div class="jdh">今の買い目 <small>締切6分前のオッズで判定</small></div>${b}</div>`;
   if (!L) return Y.date === nowJST().date ? wrap(`<div class="note" style="margin:0">${tm ? tm + " ごろ" : "締切6分前"}に判定して、ここに買い目を出します。</div>`) : "";
   const ks = [L.rec, L.rec2].filter((k, i, a) => k && a.indexOf(k) === i && (L[k] || []).length);
-  if (!ks.length) return wrap(`<div class="note" style="margin:0">${L.status === "wait" ? `判定待ちです（${tm ? tm + " ごろ" : "締切6分前"}）。` : `このレースは買い目なし（見送り）${L.reason ? "：" + esc(L.reason) : ""}。`}</div>`);
+  const xr0 = resOf(r), pro = L.pro || [];
+  const proH = pro.length ? `<div class="jdk" style="margin-top:12px;border-top:2px solid var(--navy);padding-top:8px"><span class="jkn">プロの読み</span><span class="jkd">2車単（1着→2着の順番どおり）・試験中・各100円</span></div>
+    ${pro.map(b => { const hit = xr0 && `${xr0.first}-${xr0.second}` === String(b.combo);
+      return `<div class="jdr${hit ? " hit" : ""}"><span class="cs">${String(b.combo).split("-").map(c => car(c, "md")).join("<i>▶</i>")}</span><span class="jst"><b>${yen(+b.stake)}</b></span><span class="jod">${(+b.odds).toFixed(1)}<small>倍</small></span><span class="jp">見込み ${pct(+b.p, 1)}<br>期待値 ${(+b.ev).toFixed(2)}${hit ? `<br><b class="hitm">的中 ${yen(+b.stake / 100 * +xr0.ex_payout)}</b>` : xr0 ? "<br>外れ" : ""}</span></div>`; }).join("")}
+    <div class="note" style="margin:6px 0 0">ラインの位置・人気・年齢・得点・脚質とオッズから、市場より来やすいと見た2車単（30倍以下・期待値1.1以上）。2026年の確認では1,415点・回収111%（95%区間90〜133%）。確定オッズで選んだ数字なので、締切6分前のオッズで選んだこの買い目の実績を数えて、続くかを確かめ中。収支には入れていません。</div>` : "";
+  if (!ks.length) return wrap(`<div class="note" style="margin:0">${L.status === "wait" ? `判定待ちです（${tm ? tm + " ごろ" : "締切6分前"}）。` : `このレースは買い目なし（見送り）${L.reason ? "：" + esc(L.reason) : ""}。`}</div>${proH}`);
   const x = resOf(r), RK = { qn: "qn_combo", trio: "trio_combo", ex: "ex_combo" }, PK = { qn: "qn_payout", trio: "trio_payout", ex: "ex_payout" };
   const norm = (k, c) => k === "ex" ? String(c) : String(c).split(/[=-]/).map(Number).sort((a, b) => a - b).join("=");
   const go = (L.invest || []).length > 0;
@@ -815,7 +820,7 @@ function judgeHTML(r) {
         <span class="jst"><b>${yen(+b.stake)}</b></span><span class="jod">${(+b.odds).toFixed(1)}<small>倍</small></span><span class="jp">見込み ${pct(+b.p, 0)}${loss ? '<br><b class="dn">当たっても損</b>' : ""}${hit ? `<br><b class="hitm">的中 ${yen((+b.stake || 0) / 100 * pay)}</b>` : ""}</span></div>`; }).join("");
     const res = x ? (win && bs.some(b => norm(k, b.combo) === win) ? `<div class="jres hit">的中：払戻 ${yen(bs.filter(b => norm(k, b.combo) === win).reduce((s, b) => s + (+b.stake || 0) / 100 * pay, 0))}（購入 ${yen(tot)}）</div>` : `<div class="jres">外れ（結果 ${esc(x[RK[k]] || "")}）</div>`) : "";
     return `<div class="jdk"><span class="jkn">${KN[k]?.[0] || k}</span><span class="jkd">${KN[k]?.[1] || ""}</span><span class="jkt">${bs.length}点・${yen(tot)}・当たる見込み ${pct(Hp, 0)}</span></div>${rows}${res}`; }).join("");
-  return wrap(`<div class="jds ${go ? "go" : ""}">${go ? "勝負" : "見送り推奨（予想として表示）"}</div>${blocks}${L.rec_reason ? `<div class="note" style="margin:6px 0 0">${esc(L.rec_reason)}</div>` : ""}`);
+  return wrap(`<div class="jds ${go ? "go" : ""}">${go ? "勝負" : "見送り推奨（予想として表示）"}</div>${blocks}${L.rec_reason ? `<div class="note" style="margin:6px 0 0">${esc(L.rec_reason)}</div>` : ""}${proH}`);
 }
 /* 直前：締切6分前のオッズとAI（予習）の見方の差 */
 function liveHTML(r) {
@@ -3610,7 +3615,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "27146047c51f6623ab0c17312e6911a863b5f502c379bf15b2e3575c1b02a062";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2027-01-01-0945";
+const APPV = "2027-01-01-1030";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}

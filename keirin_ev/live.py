@@ -250,6 +250,18 @@ def _judge_hit(date, venue, rid, dl, t, day, html, ent, od, his, X, P_res, wind=
         qno, tro = dict(_oq[["combo", "odds"]].values), dict(_ot[["combo", "odds"]].values)
     except Exception as e:
         print("2車複・3連複のオッズを読めず", rid, e, flush=True)
+    pro_bets = []
+    try:                                          # プロの読み（試験中・2027-01-01）：2車単で市場より来やすいと見た目（紙上の記録・収支外）
+        from . import proex
+        _ox = kdreams.parse_odds_exacta(kdreams.soup(html), rid)
+        if len(_ox):
+            fo = day / "odds_live_exacta.csv.gz"
+            _ox.assign(taken_at=t.strftime("%H:%M:%S")).to_csv(fo, mode="a", index=False, compression="gzip",
+                                                               header=not fo.exists())
+            pro_bets = [dict(base, **b, kind="pro", rec=False)
+                        for b in proex.plan(ent, dict(_ox[["combo", "odds"]].values), len(ent), kdreams.BANK.get(venue, 400))]
+    except Exception as e:
+        print("プロの読みの作成失敗", rid, e, flush=True)
     cars = X["T"].cars[0]
     bets, reason, rec, why, mi, mi_why, rec2 = [], "", None, "", None, "", None
     if P_res is None:
@@ -367,6 +379,7 @@ def _judge_hit(date, venue, rid, dl, t, day, html, ent, od, his, X, P_res, wind=
                                 names={int(c): str(nm) for c, nm in zip(ent["car"], ent["name"])},
                                 n_bets=sum(1 for b in bets if b.get("rec")), n_invest=0, rec=rec, rec2=rec2, rec_reason=why, fc=fc,
                                 mi=mi, mi_reason=mi_why, cand={}, reason=reason), ensure_ascii=False) + "\n")
+    bets += pro_bets
     if bets:
         f = day / "bets.csv"
         new = pd.DataFrame(bets)
@@ -374,7 +387,7 @@ def _judge_hit(date, venue, rid, dl, t, day, html, ent, od, his, X, P_res, wind=
             old = pd.read_csv(f, dtype={"race_id": str}, on_bad_lines="skip")
             new = pd.concat([old, new], ignore_index=True)
         new.to_csv(f, index=False)
-    return [b for b in bets if b["kind"] not in ("evr2", "evr3", "evk2", "evk3")], ent, notes
+    return [b for b in bets if b["kind"] not in ("evr2", "evr3", "evk2", "evk3", "pro")], ent, notes
 
 
 _VWIND = None
@@ -1121,7 +1134,7 @@ def paper_results():
             r[c] = np.nan
     b = b.merge(r[["race_id", "win", "tri_payout", "ex_combo", "ex_payout", "trio_combo", "trio_payout",
                    "qn_combo", "qn_payout", "wide_combos", "wide_payouts"]], on="race_id", how="left")
-    is_ex, is_trio, is_qn = b["kind"].isin(["ex", "tenkai", "ex_z", "tenkai_z", "ex_m"]), b["kind"].isin(["trio", "pool", "hit4", "trio_z", "evr3", "evr3x", "evk3", "trio_m", "hit3"]), b["kind"].isin(["qn", "qn_z", "evr2", "evr2x", "evk2", "cmp2", "qn_m", "hit2"])   # tenkai は2車単、pool・evr3 は3連複、evr2・cmp2 は2車複
+    is_ex, is_trio, is_qn = b["kind"].isin(["ex", "tenkai", "ex_z", "tenkai_z", "ex_m", "pro"]), b["kind"].isin(["trio", "pool", "hit4", "trio_z", "evr3", "evr3x", "evk3", "trio_m", "hit3"]), b["kind"].isin(["qn", "qn_z", "evr2", "evr2x", "evk2", "cmp2", "qn_m", "hit2"])   # tenkai は2車単、pool・evr3 は3連複、evr2・cmp2 は2車複
     target = np.where(is_ex, b["ex_combo"], np.where(is_trio, b["trio_combo"],
                       np.where(is_qn, b["qn_combo"], b["win"])))
     pay = np.where(is_ex, b["ex_payout"], np.where(is_trio, b["trio_payout"],

@@ -115,7 +115,7 @@ def day_races(pb, last):
                           tenkai=_bl(g, "tenkai"), pool=_bl(g, "pool"), hit4=_bl(g, "hit4"),
                           evr3=_bl(g, "evr3"), evr2=_bl(g, "evr2"), cmp2=_bl(g, "cmp2"),
                           evr3x=_bl(g, "evr3x"), evr2x=_bl(g, "evr2x"),
-                          evk3=_bl(g, "evk3"), evk2=_bl(g, "evk2"),
+                          evk3=_bl(g, "evk3"), evk2=_bl(g, "evk2"), pro=_bl(g, "pro"),
                           hit_side=_bl(g, "hit2") or _bl(g, "hit3"),
                           hit_side_kind="qn" if (g["kind"] == "hit2").any() else "trio" if (g["kind"] == "hit3").any() else None,
                           **_mi(g),
