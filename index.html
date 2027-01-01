@@ -652,7 +652,7 @@ function renderAll() {
   const off = VENUES.filter(v => !vs.includes(v));
   return `${Y.date < n.date ? `<div class="banner">${fmtDate(Y.date)} のレースです（今日の予習はまだできていません）。</div>` : ""}${condHTML()}
     ${heroHTML(vs, rs)}
-    <div class="vgrid">${cards}</div>${anabaDayHTML()}${dayReviewHTML()}
+    <div class="vgrid">${cards}</div>${jishinDayHTML()}${dayReviewHTML()}
     <details class="card" style="padding:12px 16px;margin-top:14px"><summary>印の見方</summary><div class="note">
       <b>予習表示</b>＝前日夜の予想（オッズなし）。<b>予習・直前</b>＝当日。締切6分前の判定が済んだレースは、オッズとの差の印も出ます。<br>
       <b>荒れ傾向</b>＝6割以上のレースが「荒れ・大荒れ」。<b>本命堅め</b>＝4割以上が「固い」。緑の線＝次に締切が来る場。</div></details>
@@ -1750,6 +1750,30 @@ function anabaDayHTML() {
   return `<div class="card" style="padding:12px 16px;margin-top:14px"><div class="h2">今日の穴の狙い目 <small>2車単 ${rows.length}点</small></div>${li}
     ${done ? `<div class="note" style="margin-top:6px">ここまで ${done}点で的中${hit}・回収 ${Math.round(pay / done)}%</div>` : ""}
     <div class="note"><small>${anabaStat()}</small></div></div>`;
+}
+
+/* ---- 今日の自信のあるレース：本命（オッズ、なければAI）の1着の見込みが55%以上のレース ---- */
+const JISHIN_MIN = .55;
+function jishinDayHTML() {
+  if (!Y) return "";
+  const n = nowJST(), rows = [];
+  for (const r of races()) {
+    if (r.noNara) continue;
+    const { src, W } = winP(r), [c, p] = [...W].sort((a, b) => b[1] - a[1])[0] || [];
+    if (c != null && p >= JISHIN_MIN) rows.push({ r, c: +c, p, src, x: r.riders.find(z => z.car === +c) });
+  }
+  if (!rows.length) return "";
+  rows.sort((a, b) => (a.r.deadline || "").localeCompare(b.r.deadline || ""));
+  let done = 0, win = 0, in3 = 0;
+  const li = rows.map(({ r, c, p, src, x }) => {
+    const xr = resOf(r), fs = xr ? [+xr.first, +xr.second, +xr.third] : null, k = fs ? fs.indexOf(c) : -1;
+    if (fs) { done++; if (k === 0) win++; if (k >= 0) in3++; }
+    const res = fs ? (k === 0 ? '<b class="hitm">1着</b>' : k > 0 ? `<b>${k + 1}着</b>` : '<b class="muted">着外</b>')
+      : (Y.date === n.date && r.deadline && r.deadline <= n.hm ? '<b class="muted">結果待ち</b>' : "");
+    return `<a class="trr" href="#race/${Y.date}/${encodeURIComponent(r.venue)}/${r.race_no}" style="text-decoration:none;color:inherit"><span>${esc(r.venue)} ${r.race_no % 100}R ${esc(r.deadline || "")}　${car(c)} ${esc((x?.name || "").slice(0, 4))}　1着 ${pct(p, 0)}${src === "ai" ? "<small>（AI）</small>" : ""}</span>${res}</a>`; }).join("");
+  return `<div class="card" style="padding:12px 16px;margin-top:14px"><div class="h2">今日の自信のあるレース <small>${rows.length}R</small></div>${li}
+    ${done ? `<div class="note" style="margin-top:6px">ここまで ${done}Rで本命の1着 ${win}R・3着以内 ${in3}R</div>` : ""}
+    <div class="note"><small>本命の1着の見込みが55%以上のレース（オッズが出ていればオッズから、なければAIから）。12/20〜1/1の146Rでは、AIの本命が1着 96R（66%）・3着以内 133R（91%）でした。当たりやすい分、配当は低めです。</small></div></div>`;
 }
 
 /* ---- 自分で予想する流れ：①並び ②主導権 ③展開 ④選手（自分の印） ⑤買い目（自分の印から） ---- */
