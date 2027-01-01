@@ -211,6 +211,56 @@ def _hit_plan_axis(probs, odds, kind, cars):
     return a
 
 
+HIT_OSAE_MAX = 2     # 2027-01-01 本人の希望「本線＋崩れの押さえ」：本線の軸が飛んだ形を、確率の高い順に最大2点・各100円
+#   過去2年（確定の3連複オッズ・人気上位2点を本線とした検証）で、押さえの目の回収は72〜77%。本線（74〜75%）と同じくらいで、
+#   回収率は下げずに、軸が飛んだときの取りこぼしを減らす（岸和田8R 1=3=5 のような決着）
+
+
+def _hit_osae(probs, odds, kind, main):
+    """本線の全部の目に入っている車（軸）ごとに、その車を含まない確率の高い目を押さえる（最大 HIT_OSAE_MAX 点・各100円）"""
+    from .pools import _key
+    sets = [set(str(b["combo"]).split("=")) for b in main]
+    if not sets:
+        return []
+    axis = set.intersection(*sets)
+    if not axis:
+        return []
+    have = {_key(b["combo"]) for b in main}
+    dr = HIT_DRIFT_BY.get(kind, HIT_DRIFT)
+    ranked = sorted(((p, c) for c, p in probs.items() if p > 0), reverse=True)
+    out = []
+    for a in sorted(axis, key=lambda x: -sum(p for c, p in probs.items() if x in c.split("="))):
+        for p, c in ranked:
+            if a in c.split("=") or c in have:
+                continue
+            o = odds.get(c)
+            try:
+                o = float(o)
+            except (TypeError, ValueError):
+                continue
+            if o <= 0:
+                continue
+            out.append(dict(combo=c, stake=100, odds=o, p=round(p, 5), ev=round(p * o * dr, 3), role="押さえ"))
+            have.add(c)
+            break
+        if len(out) >= HIT_OSAE_MAX:
+            break
+    if len(out) < HIT_OSAE_MAX and out:            # 軸が1人だけのときは、その軸を含まない2番目の目も押さえる
+        a = [x for x in axis][0] if len(axis) == 1 else None
+        if a:
+            for p, c in ranked:
+                if a in c.split("=") or c in have:
+                    continue
+                try:
+                    o = float(odds.get(c))
+                except (TypeError, ValueError):
+                    continue
+                if o > 0:
+                    out.append(dict(combo=c, stake=100, odds=o, p=round(p, 5), ev=round(p * o * dr, 3), role="押さえ"))
+                    break
+    return out
+
+
 def _hit_stakes(pl):
     """100円単位で払戻がそろう配分。無理なら確率の低い目から外す（2点未満になれば None）"""
     from .scenario import guard_stakes
@@ -309,6 +359,13 @@ def _judge_hit(date, venue, rid, dl, t, day, html, ent, od, his, X, P_res, wind=
             if go:
                 for pl, st, _ in go:
                     bets += [dict(base, **b, kind=pl["kind"], rec=True) for b in st]
+                    try:                          # 本線＋崩れの押さえ（2027-01-01 本人の希望）
+                        osa = _hit_osae(qp if pl["kind"] == "qn" else tp, qno if pl["kind"] == "qn" else tro, pl["kind"], st)
+                        bets += [dict(base, **b, kind=pl["kind"], rec=True) for b in osa]
+                        if osa:
+                            go[0] = (go[0][0], go[0][1], go[0][2] + f"＋押さえ{len(osa)}点（軸が飛んだ形・各100円）")
+                    except Exception as e:
+                        print("押さえの作成失敗", rid, e, flush=True)
                 rec = go[0][0]["kind"]; rec2 = go[1][0]["kind"] if len(go) > 1 else None
                 why = "予想：" + "／".join(t for _, _, t in go)
             elif ng:

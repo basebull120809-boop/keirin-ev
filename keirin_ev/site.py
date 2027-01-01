@@ -47,6 +47,8 @@ def _bl(g, kind):
     for b in g[g["kind"] == kind].itertuples():
         d = dict(combo=b.combo, stake=int(b.stake), odds=float(b.odds), p=float(b.p), ev=float(b.ev),
                  hit=None if b.hit != b.hit else bool(b.hit))
+        if isinstance(getattr(b, "role", None), str):
+            d["role"] = b.role
         if kind == "pool" and getattr(b, "ratio", None) == getattr(b, "ratio", None) and getattr(b, "ratio", None) is not None:
             d["ratio"] = float(b.ratio)
         if kind == "hit4" and getattr(b, "synth", None) == getattr(b, "synth", None) and getattr(b, "synth", None) is not None:

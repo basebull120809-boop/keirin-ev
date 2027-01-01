@@ -181,7 +181,7 @@ details[open]>summary::before{content:"－ "}
 .jdk{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:6px 0 4px}.jkn{font-size:20px;font-weight:900}.jkd{font-size:11px;color:var(--mute)}.jkt{font-size:12px;margin-left:auto}
 .jdr{display:grid;grid-template-columns:1fr auto auto auto;gap:10px;align-items:center;padding:6px 4px;border-top:1px solid var(--card2)}.jdr.hit{background:var(--red2);border-radius:6px}
 .jdr .cs i{font-style:normal;margin:0 3px;color:var(--mute)}.jod{font-family:var(--num);font-weight:700}.jp{font-size:11px;text-align:right}
-.jres{margin-top:6px;font-weight:700;font-size:13px}.jres.hit{color:var(--red)}
+.jrole{display:inline-block;margin-left:6px;font-size:10px;font-weight:900;color:#fff;background:var(--navy);border-radius:3px;padding:0 5px;vertical-align:middle}.jres{margin-top:6px;font-weight:700;font-size:13px}.jres.hit{color:var(--red)}
 .hj{border:2px solid var(--navy);padding:12px 14px}.hjr,.hjf{display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-top:1px solid var(--card2)}.hjl{flex:0 0 56px;font-weight:900;font-size:13px}.hjc{display:flex;flex-wrap:wrap;gap:4px 10px}.hjp{white-space:nowrap;font-size:13px}.hjp b{margin:0 2px}.hjp small{color:var(--mute);font-size:10px;margin-right:3px}.hju{margin:8px 0 0;padding-left:18px;font-size:13px;line-height:1.6}.hjf{font-size:13px}
 .res{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--card2);border-radius:6px;padding:10px 12px;margin-bottom:12px}
 .res.hit{background:var(--red2);box-shadow:inset 0 0 0 2px var(--red)}
@@ -817,7 +817,7 @@ function judgeHTML(r) {
     const bs = L[k], tot = bs.reduce((s, b) => s + (+b.stake || 0), 0), Hp = bs.reduce((s, b) => s + (+b.p || 0), 0);
     const win = x && x[RK[k]] ? norm(k, x[RK[k]]) : null, pay = x ? +x[PK[k]] : 0;
     const rows = bs.map(b => { const hit = win && norm(k, b.combo) === win, back = (+b.stake || 0) * (+b.odds || 0), loss = back > 0 && back < tot;
-      return `<div class="jdr${hit ? " hit" : ""}"><span class="cs">${String(b.combo).split(/([=-])/).map(t => /^\d+$/.test(t) ? car(t, "md") : `<i>${t === "-" ? "▶" : "="}</i>`).join("")}</span>
+      return `<div class="jdr${hit ? " hit" : ""}"><span class="cs">${String(b.combo).split(/([=-])/).map(t => /^\d+$/.test(t) ? car(t, "md") : `<i>${t === "-" ? "▶" : "="}</i>`).join("")}${b.role ? `<span class="jrole">${esc(b.role)}</span>` : ""}</span>
         <span class="jst"><b>${yen(+b.stake)}</b></span><span class="jod">${(+b.odds).toFixed(1)}<small>倍</small></span><span class="jp">見込み ${pct(+b.p, 0)}${loss ? '<br><b class="dn">当たっても損</b>' : ""}${hit ? `<br><b class="hitm">的中 ${yen((+b.stake || 0) / 100 * pay)}</b>` : ""}</span></div>`; }).join("");
     const res = x ? (win && bs.some(b => norm(k, b.combo) === win) ? `<div class="jres hit">的中：払戻 ${yen(bs.filter(b => norm(k, b.combo) === win).reduce((s, b) => s + (+b.stake || 0) / 100 * pay, 0))}（購入 ${yen(tot)}）</div>` : `<div class="jres">外れ（結果 ${esc(x[RK[k]] || "")}）</div>`) : "";
     return `<div class="jdk"><span class="jkn">${KN[k]?.[0] || k}</span><span class="jkd">${KN[k]?.[1] || ""}</span><span class="jkt">${bs.length}点・${yen(tot)}・当たる見込み ${pct(Hp, 0)}</span></div>${rows}${res}`; }).join("");
@@ -3657,7 +3657,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "27146047c51f6623ab0c17312e6911a863b5f502c379bf15b2e3575c1b02a062";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2027-01-01-1500";
+const APPV = "2027-01-01-1530";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
