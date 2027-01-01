@@ -182,6 +182,7 @@ details[open]>summary::before{content:"－ "}
 .jdr{display:grid;grid-template-columns:1fr auto auto auto;gap:10px;align-items:center;padding:6px 4px;border-top:1px solid var(--card2)}.jdr.hit{background:var(--red2);border-radius:6px}
 .jdr .cs i{font-style:normal;margin:0 3px;color:var(--mute)}.jod{font-family:var(--num);font-weight:700}.jp{font-size:11px;text-align:right}
 .jres{margin-top:6px;font-weight:700;font-size:13px}.jres.hit{color:var(--red)}
+.hj{border:2px solid var(--navy);padding:12px 14px}.hjr,.hjf{display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-top:1px solid var(--card2)}.hjl{flex:0 0 56px;font-weight:900;font-size:13px}.hjc{display:flex;flex-wrap:wrap;gap:4px 10px}.hjp{white-space:nowrap;font-size:13px}.hjp b{margin:0 2px}.hjp small{color:var(--mute);font-size:10px;margin-right:3px}.hju{margin:8px 0 0;padding-left:18px;font-size:13px;line-height:1.6}.hjf{font-size:13px}
 .res{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--card2);border-radius:6px;padding:10px 12px;margin-bottom:12px}
 .res.hit{background:var(--red2);box-shadow:inset 0 0 0 2px var(--red)}
 .live{background:var(--card2);border-radius:6px;padding:10px 12px;margin-top:12px;font-size:13px}
@@ -821,6 +822,47 @@ function judgeHTML(r) {
     const res = x ? (win && bs.some(b => norm(k, b.combo) === win) ? `<div class="jres hit">的中：払戻 ${yen(bs.filter(b => norm(k, b.combo) === win).reduce((s, b) => s + (+b.stake || 0) / 100 * pay, 0))}（購入 ${yen(tot)}）</div>` : `<div class="jres">外れ（結果 ${esc(x[RK[k]] || "")}）</div>`) : "";
     return `<div class="jdk"><span class="jkn">${KN[k]?.[0] || k}</span><span class="jkd">${KN[k]?.[1] || ""}</span><span class="jkt">${bs.length}点・${yen(tot)}・当たる見込み ${pct(Hp, 0)}</span></div>${rows}${res}`; }).join("");
   return wrap(`<div class="jds ${go ? "go" : ""}">${go ? "勝負" : "見送り推奨（予想として表示）"}</div>${blocks}${L.rec_reason ? `<div class="note" style="margin:6px 0 0">${esc(L.rec_reason)}</div>` : ""}${proH}`);
+}
+/* ---- 予想の補助：着順ごとの候補（2着・3着は広めに）・本命ラインが崩れたとき・3番手の2着・買い目の幅の目安 ---- */
+function hojoHTML(r) {
+  if (r.noNara) return "";
+  const P = pickProbs(r); if (!P.p.size) return "";
+  const O = P.O, R = r.riders, L = new Map(R.map(x => [x.car, x]));
+  const Q = new Map(); if (O) { let z = 0; for (const [k, o] of O.o) if (o > 0) { Q.set(k, 1 / o); z += 1 / o; } for (const [k, v] of Q) Q.set(k, v / z); }
+  const K = mp => [...mp].map(([k, v]) => [k.split("-").map(Number), v]), Pk = K(P.p), Qk = K(Q);
+  const at = (ks, i) => { const m = new Map(); for (const [k, v] of ks) m.set(k[i], (m.get(k[i]) || 0) + v); return m; };
+  const S = (ks, f) => ks.reduce((a, [k, v]) => a + (f(k) ? v : 0), 0);
+  const P1 = at(Pk, 0), P2 = at(Pk, 1), P3 = at(Pk, 2), Q1 = at(Qk, 0), Q2 = at(Qk, 1), Q3 = at(Qk, 2);
+  const posT = c => { const x = L.get(c); return !x ? "" : (x.lsize || 1) <= 1 ? "単騎" : ["先頭", "番手", "3番手", "4番手"][x.pos - 1] || "後ろ"; };
+  const nm = c => `${car(c)}<b>${esc((L.get(c)?.name || "").slice(0, 4))}</b><small>${posT(c)}</small>`;
+  const vs = (p, q) => Qk.length && q != null ? (p - q >= .04 ? ' <span class="up">人気より上</span>' : q - p >= .04 ? ' <span class="dn">人気より下</span>' : "") : "";
+  const list = (M, MQ, th, mn, mx) => { const s = [...M].sort((a, b) => b[1] - a[1]); const o = s.filter(([, v], i) => i < mn || v >= th).slice(0, mx); return o.map(([c, v]) => ({ c, v, q: MQ.get(c) })); };
+  const c1 = list(P1, Q1, .15, 1, 3), c2 = list(P2, Q2, .10, 3, 5), c3 = list(P3, Q3, .10, 4, 6);
+  const row = (lab, cs) => `<div class="hjr"><span class="hjl">${lab}</span><span class="hjc">${cs.map(y => `<span class="hjp">${nm(y.c)} ${pct(y.v, 0)}${vs(y.v, y.q)}</span>`).join("")}</span></div>`;
+  // 本命ライン：1着が出る見込みがいちばん高いライン
+  const lines = [...new Set(R.filter(x => (x.lsize || 1) > 1).map(x => x.line))].map(l => R.filter(x => x.line === l).sort((a, b) => a.pos - b.pos).map(x => x.car));
+  const out = [];
+  if (lines.length) {
+    const main = [...lines].sort((a, b) => S(Pk, k => b.includes(k[0])) - S(Pk, k => a.includes(k[0])))[0];
+    const gone = k => !k.some(c => main.includes(c)), pc = S(Pk, gone), qc = Qk.length ? S(Qk, gone) : null;
+    const sub = Pk.filter(([k]) => gone(k)), z = sub.reduce((a, [, v]) => a + v, 0);
+    let t = `<b>本命の ${main.join("-")} ラインが全員4着以下になる見込み ${pct(pc, 0)}</b>${qc != null ? `（人気 ${pct(qc, 0)}）` : ""}。`;
+    if (z > 0) { const w1 = [...at(sub, 0)].sort((a, b) => b[1] - a[1]).slice(0, 2), w2 = [...at(sub, 1)].sort((a, b) => b[1] - a[1]).slice(0, 3);
+      t += `崩れたときの1着は ${w1.map(([c, v]) => `${c}番（${pct(v / z, 0)}）`).join("・")}、2着は ${w2.map(([c, v]) => `${c}番（${pct(v / z, 0)}）`).join("・")}。`; }
+    out.push(t);
+    const mm = main.filter(c => P1.has(c)), sp = S(Pk, k => main.includes(k[0]) && !main.includes(k[1]));
+    if (mm.length) out.push(`${main[0]}番のラインから1着が出ても、2着が別のラインになる見込みは ${pct(sp / Math.max(S(Pk, k => main.includes(k[0])), 1e-9), 0)}。${sp / Math.max(S(Pk, k => main.includes(k[0])), 1e-9) >= .4 ? "<b>2着はライン外まで広げたい</b>。" : "2着は同じラインが中心。"}`);
+    for (const l of lines.filter(l => l.length >= 3)) { const th = l[2], p = P2.get(th) || 0, q = Q2.get(th);
+      out.push(`${l.join("-")} ラインの3番手 ${th}番 ${esc((L.get(th)?.name || "").slice(0, 4))} が2着：${pct(p, 0)}${q != null ? `（人気 ${pct(q, 0)}）` : ""}。${p >= .12 ? "<b>2着の候補に入れたい</b>。" : "2着は薄め、3着までなら " + pct(P3.get(th) || 0, 0) + "。"}`); }
+  }
+  // 買い目の幅の目安（3連単フォーメーション）
+  const A = c1.slice(0, 2).map(y => y.c), B = c2.slice(0, 4).map(y => y.c), C = c3.slice(0, 5).map(y => y.c);
+  let n = 0, hp = 0, hq = 0; for (const a of A) for (const b of B) for (const c of C) if (a !== b && b !== c && a !== c) { n++; const k = `${a}-${b}-${c}`; hp += P.p.get(k) || 0; hq += Q.get(k) || 0; }
+  const fm = `<div class="hjf"><span class="hjl">幅の目安</span><span>3連単 <b>${A.join("・")} → ${B.join("・")} → ${C.join("・")}</b>（${n}点）：当たる見込み ${pct(hp, 0)}${Qk.length ? `・人気では ${pct(hq, 0)}` : ""}</span></div>`;
+  return `<div class="card hj"><div class="jdh">予想の補助 <small>${esc(P.src)}から・2着と3着は広めに</small></div>
+    ${row("1着", c1)}${row("2着", c2)}${row("3着", c3)}${fm}
+    ${out.length ? `<ul class="hju">${out.map(t => `<li>${t}</li>`).join("")}</ul>` : ""}
+    <div class="note" style="margin:6px 0 0">%はその着順に来る見込み。「人気より上・下」はオッズの見込みと4ポイント以上違うもの。ライン崩れ・3番手の2着は、過去2年の検証では市場もほぼ正しく見ていて、それだけで儲かる形ではありません。読みの材料として使ってください。</div></div>`;
 }
 /* 直前：締切6分前のオッズとAI（予習）の見方の差 */
 function liveHTML(r) {
@@ -3181,7 +3223,7 @@ function renderRace() {
   if (!S.venue || !venuesOf().includes(S.venue)) return renderAll();
   const r = raceOf(S.venue, S.rno);
   if (!r) return `<div class="empty">レースが見つかりません</div>`;
-  const top = judgeHTML(r) + easyBar() + reviewHTML(r) + keysHTML(r) + kimeHTML(r) + anabaHTML(r) + youngHTML(r) + ketsuronHTML(r) + replayHTML(r);
+  const top = judgeHTML(r) + hojoHTML(r) + easyBar() + reviewHTML(r) + keysHTML(r) + kimeHTML(r) + anabaHTML(r) + youngHTML(r) + ketsuronHTML(r) + replayHTML(r);
   const s1 = stepHTML(1, "並びとライン", "どのラインが強く、誰が誰の後ろにいるか"), s2 = stepHTML(2, "主導権", "誰が前に出て、誰が叩きに来るか"),
     s3 = stepHTML(3, "展開", "主導権の読みで、決まり方と着順がどう変わるか"), s4 = stepHTML(4, "選手", "調子・位置ごとの成績・癖を見て、自分の印を付ける"),
     s5 = stepHTML(5, "買い目", "自分の印から組み立てて、オッズと当たる見込みで確かめる");
@@ -3615,7 +3657,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "27146047c51f6623ab0c17312e6911a863b5f502c379bf15b2e3575c1b02a062";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2027-01-01-1030";
+const APPV = "2027-01-01-1500";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
