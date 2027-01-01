@@ -211,7 +211,7 @@
    }
   ]
  },
- "updated_at": "2027-01-01 11:43",
+ "updated_at": "2027-01-01 11:44",
  "picks": {
   "date": "2027-01-01",
   "races": [
@@ -6364,7 +6364,10 @@
     "race_no": 2,
     "deadline": "11:32",
     "judged_at": "11:26:24",
-    "result": null,
+    "result": {
+     "combo": "5-2-1",
+     "payout": 1400
+    },
     "bets": [],
     "invest": [],
     "ex": [],
@@ -6375,7 +6378,7 @@
       "odds": 3.4,
       "p": 0.2823,
       "ev": 0.825,
-      "hit": null
+      "hit": false
      },
      {
       "combo": "1=2=5",
@@ -6383,12 +6386,16 @@
       "odds": 4.4,
       "p": 0.1541,
       "ev": 0.583,
-      "hit": null
+      "hit": true
      }
     ],
     "qn": [],
     "wide": [],
-    "wide_result": null,
+    "wide_result": {
+     "combo": "1=2",
+     "payout": 250,
+     "all": "1=2・1=5・2=5"
+    },
     "tenkai": [],
     "pool": [],
     "hit4": [],
@@ -6402,9 +6409,18 @@
     "pro": [],
     "hit_side": [],
     "hit_side_kind": null,
-    "qn_result": null,
-    "ex_result": null,
-    "trio_result": null,
+    "qn_result": {
+     "combo": "2=5",
+     "payout": 160
+    },
+    "ex_result": {
+     "combo": "5-2",
+     "payout": 250
+    },
+    "trio_result": {
+     "combo": "1=2=5",
+     "payout": 490
+    },
     "notes": [
      "1着が出るライン：2-5-6 が 76%",
      "上がり最速：2 土田武志（直近平均 11.3秒、2位と0.8秒差）",
@@ -16870,13 +16886,13 @@
   },
   "trio": {
    "total": {
-    "stake": 2338500,
-    "payout": 1739490.0,
-    "roi": 0.7438,
-    "points": 6193,
-    "hits": 790,
-    "races": 1762,
-    "race_hits": 790,
+    "stake": 2339500,
+    "payout": 1741450.0,
+    "roi": 0.7444,
+    "points": 6195,
+    "hits": 791,
+    "races": 1763,
+    "race_hits": 791,
     "days": 49
    },
    "daily": [
@@ -17410,14 +17426,14 @@
     },
     {
      "date": "2027-01-01",
-     "stake": 13600,
-     "payout": 13460.0,
-     "points": 40,
-     "hits": 6,
-     "races": 12,
-     "race_hits": 6,
-     "roi": 0.9897,
-     "cum": -599010.0
+     "stake": 14600,
+     "payout": 15420.0,
+     "points": 42,
+     "hits": 7,
+     "races": 13,
+     "race_hits": 7,
+     "roi": 1.0562,
+     "cum": -598050.0
     }
    ]
   },
@@ -17473,13 +17489,13 @@
   },
   "rec": {
    "total": {
-    "stake": 2486700,
-    "payout": 1896380.0,
-    "roi": 0.7626,
-    "points": 6975,
-    "hits": 1128,
-    "races": 2176,
-    "race_hits": 1111,
+    "stake": 2487700,
+    "payout": 1898340.0,
+    "roi": 0.7631,
+    "points": 6977,
+    "hits": 1129,
+    "races": 2177,
+    "race_hits": 1112,
     "days": 38
    },
    "daily": [
@@ -17892,14 +17908,14 @@
     },
     {
      "date": "2027-01-01",
-     "stake": 19600,
-     "payout": 20430.0,
-     "points": 52,
-     "hits": 11,
-     "races": 18,
-     "race_hits": 11,
-     "roi": 1.0423,
-     "cum": -590320.0
+     "stake": 20600,
+     "payout": 22390.0,
+     "points": 54,
+     "hits": 12,
+     "races": 19,
+     "race_hits": 12,
+     "roi": 1.0869,
+     "cum": -589360.0
     }
    ]
   },
