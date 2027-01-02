@@ -211,7 +211,7 @@
    }
   ]
  },
- "updated_at": "2027-01-02 13:00",
+ "updated_at": "2027-01-02 13:10",
  "picks": {
   "date": "2027-01-02",
   "races": [
@@ -9881,7 +9881,10 @@
     "race_no": 5,
     "deadline": "12:58",
     "judged_at": "12:52:06",
-    "result": null,
+    "result": {
+     "combo": "4-2-1",
+     "payout": 1410
+    },
     "bets": [],
     "invest": [],
     "ex": [],
@@ -9892,7 +9895,7 @@
       "odds": 3.3,
       "p": 0.2451,
       "ev": 0.696,
-      "hit": null
+      "hit": false
      },
      {
       "combo": "1=2=4",
@@ -9900,7 +9903,7 @@
       "odds": 3.3,
       "p": 0.2285,
       "ev": 0.649,
-      "hit": null
+      "hit": true
      },
      {
       "combo": "2=4=5",
@@ -9908,7 +9911,7 @@
       "odds": 8.2,
       "p": 0.1112,
       "ev": 0.784,
-      "hit": null,
+      "hit": false,
       "role": "押さえ"
      },
      {
@@ -9917,13 +9920,17 @@
       "odds": 5.1,
       "p": 0.1279,
       "ev": 0.561,
-      "hit": null,
+      "hit": false,
       "role": "押さえ"
      }
     ],
     "qn": [],
     "wide": [],
-    "wide_result": null,
+    "wide_result": {
+     "combo": "1=2",
+     "payout": 130,
+     "all": "1=2・1=4・2=4"
+    },
     "tenkai": [],
     "pool": [],
     "hit4": [],
@@ -9935,7 +9942,7 @@
       "odds": 8.6,
       "p": 0.1357,
       "ev": 1.085,
-      "hit": null
+      "hit": false
      }
     ],
     "cmp2": [],
@@ -9946,9 +9953,18 @@
     "pro": [],
     "hit_side": [],
     "hit_side_kind": null,
-    "qn_result": null,
-    "ex_result": null,
-    "trio_result": null,
+    "qn_result": {
+     "combo": "2=4",
+     "payout": 240
+    },
+    "ex_result": {
+     "combo": "4-2",
+     "payout": 360
+    },
+    "trio_result": {
+     "combo": "1=2=4",
+     "payout": 350
+    },
     "notes": [
      "1着が出るライン：4-2-5 が 58%",
      "上がり最速：1 嶋田誠也（直近平均 11.8秒、2位と0.1秒差）",
@@ -18860,12 +18876,12 @@
   },
   "evr2": {
    "total": {
-    "stake": 269900,
+    "stake": 270000,
     "payout": 206000.0,
-    "roi": 0.7632,
-    "points": 2699,
+    "roi": 0.763,
+    "points": 2700,
     "hits": 266,
-    "races": 1627,
+    "races": 1628,
     "race_hits": 266,
     "days": 44
    },
@@ -19345,14 +19361,14 @@
     },
     {
      "date": "2027-01-02",
-     "stake": 2600,
+     "stake": 2700,
      "payout": 2280.0,
-     "points": 26,
+     "points": 27,
      "hits": 2,
-     "races": 15,
+     "races": 16,
      "race_hits": 2,
-     "roi": 0.8769,
-     "cum": -63900.0
+     "roi": 0.8444,
+     "cum": -64000.0
     }
    ]
   },
@@ -21207,13 +21223,13 @@
   },
   "trio": {
    "total": {
-    "stake": 2428600,
-    "payout": 1798360.0,
-    "roi": 0.7405,
-    "points": 6549,
-    "hits": 824,
-    "races": 1831,
-    "race_hits": 824,
+    "stake": 2429800,
+    "payout": 1800110.0,
+    "roi": 0.7408,
+    "points": 6553,
+    "hits": 825,
+    "races": 1832,
+    "race_hits": 825,
     "days": 50
    },
    "daily": [
@@ -21758,14 +21774,14 @@
     },
     {
      "date": "2027-01-02",
-     "stake": 32300,
-     "payout": 20890.0,
-     "points": 137,
-     "hits": 11,
-     "races": 23,
-     "race_hits": 11,
-     "roi": 0.6467,
-     "cum": -630240.0
+     "stake": 33500,
+     "payout": 22640.0,
+     "points": 141,
+     "hits": 12,
+     "races": 24,
+     "race_hits": 12,
+     "roi": 0.6758,
+     "cum": -629690.0
     }
    ]
   },
@@ -21821,13 +21837,13 @@
   },
   "rec": {
    "total": {
-    "stake": 2602200,
-    "payout": 1977270.0,
-    "roi": 0.7598,
-    "points": 7410,
-    "hits": 1179,
-    "races": 2267,
-    "race_hits": 1162,
+    "stake": 2603400,
+    "payout": 1979020.0,
+    "roi": 0.7602,
+    "points": 7414,
+    "hits": 1180,
+    "races": 2268,
+    "race_hits": 1163,
     "days": 39
    },
    "daily": [
@@ -22251,25 +22267,25 @@
     },
     {
      "date": "2027-01-02",
-     "stake": 35900,
-     "payout": 25820.0,
-     "points": 149,
-     "hits": 14,
-     "races": 26,
-     "race_hits": 14,
-     "roi": 0.7192,
-     "cum": -624930.0
+     "stake": 37100,
+     "payout": 27570.0,
+     "points": 153,
+     "hits": 15,
+     "races": 27,
+     "race_hits": 15,
+     "roi": 0.7431,
+     "cum": -624380.0
     }
    ]
   },
   "evr": {
    "total": {
-    "stake": 439400,
+    "stake": 439500,
     "payout": 367500.0,
-    "roi": 0.8364,
-    "points": 4394,
+    "roi": 0.8362,
+    "points": 4395,
     "hits": 403,
-    "races": 1999,
+    "races": 2000,
     "race_hits": 373,
     "days": 44
    },
@@ -22749,14 +22765,14 @@
     },
     {
      "date": "2027-01-02",
-     "stake": 5200,
+     "stake": 5300,
      "payout": 3490.0,
-     "points": 52,
+     "points": 53,
      "hits": 3,
-     "races": 21,
+     "races": 22,
      "race_hits": 3,
-     "roi": 0.6712,
-     "cum": -71900.0
+     "roi": 0.6585,
+     "cum": -72000.0
     }
    ]
   },
