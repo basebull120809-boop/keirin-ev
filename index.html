@@ -3333,6 +3333,32 @@ function recordHTML() {
     <div class="tw2"><table class="ot rc2"><thead><tr><th>日</th><th>展開</th><th>本命1着</th><th>おすすめ</th><th>的中重視</th><th>ライン3人</th></tr></thead><tbody>${dr}</tbody></table></div>
     <div class="note">このサイトにレース前に出した予想を、そのまま結果と照らし合わせています（締切後に予想を作り直すことはありません）。回収＝3連単を100円ずつ買ったときの払戻÷購入額。ライン3人は締切前オッズで50倍以下の、同じライン3人で決まる並び。展開は確定データ（最終バック先頭）が入った日だけ数えます。</div></div>`;
 }
+/* ---- 買い方の目安（過去の成績とオッズを比べて分かったこと。2027-01 集計） ---- */
+function howtoHTML() {
+  const row = (a, b, c, g) => `<li><b${g ? ' style="color:var(--good)"' : ""}>${b}</b>：${a}<br><span style="font-size:11px;color:var(--mut, #888)">2・3着に来る数 ${c}</span></li>`;
+  return `<div class="card"><div class="h2">買い方の目安 <small>過去のレースとオッズを比べて分かったこと</small></div>
+    <p>競輪では<b>「ラインで決まる形」を、ほかのお客さん（オッズ）が少しだけ軽く見ています</b>。覚えるのは次の3つだけです。</p>
+    <ol class="tips">
+      <li><b>1着はライン先頭から。</b>先頭はオッズの見込みより5%多く勝っています。単騎を1着にするのは、かなり強いとき（3着内の見込み30%以上）だけ。</li>
+      <li><b>2着は1着と同じラインの選手から。</b>「先頭が押し切って、すぐ後ろが2着」はオッズの見込みより1割多く決まっています。別のラインからの食い込みは約半分のレースで起きますが、オッズがそれ以上に見込んでいるので割高です。</li>
+      <li><b>3着に迷ったら3番手の選手。</b>2・3着にオッズの見込みより7%多く来ています。3着を全流ししても回収率は変わりません（当たる回数が増えるだけ）。</li>
+    </ol>
+    <div class="note">「見込みより○%多い」は、実際に来た回数とオッズから出した確率の比べです。差は数%〜1割なので、1レースでは外れも普通にあります。どんな買い方でも回収率は75%前後で、この目安は損を減らすためのものです。</div></div>
+  <div class="card"><div class="h2">単騎の選手の扱い</div><p style="font-size:13px">3着内の見込みは、レースの「ひとこと」に出ます。「2・3着に来る数」はオッズの見込みを1としたときの実際の数です。</p>
+    <ul class="tips">
+    ${row("3着内の見込み15%未満", "外す", "0.88")}
+    ${row("15〜30%・追込タイプか「単騎」宣言", "外してよい", "0.92〜0.95")}
+    ${row("15〜30%・自力や自在タイプ", "2・3着まで", "1.00")}
+    ${row("30%以上", "1着候補にしてよい", "0.98", true)}
+    </ul><div class="note">前検で「決めず」と言う単騎や、上がりタイムがいちばん速い単騎も調べましたが、オッズとほぼ同じで、狙って得にはなりませんでした。</div></div>
+  <div class="card"><div class="h2">言葉の意味</div><ul class="tips">
+    <li><b>ライン</b>：一緒に走る選手の並び。前から「先頭」「番手」「3番手」。1人で走るのが「単騎」。</li>
+    <li><b>見込み</b>：その選手が来る確率。「3着内の見込み20%」なら、5回に1回は3着までに来る。</li>
+    <li><b>回収率</b>：買ったお金に対して戻ったお金。100%を超えればプラス。</li>
+    <li><b>前検コメント</b>：レース前日の検車の日の選手の談話（ネット競輪から）。選手の欄に出ます。</li>
+  </ul></div>`;
+}
+
 function renderGuide() {
   const T = Y?.table, names = Y?.strat_names || {};
   const tbl = T ? `<div class="card"><div class="h2">型 × 作戦の過去の成績 <small>${esc(Y.model?.check_period || "")}・3連単100円ずつ</small></div>
@@ -3340,7 +3366,7 @@ function renderGuide() {
     ${STRAT_ORDER.map(k => `<tr><td>${esc(names[k]?.[0] || k)}</td>${TYPES.map(t => { const v = T[t]?.strats?.[k]; const m = marksOf(t)[k];
       return `<td class="${m === "◎" ? "g1" : m === "○" ? "g2" : ""}">${v ? `<b>${m || ""}${Math.round(v.roi * 100)}%</b>` : "—"}</td>`; }).join("")}</tr>`).join("")}
     </tbody></table></div><div class="note">AIの予想（オッズなし）で、学習に使っていない期間のレースを確定オッズで採点。◎がその型のおすすめ。どれも100%未満で、控除（約25%）を超えるほどではありません。</div></div>` : "";
-  return recordHTML() + researchNoteHTML() + tbl + bankListHTML() + `<div class="card"><div class="h2">覚えておきたいこと <small>過去2年・約5万レース</small></div><ol class="tips">${TIPS.map(t => `<li>${t}</li>`).join("")}</ol></div>`;
+  return howtoHTML() + recordHTML() + researchNoteHTML() + tbl + bankListHTML() + `<div class="card"><div class="h2">覚えておきたいこと <small>過去2年・約5万レース</small></div><ol class="tips">${TIPS.map(t => `<li>${t}</li>`).join("")}</ol></div>`;
 }
 
 /* ---- 収支（◎おすすめを100円ずつ買っていたら） ---- */
