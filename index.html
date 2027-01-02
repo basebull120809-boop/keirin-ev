@@ -365,6 +365,13 @@ table.ot td.evg{color:var(--good)}table.ot td.dn2{color:var(--red)}
 .twh{display:flex;align-items:center;gap:8px;margin:12px 0 6px;font-weight:900;font-size:15px}.twh button{margin-left:auto;border:1px solid var(--line,#ccc);background:#fff;border-radius:6px;padding:5px 10px;font-size:12px;font-weight:700}
 .twg{display:grid;grid-template-columns:repeat(20,1fr);gap:2px;margin:8px 0}.twg button{aspect-ratio:1;border:1px solid rgba(0,0,0,.18);border-radius:2px;padding:0;min-width:0;font-size:9px;font-weight:700;line-height:1;cursor:pointer}.twg button.off{opacity:.13}.twg button.sel{outline:3px solid var(--red);outline-offset:0;position:relative;z-index:1}
 .twb{display:grid;gap:5px}.twb button{display:grid;grid-template-columns:auto 5.2em 1fr auto;align-items:center;gap:8px;border:1px solid #d5d8da;background:#fff;border-radius:6px;padding:6px 10px;font-size:14px;text-align:left;color:inherit;min-height:42px}.twb i.b{display:block;height:9px;border-radius:2px;background:var(--red)}.twb b{font-size:15px;white-space:nowrap}
+.tw1{border-top:4px solid var(--gold)}.tw1 .tws{font-weight:900;font-size:14px;margin:14px 0 4px;padding-top:10px;border-top:1px dashed var(--line)}.tw1 .tws small{font-weight:700;color:var(--sub);font-size:12px;margin-left:6px}
+.twk{display:grid;grid-template-columns:auto 1fr 58px;gap:8px;align-items:center;padding:5px 0}.twk b{font-size:15px}.twk em{font-style:normal;font-family:var(--num);font-weight:800;font-size:19px;text-align:right}.twk em small{font-size:11px;font-weight:700}
+.twk .bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:3px}.twk .bar i{display:block;height:100%;background:var(--gold)}.twk.top .bar i{background:var(--red)}.twk .sub{font-size:11px;color:var(--sub);margin-top:2px}
+.twt{display:inline-block;font-size:11px;font-weight:800;border-radius:3px;padding:0 5px;margin-left:6px}.twt.up{background:#e3f4e6;color:#1d7a35}.twt.dn{background:var(--red2);color:var(--red)}.twt.rs{background:var(--navy);color:#fff}
+.twa{padding:7px 0;border-top:1px dashed var(--line);font-size:14px;line-height:1.8}.twa .car{width:22px;height:22px;font-size:12px;line-height:22px;vertical-align:middle}.twa .h{font-weight:900}
+.twc{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.twc span{border:1px solid var(--line);border-radius:4px;padding:3px 8px;font-family:var(--num);font-weight:800;font-size:15px}.twc span small{font-weight:700;color:var(--sub);font-size:11px;margin-left:4px}.twc span.hit{background:var(--red2);border-color:var(--red)}
+.twm{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}.twm div{background:var(--goldbg);border-radius:6px;padding:6px;text-align:center;font-size:11px;color:var(--sub);font-weight:700}.twm b{display:block;font-family:var(--num);font-size:20px;color:var(--ink,#1e2226)}
 .twp{background:var(--goldbg);border-left:4px solid var(--gold);border-radius:6px;padding:9px 12px;font-size:14px;line-height:1.7;margin:8px 0}
 .twr ul{margin:4px 0 0;padding-left:18px}.twr li{margin:3px 0}.twr small{color:var(--sub);font-size:12px}.twr .car{width:20px;height:20px;font-size:12px;line-height:20px;vertical-align:middle}
 .ysg{border:2px solid var(--red);border-radius:6px;padding:10px 12px;margin:0 0 10px;background:#fff}.ysh{font-weight:900;font-size:15px;color:var(--red)}.ysr{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:14px}.ysr small{color:var(--sub);font-size:12px}.ysg ul{margin:8px 0 0;padding-left:18px;font-size:13px;line-height:1.6}.ysm{display:inline-block;background:var(--red);color:#fff;font-size:11px;font-weight:900;border-radius:3px;padding:0 4px;margin-left:3px;line-height:1.5;font-style:normal}
@@ -736,7 +743,7 @@ function twinHTML(r) {
   const res = w ? `<div class="note">このレースの結果は ${w.join("-")}。100本のうち、1着${w[0]}番は${t.races.filter(z => z.o[0] === w[0]).length}本、${w[0]}-${w[1]}は${t.races.filter(z => z.o[0] === w[0] && z.o[1] === w[1]).length}本、${w.join("-")}は${t.races.filter(z => z.o.join() === w.join()).length}本でした。</div>` : "";
   return `<div class="card" id="twin">${head}
     <p style="margin:0;font-size:14px">今日と<b>並びの形・人気の付き方</b>が一番近い、過去のレース100本です。1マスが1レースで、色は<b>${["1着", "2着", "3着"][st]}</b>に来た選手（今日の車番に直しています）。</p>
-    ${P.length ? "" : twinRead(r, t)}${grid}${s ? `<div class="twp">${s.d}<br>今日の車番に直すと <b>${s.o.join("-")}</b>・払戻 <b>${yen(s.pay)}</b></div>` : `<div class="note" style="margin:0">マスを押すと、どのレースだったかが出ます。</div>`}
+    ${grid}${s ? `<div class="twp">${s.d}<br>今日の車番に直すと <b>${s.o.join("-")}</b>・払戻 <b>${yen(s.pay)}</b></div>` : `<div class="note" style="margin:0">マスを押すと、どのレースだったかが出ます。</div>`}
     <div class="twh"><span>${Q || "この並びの結果"}</span>${P.length ? `<button data-twb="1">← 1つ戻る</button>` : ""}</div>
     ${P.length < 3 ? `<div class="twb">${ask}</div>${few}<div class="note">選手を押すと、${P.length === 2 ? "その並びの本数と払戻" : `その選手が${P.length + 1}着だったレースだけに絞って、${P.length + 2}着`}が見られます。</div>` : done}
     ${res}
@@ -3206,6 +3213,65 @@ function styleHTML(r) {
 function easyBar() {
   return `<div class="easy"><button data-easy="1"${S.easy ? ' aria-current="page"' : ""}>かんたん</button><button data-easy="0"${!S.easy ? ' aria-current="page"' : ""}>くわしく</button></div>`;
 }
+/* ---- 100本の読み（レース画面のいちばん上）：そっくり100レースの決まり方を、1着→相手→並び→配当の順に数字で ---- */
+function twinTopHTML(r) {
+  const t = twinOf(r);
+  const head = sub => `<div class="h2">100本の読み</div><div class="note" style="margin:-4px 0 6px">${sub}</div>`;
+  if (t === "wait") return `<div class="card tw1">${head("読み込み中")}<div class="note" style="margin:0">過去のレースから、そっくりな100本を探しています…</div></div>`;
+  if (!t) return topPickHTML(r);
+  const R = r.riders, Lm = new Map(R.map(x => [x.car, x])), nm = c => esc((Lm.get(c)?.name || "").slice(0, 5));
+  const N = t.races.length, cnt = (a, f) => { const m = new Map(); for (const x of a) { const k = f(x); m.set(k, (m.get(k) || 0) + 1); } return [...m].sort((x, y) => y[1] - x[1]); };
+  const XR = resOf(r), W3 = XR ? [+XR.first, +XR.second, +XR.third] : null, win = W3 ? W3.join("-") : null;
+  const mid = a => { const b = [...a].sort((x, y) => x - y); return b.length ? b[Math.floor(b.length / 2)] : null; };
+  // 1) 1着：100本の本数と、人気（またはAI）・EV BANK（1万回）の見込みを並べる
+  const F1 = new Map(cnt(t.races, x => x.o[0])), { src, W } = winP(r), SB = simBase(r), six = SB ? new Map(SB.cars.map((c, i) => [c, i])) : null;
+  const ev1 = c => SB && six.has(c) ? SB.fin[six.get(c)][0] / SB.N : null;
+  const ord = R.map(x => x.car).sort((a, b) => (F1.get(b) || 0) - (F1.get(a) || 0) || (W.get(b) || 0) - (W.get(a) || 0)), mx = F1.get(ord[0]) || 1;
+  const mk = src === "odds" ? "人気" : "AI";
+  const rows = ord.filter((c, i) => i < 4 || (F1.get(c) || 0) >= 5).map((c, i) => { const k = F1.get(c) || 0, w = W.get(c) || 0, e = ev1(c), d = k / N - w;
+    const tag = d >= .08 ? `<span class="twt up">${mk}より来ている</span>` : d <= -.08 ? `<span class="twt dn">${mk}ほど来ていない</span>` : "";
+    const rs = W3 ? (W3.indexOf(c) >= 0 ? `<span class="twt rs">結果 ${W3.indexOf(c) + 1}着</span>` : "") : "";
+    return `<div class="twk${i === 0 ? " top" : ""}">${car(c, "md")}<div><b>${i === 0 ? "◎ " : ""}${nm(c)}</b>${tag}${rs}<div class="bar"><i style="width:${Math.round(k / mx * 100)}%"></i></div>
+      <div class="sub">${mk}の見込み ${Math.round(w * 100)}%${e != null ? `・EV BANK ${Math.round(e * 100)}%` : ""}</div></div><em>${k}<small>本</small></em></div>`; }).join("");
+  const F = [...F1].sort((a, b) => b[1] - a[1]), split = F[0][1] <= 35;
+  const sub1 = split ? `1着が割れる形（一番多くても${F[0][1]}本）` : F[0][1] >= 50 ? `${F[0][0]}番が半分以上。1着は堅め` : `${F[0][0]}番が中心`;
+  // 2) 1着ごとの相手
+  const heads = F.filter(([, n], i) => n >= (i < 2 ? 10 : 15)).slice(0, 3);
+  const aite = heads.map(([a, n]) => { const A = t.races.filter(x => x.o[0] === a), B = cnt(A, x => x.o[1]), b = B[0], T3 = cnt(A.filter(x => x.o[1] === b[0]), x => x.o[2]), T3a = cnt(A, x => x.o[2]);
+    const pc = k => `${Math.round(k / n * 100)}%`;
+    return `<div class="twa"><span class="h">${car(a)} が1着（${n}本）</span><br>
+      2着：${B.slice(0, 3).map(([c, k]) => `${car(c)}${k}本<small>（${pc(k)}）</small>`).join("　")}<br>
+      3着：${T3a.slice(0, 3).map(([c, k]) => `${car(c)}${k}本`).join("　")}${b[1] >= 5 ? `<br><small>${a}-${b[0]} のときの3着は ${T3.slice(0, 2).map(([c, k]) => `${c}番${k}本`).join("・")}</small>` : ""}</div>`; }).join("");
+  // 3) よく出た並び（3連単・2車単）と払戻
+  const T3c = cnt(t.races, x => x.o.join("-")).slice(0, 6), pay = k => mid(t.races.filter(x => x.o.join("-") === k).map(x => x.pay));
+  const EX = cnt(t.races, x => x.o.slice(0, 2).join("→")).slice(0, 4);
+  const top6 = T3c.reduce((a, x) => a + x[1], 0);
+  // 4) ライン：1・2着が同じライン、ラインごとの1着
+  const lineOf = new Map(); (r.lines || []).forEach((l, i) => l.cars.forEach(c => lineOf.set(c, i)));
+  const same = t.races.filter(x => lineOf.has(x.o[0]) && lineOf.get(x.o[0]) === lineOf.get(x.o[1]) && (r.lines[lineOf.get(x.o[0])]?.cars.length || 1) > 1).length;
+  const L1 = (r.lines || []).map(l => ({ cars: l.cars, n: t.races.filter(x => l.cars.includes(x.o[0])).length, n3: t.races.filter(x => x.o.every(c => l.cars.includes(c))).length })).sort((a, b) => b.n - a.n);
+  // 5) 配当
+  const P = t.races.map(x => x.pay), big = P.filter(v => v >= 10000).length, md = mid(P);
+  // 6) 若い自力
+  const young = youngOf(r).list.map(({ x }) => { const a = F[0][0] === x.car ? F[1]?.[0] : F[0][0], A = t.races.filter(z => z.o[0] === a);
+    return `<div class="twa">若い自力の ${car(x.car)}${nm(x.car)}：1着 <b>${F1.get(x.car) || 0}本</b>・3着以内 <b>${t.races.filter(z => z.o.includes(x.car)).length}本</b>。${a}番が1着のとき2着は${A.length}本中${A.filter(z => z.o[1] === x.car).length}本</div>`; }).join("");
+  const chk = W3 ? `<div class="twp" style="margin-top:10px">結果 <b>${win}</b>：100本のうち、1着${W3[0]}番は<b>${F1.get(W3[0]) || 0}本</b>、${W3[0]}-${W3[1]}は<b>${t.races.filter(z => z.o[0] === W3[0] && z.o[1] === W3[1]).length}本</b>、${win}は<b>${t.races.filter(z => z.o.join("-") === win).length}本</b>でした。</div>` : "";
+  return `<div class="card tw1">${head(src === "ai" ? "オッズが出る前の形。締切6分前ごろに変わります" : "今の人気の付き方で")}
+    <div class="note" style="margin:0 0 6px">今日と並びの形・人気の付き方が一番近い、過去の本物のレース100本の決まり方です。</div>
+    <div class="twm"><div>1着の中心<b>${F[0][0]}番 ${F[0][1]}本</b></div><div>ライン決着<b>${same}本</b></div><div>3連単の真ん中<b>${md != null ? yen(md) : "—"}</b></div></div>
+    <div class="tws">1着 <small>${sub1}</small></div>${rows}
+    <div class="tws">1着ごとの相手 <small>（ ）はその1着の中での割合</small></div>${aite}
+    <div class="tws">よく出た並び <small>3連単の上位6つで100本中${top6}本</small></div>
+    <div class="twc">${T3c.map(([k, n]) => `<span class="${k === win ? "hit" : ""}">${k}<small>${n}本・${yen(pay(k))}</small></span>`).join("")}</div>
+    <div class="twc">${EX.map(([k, n]) => `<span class="${W3 && k === `${W3[0]}→${W3[1]}` ? "hit" : ""}">${k}<small>2車単 ${n}本</small></span>`).join("")}</div>
+    <div class="tws">ラインで見ると</div>
+    ${L1.map(l => `<div class="twa">${l.cars.map(c => car(c)).join("")}　1着 <b>${l.n}本</b>${l.cars.length >= 3 ? `・3人で1〜3着 ${l.n3}本` : ""}</div>`).join("")}
+    <div class="twa">1着と2着が同じライン：<b>${same}本</b>${same >= 45 ? "（ラインで決まりやすい）" : same <= 25 ? "（別線どうしの決着が多い）" : ""}</div>
+    <div class="tws">配当</div>
+    <div class="twa">3連単1万円以上は <b>${big}本</b>（ふだんは28本くらい）。${big >= 38 ? "<b>荒れやすい形</b>" : big <= 18 ? "<b>堅く決まりやすい形</b>" : "荒れやすさはふつう"}。真ん中は ${yen(md)}</div>
+    ${young ? `<div class="tws">若い自力</div>${young}` : ""}${chk}
+    <div class="note" style="margin-top:8px">「${mk}の見込み」は${src === "odds" ? "オッズから出した1着の確率" : "AIの1着の見込み"}、「EV BANK」は1万回走らせた1着の確率。本数との差が8ポイント以上あると「${mk}より来ている／来ていない」を付けています。100本は選手の名前や場を見ずに選んでいるので、読みの材料として使ってください。下の「そっくり100レース」で1本ずつ見られます。</div></div>`;
+}
 /* ---- 1着予想（レース画面のいちばん上）：EV BANKの判定と同じ数字（1万回走らせた結果）を、ひと目で分かる形に ---- */
 function topPickHTML(r) {
   if (r.noNara) return `<div class="card tpk"><div class="tpkh">1着予想</div><div class="note" style="margin:0">記者の並び予想が出たら表示します（夜のレースは夕方以降）。</div></div>`;
@@ -3228,7 +3294,7 @@ function renderRace() {
   if (!S.venue || !venuesOf().includes(S.venue)) return renderAll();
   const r = raceOf(S.venue, S.rno);
   if (!r) return `<div class="empty">レースが見つかりません</div>`;
-  const top = topPickHTML(r) + judgeHTML(r) + hojoHTML(r) + easyBar() + reviewHTML(r) + keysHTML(r) + kimeHTML(r) + youngHTML(r) + ketsuronHTML(r) + replayHTML(r);
+  const top = twinTopHTML(r) + judgeHTML(r) + hojoHTML(r) + easyBar() + reviewHTML(r) + keysHTML(r) + kimeHTML(r) + youngHTML(r) + ketsuronHTML(r) + replayHTML(r);
   const s1 = stepHTML(1, "並びとライン", "どのラインが強く、誰が誰の後ろにいるか"), s2 = stepHTML(2, "主導権", "誰が前に出て、誰が叩きに来るか"),
     s3 = stepHTML(3, "展開", "主導権の読みで、決まり方と着順がどう変わるか"), s4 = stepHTML(4, "選手", "調子・位置ごとの成績・癖を見て、自分の印を付ける"),
     s5 = stepHTML(5, "買い目", "自分の印から組み立てて、オッズと当たる見込みで確かめる");
@@ -3687,7 +3753,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "27146047c51f6623ab0c17312e6911a863b5f502c379bf15b2e3575c1b02a062";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2027-01-02-1630";
+const APPV = "2027-01-02-1700";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
