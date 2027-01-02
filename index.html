@@ -372,7 +372,7 @@ table.ot td.evg{color:var(--good)}table.ot td.dn2{color:var(--red)}
 .twa{padding:7px 0;border-top:1px dashed var(--line);font-size:14px;line-height:1.8}.twa .car{width:22px;height:22px;font-size:12px;line-height:22px;vertical-align:middle}.twa .h{font-weight:900}
 .twc{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.twc span{border:1px solid var(--line);border-radius:4px;padding:3px 8px;font-family:var(--num);font-weight:800;font-size:15px}.twc span small{font-weight:700;color:var(--sub);font-size:11px;margin-left:4px}.twc span.hit{background:var(--red2);border-color:var(--red)}
 .twm{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}.twm div{background:var(--goldbg);border-radius:6px;padding:6px;text-align:center;font-size:11px;color:var(--sub);font-weight:700}.twm b{display:block;font-family:var(--num);font-size:20px;color:var(--ink,#1e2226)}
-.kqp{border-top:4px solid var(--navy)}.kqt{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}.kqt th{font-size:11px;color:var(--sub);font-weight:800;padding:4px 0;border-bottom:2px solid var(--navy)}.kqt th:first-child{width:74px;text-align:left}
+.kqp{border-top:4px solid var(--navy)}.kqt{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}.kqt th{font-size:11px;color:var(--sub);font-weight:800;padding:4px 0;border-bottom:2px solid var(--navy)}.kqt th:first-child{width:70px;text-align:left}
 .kqt td{text-align:center;padding:6px 1px;border-bottom:1px solid var(--line);vertical-align:middle;line-height:1.25}.kqt td:first-child{text-align:left;font-weight:800;font-size:12px}.kqt td:first-child .car{width:20px;height:20px;font-size:12px;line-height:20px;vertical-align:middle;margin-right:3px}
 .kqt td small{display:block;font-size:10px;color:var(--sub);font-weight:700}.kqg{display:inline-block;min-width:24px;border-radius:4px;font-weight:900;font-size:14px;padding:1px 4px;color:#fff}.kqg.g5{background:var(--red)}.kqg.g4{background:#e27a2e}.kqg.g3{background:#9aa3ab}.kqg.g2{background:#c9ced3;color:#333}.kqg.g1{background:#e6e8ea;color:#777}.kqg.n{background:none;color:var(--mute);font-weight:700}
 .kqt td.best{background:var(--goldbg)}.kqt tr.lsep td{border-top:2px solid var(--navy)}.kqh{font-size:14px;line-height:1.8;margin:10px 0 0}.kqh li{margin:3px 0}.kqh .car{width:20px;height:20px;font-size:12px;line-height:20px;vertical-align:middle}
@@ -3241,13 +3241,20 @@ function kyakuHTML(r) {
     const ag = agOf(x), rk = agRk.get(c), n = ags.length;
     const tateG = rk == null ? null : rk === 1 ? "S" : rk <= Math.ceil(n * .3) ? "A" : rk <= Math.ceil(n * .7) ? "B" : rk < n ? "C" : "D";
     return { c, x, oshi: v.oshi?.[0] || null, maku: v.maku?.[0] || null, sashiG, yp, ym, ypn: cnt("yoko_p"), ymn: cnt("yoko_m"), tp, tm, ag, rk, tateG,
-      nige: num(x.nige), mak: num(x.makuri), sashi: num(x.sashi), mark: num(x.mark), b: num(x.b), s: num(x.s) }; }).filter(Boolean);
+      nige: num(x.nige), mak: num(x.makuri), sashi: num(x.sashi), mark: num(x.mark), b: num(x.b), s: num(x.s),
+      sm: x.rp?.sm && x.rp.sm[0] >= 8 ? x.rp.sm : null }; }).filter(Boolean);
+  // 自力：押し切り力と捲り届き力の平均（片方しかなければその段階）。逃げ・捲りの回数が0の追込選手は「－」
+  const GL = ["", "D", "C", "B", "A", "S"];
+  info.forEach(z => { const g = [z.oshi, z.maku].filter(Boolean).map(gv), jr = z.nige + z.mak;
+    z.jiG = !g.length || (jr === 0 && /追/.test(z.x.style || "")) ? null : GL[Math.round(g.reduce((a, v) => a + v, 0) / g.length)];
+    z.jiV = z.jiG ? gv(z.jiG) * 100 + (gv(z.oshi) + gv(z.maku)) * 10 + jr : 0; });
   // 各列で一番の選手（同点は全員）
   const bestBy = f => { const m = Math.max(...info.map(f)); return m > 0 ? new Set(info.filter(z => f(z) === m).map(z => z.c)) : new Set(); };
-  const bN = bestBy(z => gv(z.oshi) * 10 + z.nige + z.b / 10), bM = bestBy(z => gv(z.maku) * 10 + z.mak), bS = bestBy(z => (z.sashiG ? gv(z.sashiG) * 10 : 0) + z.sashi + z.mark / 2),
+  const bJ = bestBy(z => z.jiV), bN = bestBy(z => gv(z.oshi) * 10 + z.nige + z.b / 10), bM = bestBy(z => gv(z.maku) * 10 + z.mak), bS = bestBy(z => (z.sashiG ? gv(z.sashiG) * 10 : 0) + z.sashi + z.mark / 2),
     bY = bestBy(z => z.yp ? 10 + z.ypn : 0), bT = bestBy(z => z.rk ? 100 - z.rk * 10 + (z.tp ? 5 : 0) : 0);
   const td = (set, z, html) => `<td class="${set.has(z.c) ? "best" : ""}">${html}</td>`;
   const rows = info.map(z => `<tr class="${lineStart.has(z.c) && z.c !== info[0].c ? "lsep" : ""}"><td>${car(z.c)}${esc(z.x.name.slice(0, 3))}<small>${esc(z.x.style || "")}・${z.x.pos === 1 ? ((z.x.lsize || 1) > 1 ? "先頭" : "単騎") : z.x.pos === 2 ? "番手" : `${z.x.pos}番手`}</small></td>
+    ${td(bJ, z, `${z.jiG ? G(z.jiG) : NA}<small>${z.jiG ? `決${z.nige + z.mak}${z.sm ? `・B${z.sm[1]}%` : ""}` : ""}</small>`)}
     ${td(bN, z, `${z.oshi ? G(z.oshi) : NA}<small>逃${z.nige}・B${z.b}</small>`)}
     ${td(bM, z, `${z.maku ? G(z.maku) : NA}<small>捲${z.mak}</small>`)}
     ${td(bS, z, `${z.sashiG ? G(z.sashiG) : NA}<small>差${z.sashi}・マ${z.mark}</small>`)}
@@ -3256,6 +3263,9 @@ function kyakuHTML(r) {
   // 見どころ：各列の一番と、このレースで効きそうな組み合わせ
   const nm = c => `${car(c)}${esc((Lm.get(c)?.name || "").slice(0, 4))}`, one = set => [...set].map(nm).join("・");
   const li = [];
+  if (bJ.size) li.push(`<b>自力</b>：${one(bJ)}が一番うまい。${[...bJ].map(c => info.find(z => z.c === c)).map(z => `押し切り力${z.oshi || "－"}・捲り届き力${z.maku || "－"}${z.sm ? `、ラインの先頭でバックを取るのは${z.sm[1]}%` : ""}`).join("、")}`);
+  const weak = info.filter(z => z.jiG && "CD".includes(z.jiG) && z.x.pos === 1 && (z.x.lsize || 1) > 1);
+  if (weak.length) li.push(`<b>自力が弱い先頭</b>：${weak.map(z => nm(z.c)).join("・")}（自力${weak.map(z => z.jiG).join("・")}）。後ろの番手は前を頼りにしにくい`);
   if (bN.size) li.push(`<b>逃げ</b>：${one(bN)}。${[...bN].map(c => info.find(z => z.c === c)).map(z => z.oshi ? `押し切り力${z.oshi}（${"SA".includes(z.oshi) ? "バックを取れば残りやすい" : "CD".includes(z.oshi) ? "取っても残りにくい" : "ふつう"}）` : "").filter(Boolean).join("、")}`);
   if (bM.size) li.push(`<b>捲り</b>：${one(bM)}。${[...bM].map(c => info.find(z => z.c === c)).map(z => z.maku ? `捲り届き力${z.maku}（${"SA".includes(z.maku) ? "前を取れなくても届く" : "CD".includes(z.maku) ? "届かないことが多い" : "ふつう"}）` : "").filter(Boolean).join("、")}`);
   if (bS.size) li.push(`<b>差し</b>：${one(bS)}`);
@@ -3263,10 +3273,10 @@ function kyakuHTML(r) {
   li.push(yok.length ? `<b>横</b>：${yok.map(z => `${nm(z.c)}は${z.yp && z.ym ? "横の動きが多い" : z.yp ? "競り・牽制・中割りに強い" : "捌かれ・すくわれやすい"}`).join("。")}` : `<b>横</b>：横の動きで目立つ選手はいない`);
   if (bT.size) li.push(`<b>縦足（上がり）</b>：${one(bT)}がこのレースで一番速い${[...bT].map(c => info.find(z => z.c === c)).some(z => z.tp) ? "。直線でもよく伸びる" : ""}`);
   const cl = info.filter(z => z.tm); if (cl.length) li.push(`<b>注意</b>：${cl.map(z => nm(z.c)).join("・")}は伸びない・置かれることがある`);
-  return `<div class="card kqp"><div class="h2">脚質マップ</div><div class="note" style="margin:-4px 0 6px">逃げ・捲り・差し・横・縦足を並びの順に。黄色はこのレースで一番</div>
-    <table class="kqt"><thead><tr><th>選手</th><th>逃げ</th><th>捲り</th><th>差し</th><th>横</th><th>縦足</th></tr></thead><tbody>${rows}</tbody></table>
+  return `<div class="card kqp"><div class="h2">脚質マップ</div><div class="note" style="margin:-4px 0 6px">自力・逃げ・捲り・差し・横・縦足を並びの順に。黄色はこのレースで一番</div>
+    <table class="kqt"><thead><tr><th>選手</th><th>自力</th><th>逃げ</th><th>捲り</th><th>差し</th><th>横</th><th>縦足</th></tr></thead><tbody>${rows}</tbody></table>
     <ul class="kqh">${li.map(t => `<li>${t}</li>`).join("")}</ul>
-    <details class="note"><summary>それぞれの意味</summary><b>逃げ</b>：押し切り力（バックを先頭で通ったとき3着以内に残った割合）。逃＝逃げの回数、B＝最終バックを先頭で通った回数（出走表の近況）。<br><b>捲り</b>：捲り届き力（前を取れなかったとき捲って3着以内に来た割合）。捲＝捲りの回数。<br><b>差し</b>：番手で先頭をよく差すか（A＝よく差す、B＝ふつう、D＝差さないことが多い）。差＝差し、マ＝マークの回数。<br><b>横</b>：競り・牽制・中割り・内すくいで勝った回数（勝）と、捌かれ・すくわれ・競り負けで負けた回数（負）が、全選手の上位に入る選手だけ。強＝勝ちが多い、弱＝負けが多い、多＝どちらも多い。<br><b>縦足</b>：近況の上がりタイム（最後の半周）の平均を、このレースの中で速い順にS〜D。伸＝直線でよく伸びる、置＝伸びない・置かれることがある。<br>S〜Dは直近1年・全選手の中での位置（上位1割がS、次の2割がA、中ほど4割がB、次の2割がC、下位1割がD）。縦足だけはこのレースの中での順番です。</details></div>`;
+    <details class="note"><summary>それぞれの意味</summary><b>自力</b>：押し切り力と捲り届き力の平均。自分で動いて3着以内に来る力。決＝逃げ＋捲りで決めた回数、B%＝ラインの先頭で走ったときに最終バックを先頭で通った割合。追込で自力の記録がない選手は－。<br><b>逃げ</b>：押し切り力（バックを先頭で通ったとき3着以内に残った割合）。逃＝逃げの回数、B＝最終バックを先頭で通った回数（出走表の近況）。<br><b>捲り</b>：捲り届き力（前を取れなかったとき捲って3着以内に来た割合）。捲＝捲りの回数。<br><b>差し</b>：番手で先頭をよく差すか（A＝よく差す、B＝ふつう、D＝差さないことが多い）。差＝差し、マ＝マークの回数。<br><b>横</b>：競り・牽制・中割り・内すくいで勝った回数（勝）と、捌かれ・すくわれ・競り負けで負けた回数（負）が、全選手の上位に入る選手だけ。強＝勝ちが多い、弱＝負けが多い、多＝どちらも多い。<br><b>縦足</b>：近況の上がりタイム（最後の半周）の平均を、このレースの中で速い順にS〜D。伸＝直線でよく伸びる、置＝伸びない・置かれることがある。<br>S〜Dは直近1年・全選手の中での位置（上位1割がS、次の2割がA、中ほど4割がB、次の2割がC、下位1割がD）。縦足だけはこのレースの中での順番です。</details></div>`;
 }
 /* ---- 1000本の読み（レース画面のいちばん上）：近い順に1000本の決まり方を、1着→相手→並び→配当の順に数字で ---- */
 function twinTopHTML(r) {
@@ -3808,7 +3818,7 @@ addEventListener("hashchange", async () => { fromHash(); if (S.date && S.date !=
 const GATE = "27146047c51f6623ab0c17312e6911a863b5f502c379bf15b2e3575c1b02a062";
 async function gateHash(v) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("evbank:" + v)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 /* 画面の新しい版：開いている画面が古ければ（ブラウザの保存分など）、新しい版に入れ替える */
-const APPV = "2027-01-02-1730";
+const APPV = "2027-01-02-1800";
 async function checkAppVersion() {
   try { const t = await (await fetch("./index.html?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/const APPV = "([^"]+)"/);
     if (m && m[1] !== APPV) { try { if (sessionStorage.getItem("evb_rl") === m[1]) return; sessionStorage.setItem("evb_rl", m[1]); } catch (e) {} location.reload(); } } catch (e) {}
