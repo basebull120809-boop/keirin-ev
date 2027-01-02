@@ -161,7 +161,43 @@ def race_notes(P, T, ent, his, odds, date=None, venue=None):
             d = p1[idx] - mk.loc[c, "mkt_win"]
             if d <= -0.04:
                 notes.append(f"単騎 {c} {e.loc[c, 'name']}：1着は市場ほど高くない（{p1[idx]:.0%}／市場 {mk.loc[c, 'mkt_win']:.0%}）")
+    try:
+        notes += tanki_notes(e, mk, cars, k)
+    except Exception as ex:
+        print("単騎・3番手の解説失敗:", ex, flush=True)
     return notes, line_probs
+
+
+# 単騎と2・3着の目安（2025/07〜2026/12 の約4万8千人。比＝実際÷市場の見込み）
+#   単騎：3着内の見込み15%未満は 1着0.72・2〜3着0.88 ／ 15〜30%は 1着0.74・2〜3着1.00 ／ 30%以上は 1着1.02・2〜3着0.98
+#         追込タイプの単騎は 2〜3着0.95、前検で「単騎」と言う単騎は 2〜3着0.92
+#   役割：3番手以降の2〜3着は1.07（単騎がいるレースでも1.05）、ライン先頭の1着は1.05
+def tanki_notes(e, mk, cars, k):
+    notes, third = [], []
+    for idx in range(k):
+        c = int(cars[idx])
+        if c not in mk.index or c not in e.index:
+            continue
+        m3 = float(mk.loc[c, "mkt_top3"]); nm = e.loc[c, "name"]
+        pos = position(e.loc[c, "line_pos"], e.loc[c, "line_size"])
+        if pos == "単騎":
+            sty = str(e.loc[c, "style"]) if "style" in e.columns else ""
+            cm = str(e.loc[c, "zenken"] if "zenken" in e.columns and isinstance(e.loc[c, "zenken"], str) else
+                     e.loc[c, "comment"] if "comment" in e.columns and isinstance(e.loc[c, "comment"], str) else "")
+            weak = "追込タイプ" if "追" in sty else "前検で単騎宣言" if "単騎" in cm else None
+            if m3 < 0.15:
+                notes.append(f"単騎 {c} {nm}：3着内の見込み{m3:.0%}で、1着も2・3着も市場の見込みほど来ない。外してよい")
+            elif m3 < 0.30:
+                notes.append(f"単騎 {c} {nm}：1着は割高（市場の見込みの0.74倍）。" +
+                             (f"{weak}なので2・3着も市場の見込みほど来ない。外してよい" if weak else "入れるなら2・3着まで"))
+            else:
+                notes.append(f"単騎 {c} {nm}：3着内の見込み{m3:.0%}。この強さなら1着候補にしてよい（市場並み）")
+        elif pos in ("3番手", "4番手以降"):
+            third.append((m3, c, nm))
+    if third:
+        m3, c, nm = max(third)
+        notes.append(f"2・3着に迷ったら3番手の {c} {nm}（3着内 市場{m3:.0%}）：3番手は2・3着が市場の見込みより約7%多く来ている")
+    return notes
 
 
 def view_notes(ent, his, date, venue, p1, p3, cars, k):
