@@ -552,6 +552,7 @@ def race_json(rid, venue, deadline, ent, P, hist, nk, meta, st=None):
             ev=_f(getattr(r, "evaluation", None), 1), kiai=_f(getattr(r, "kiai", None), 0),
             tactic=getattr(r, "tactic", None) if isinstance(getattr(r, "tactic", None), str) else None,
             comment=getattr(r, "comment", None) if isinstance(getattr(r, "comment", None), str) else None,
+            zenken=getattr(r, "zenken", None) if isinstance(getattr(r, "zenken", None), str) else None,
             hist=[dict(w=x.which, d=str(x.date)[5:], ev=x.event, r=x.rank_txt, ag=_f(x.agari, 1)) for x in h.sort_values("date").itertuples()][-6:] if len(h) else [],
             p=[round(float(v), 4) for v in P[i]]))
     nkt = {}
@@ -640,6 +641,12 @@ def build(date, refresh_nk=False, log=print, fill=False, remain=False):
                 pass
             dl = parse_deadline(s)
             dl = f"{dl[0]:02d}:{dl[1]:02d}" if dl else None
+            try:                                               # ネット競輪の前検コメント（前検日の談話）
+                from . import nkcomment
+                zc = nkcomment.fetch_race(rid, int(rid[-4:]), date)
+                ent["zenken"] = ent["car"].astype(int).map(zc)
+            except Exception as e:
+                log(f"  {rid} 前検コメントなし: {e}")
             if fill and rid in new_ids and (dl or "00:00") <= soon:
                 continue                                       # 締切が近い・過ぎたレースの予想を後から作らない
             his = parse_history(s, rid)

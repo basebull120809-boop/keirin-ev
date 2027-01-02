@@ -366,6 +366,11 @@ def main():
         for d in a.args:
             if (yoshu.OUT_DIR / f"{d}.json").exists():
                 yoshu.reattach(d)
+    elif a.cmd == "zenken":                      # 作成済みの予習にネット競輪の前検コメントを付ける（予想は変えない）。引数：日付（空なら今日）
+        from keirin_ev import nkcomment
+        from datetime import date as _d
+        for d in (a.args or [str(_d.today())]):
+            nkcomment.attach(d)
     elif a.cmd == "yoshu":                       # 予習（オッズなしの予想）を作る。引数：日付（空なら明日）・nk を取り直すなら refresh・並びの無いレースだけ取り直すなら fill
         from keirin_ev import yoshu
         d = a.args[0] if a.args else (pd.Timestamp.now(tz="Asia/Tokyo") + pd.Timedelta(days=1)).strftime("%Y-%m-%d")

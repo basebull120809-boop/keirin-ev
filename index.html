@@ -910,7 +910,7 @@ function ridersHTML(r) {
       <div class="sbar"><i style="width:${a * 100}%;background:var(--b1)"></i><i style="width:${b * 100}%;background:var(--b2)"></i><i style="width:${c * 100}%;background:var(--b3)"></i></div>
       <details data-car="${x.car}"${S.open.has(x.car) ? " open" : ""}><summary>${esc(msg)}</summary>
         <div class="dd">${esc(x.pref || "")}${x.age ? " " + x.age + "歳" : ""}${x.term ? " " + x.term + "期" : ""}　ライン：${r.lines.find(l => l.cars.includes(x.car))?.cars.join("-")}（${posT}）　得点 ${x.score ?? "—"}　ギヤ ${x.gear ?? "—"}<br>
-        ${x.tactic ? `記者の展開：${esc(x.tactic)}　` : ""}${x.comment ? `コメント：「${esc(x.comment)}」` : ""}${styleWords(x).length ? `<br>走りの性格：${styleWords(x).join("。")}` : ""}${dnaOf(x) ? `<br>走りの型：<b>${esc(dnaOf(x))}</b>（直近1年の走りからEV BANKが分類。予想を当てる力は確かめられていない、選手を知るための目安）` : ""}</div>
+        ${x.tactic ? `記者の展開：${esc(x.tactic)}　` : ""}${x.comment ? `コメント：「${esc(x.comment)}」` : ""}${x.zenken ? `<br>前検コメント：「${esc(x.zenken)}」` : ""}${styleWords(x).length ? `<br>走りの性格：${styleWords(x).join("。")}` : ""}${dnaOf(x) ? `<br>走りの型：<b>${esc(dnaOf(x))}</b>（直近1年の走りからEV BANKが分類。予想を当てる力は確かめられていない、選手を知るための目安）` : ""}</div>
         ${x.hist?.length ? `<div class="hist">${x.hist.map(h => `<span>${esc(h.w)} ${esc(h.d)} ${esc(h.r)}${h.ag ? " " + h.ag : ""}</span>`).join("")}</div>` : ""}</details>
       <div class="ps"><span><i style="background:var(--b1)"></i>1着 <b>${pct(a, 1)}</b></span><span><i style="background:var(--b2)"></i>2着 <b>${pct(b, 1)}</b></span><span><i style="background:var(--b3)"></i>3着 <b>${pct(c, 1)}</b></span></div>
     </div></div>`; }).join("");
